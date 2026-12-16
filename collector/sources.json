@@ -146,14 +146,6 @@
    "tier": "official"
   },
   {
-   "id": "reliefweb",
-   "name": "ReliefWeb – Updates",
-   "url": "https://reliefweb.int/updates/rss.xml",
-   "lang": "en",
-   "country": "UN",
-   "tier": "official"
-  },
-  {
    "id": "sciencedaily",
    "name": "ScienceDaily – Top Science",
    "url": "https://www.sciencedaily.com/rss/top/science.xml",
@@ -231,14 +223,6 @@
    "url": "https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9",
    "lang": "ar",
    "country": "QA",
-   "tier": "major"
-  },
-  {
-   "id": "alarabiya",
-   "name": "العربية",
-   "url": "https://www.alarabiya.net/feed/rss2/ar.xml",
-   "lang": "ar",
-   "country": "SA",
    "tier": "major"
   },
   {
@@ -434,14 +418,6 @@
    "tier": "major"
   },
   {
-   "id": "timesofisrael",
-   "name": "Times of Israel",
-   "url": "https://www.timesofisrael.com/feed/",
-   "lang": "en",
-   "country": "IL",
-   "tier": "major"
-  },
-  {
    "id": "spiegel-intl",
    "name": "DER SPIEGEL International",
    "url": "https://www.spiegel.de/international/index.rss",
@@ -530,14 +506,6 @@
    "tier": "major"
   },
   {
-   "id": "brookings",
-   "name": "Brookings",
-   "url": "https://www.brookings.edu/feed/",
-   "lang": "en",
-   "country": "US",
-   "tier": "major"
-  },
-  {
    "id": "rand",
    "name": "RAND",
    "url": "https://www.rand.org/news/press.xml",
@@ -594,14 +562,6 @@
    "tier": "official"
   },
   {
-   "id": "imf",
-   "name": "IMF – News",
-   "url": "https://www.imf.org/en/News/rss?language=eng",
-   "lang": "en",
-   "country": "UN",
-   "tier": "official"
-  },
-  {
    "id": "un-news-fr",
    "name": "ONU Info",
    "url": "https://news.un.org/feed/subscribe/fr/news/all/rss.xml",
@@ -616,14 +576,6 @@
    "lang": "es",
    "country": "UN",
    "tier": "official"
-  },
-  {
-   "id": "reddit-worldnews",
-   "name": "Reddit r/worldnews (الأكثر تفاعلًا اليوم)",
-   "url": "https://www.reddit.com/r/worldnews/top/.rss?t=day",
-   "lang": "en",
-   "country": "US",
-   "tier": "local"
   }
  ],
  "gdelt_languages": [
@@ -1746,6 +1698,43 @@
      "RU"
     ]
    }
+  },
+  {
+   "id": "gn-replaced",
+   "name": "مواقع تحجب الخلاصات المباشرة: العربية، تايمز أوف إسرائيل، صندوق النقد، ريليف ويب، بروكينجز",
+   "lang": "en",
+   "sites": {
+    "alarabiya.net": [
+     "العربية",
+     "major",
+     "SA"
+    ],
+    "timesofisrael.com": [
+     "Times of Israel",
+     "major",
+     "IL"
+    ],
+    "imf.org": [
+     "IMF",
+     "official",
+     "UN"
+    ],
+    "reliefweb.int": [
+     "ReliefWeb",
+     "official",
+     "UN"
+    ],
+    "brookings.edu": [
+     "Brookings",
+     "major",
+     "US"
+    ],
+    "haaretz.com": [
+     "Haaretz",
+     "major",
+     "IL"
+    ]
+   }
   }
  ],
  "google_news_editions": [
@@ -2186,7 +2175,8 @@
    "q": "مصر OR القاهرة OR الحكومة المصرية",
    "lang": "ar",
    "tab": "egypt",
-   "country": "EG"
+   "country": "EG",
+   "gdelt": "(Egypt OR Cairo) sourcelang:arabic"
   },
   {
    "id": "topic-egypt-en",
@@ -2194,7 +2184,8 @@
    "q": "Egypt OR Cairo OR Egyptian",
    "lang": "en",
    "tab": "egypt",
-   "country": ""
+   "country": "",
+   "gdelt": "(Egypt OR Cairo OR Egyptian) sourcelang:english"
   },
   {
    "id": "topic-culture-ar",
@@ -2202,7 +2193,8 @@
    "q": "ثقافة OR مهرجان OR معرض الكتاب OR فيلم OR آثار OR متحف",
    "lang": "ar",
    "tab": "culture",
-   "country": ""
+   "country": "",
+   "gdelt": "(festival OR museum OR exhibition OR novel OR film OR archaeology) sourcelang:arabic"
   },
   {
    "id": "topic-culture-en",
@@ -2210,7 +2202,8 @@
    "q": "culture OR film festival OR museum OR literature prize OR archaeology",
    "lang": "en",
    "tab": "culture",
-   "country": ""
+   "country": "",
+   "gdelt": "(\"film festival\" OR museum OR \"literary prize\" OR archaeology) sourcelang:english"
   },
   {
    "id": "topic-sports-ar",
@@ -2218,7 +2211,8 @@
    "q": "الدوري OR المنتخب OR كأس OR مباراة OR الأهلي OR الزمالك",
    "lang": "ar",
    "tab": "sports",
-   "country": ""
+   "country": "",
+   "gdelt": "(football OR league OR championship OR \"national team\") sourcelang:arabic"
   },
   {
    "id": "topic-sports-en",
@@ -2226,7 +2220,8 @@
    "q": "football OR Champions League OR Olympics OR FIFA OR NBA",
    "lang": "en",
    "tab": "sports",
-   "country": ""
+   "country": "",
+   "gdelt": "(\"Champions League\" OR Olympics OR FIFA OR \"Premier League\") sourcelang:english"
   },
   {
    "id": "topic-science-ar",
@@ -2234,7 +2229,8 @@
    "q": "علماء OR اكتشاف علمي OR الذكاء الاصطناعي OR الفضاء OR دراسة حديثة",
    "lang": "ar",
    "tab": "science",
-   "country": ""
+   "country": "",
+   "gdelt": "(scientists OR discovery OR \"artificial intelligence\" OR space) sourcelang:arabic"
   },
   {
    "id": "topic-ai-en",
@@ -2242,7 +2238,8 @@
    "q": "artificial intelligence OR OpenAI OR Anthropic OR Google DeepMind OR AI model",
    "lang": "en",
    "tab": "science",
-   "country": ""
+   "country": "",
+   "gdelt": "(\"artificial intelligence\" OR OpenAI OR Anthropic OR DeepMind)"
   },
   {
    "id": "topic-science-en",
@@ -2250,7 +2247,8 @@
    "q": "scientists discover OR study finds OR NASA OR breakthrough research",
    "lang": "en",
    "tab": "science",
-   "country": ""
+   "country": "",
+   "gdelt": "(\"scientists discover\" OR \"study finds\" OR NASA OR telescope) sourcelang:english"
   },
   {
    "id": "topic-startups-ar",
@@ -2258,7 +2256,8 @@
    "q": "شركة ناشئة OR الشركات الناشئة OR جولة تمويل OR ريادة الأعمال",
    "lang": "ar",
    "tab": "science",
-   "country": ""
+   "country": "",
+   "gdelt": "(startup OR \"funding round\" OR entrepreneurship) sourcelang:arabic"
   },
   {
    "id": "topic-startups-en",
@@ -2266,7 +2265,8 @@
    "q": "startup funding OR raises Series OR venture capital MENA OR Egypt startup",
    "lang": "en",
    "tab": "science",
-   "country": ""
+   "country": "",
+   "gdelt": "(startup OR \"venture capital\" OR \"funding round\") (Egypt OR MENA OR Saudi OR UAE)"
   },
   {
    "id": "topic-univ-ar",
@@ -2274,7 +2274,8 @@
    "q": "جامعة OR الجامعات المصرية OR التعليم العالي OR منحة دراسية OR تنسيق",
    "lang": "ar",
    "tab": "science",
-   "country": "EG"
+   "country": "EG",
+   "gdelt": "(university OR universities OR \"higher education\" OR scholarship) sourcecountry:egypt"
   },
   {
    "id": "topic-univ-en",
@@ -2282,7 +2283,8 @@
    "q": "university ranking OR universities OR higher education OR scholarship",
    "lang": "en",
    "tab": "science",
-   "country": ""
+   "country": "",
+   "gdelt": "(\"university ranking\" OR \"higher education\" OR universities) sourcelang:english"
   },
   {
    "id": "topic-economy-ar",
@@ -2290,7 +2292,8 @@
    "q": "الاقتصاد OR البورصة OR الدولار OR البنك المركزي OR التضخم",
    "lang": "ar",
    "tab": "economy",
-   "country": ""
+   "country": "",
+   "gdelt": "(economy OR inflation OR \"central bank\" OR stocks) sourcelang:arabic"
   },
   {
    "id": "topic-oceania-en",
@@ -2298,7 +2301,8 @@
    "q": "Australia OR New Zealand OR Pacific Islands",
    "lang": "en",
    "tab": "world",
-   "country": "AU"
+   "country": "AU",
+   "gdelt": "(Australia OR \"New Zealand\" OR \"Pacific Islands\")"
   },
   {
    "id": "topic-africa-fr",
@@ -2306,7 +2310,8 @@
    "q": "Afrique OR Sénégal OR Mali OR Côte d'Ivoire OR Sahel",
    "lang": "fr",
    "tab": "world",
-   "country": "SN"
+   "country": "SN",
+   "gdelt": "(Afrique OR Sahel OR Sénégal OR Mali) sourcelang:french"
   },
   {
    "id": "topic-latam-es",
@@ -2314,7 +2319,8 @@
    "q": "América Latina OR México OR Argentina OR Brasil OR Venezuela",
    "lang": "es",
    "tab": "world",
-   "country": "MX"
+   "country": "MX",
+   "gdelt": "(Argentina OR México OR Brasil OR Venezuela OR Colombia) sourcelang:spanish"
   }
  ]
 }

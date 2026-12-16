@@ -328,14 +328,28 @@ def fetch_gn_topic(tp):
     return items
 
 
+_gn = {"fails": 0}
+
+
+def gn_open():
+    return _gn["fails"] < 3   # إذا رفض Google News ثلاث مرات متتالية نتوقف عنه في هذا التشغيل
+
+
 def collect_google_news(cfg, state):
+    """Google News: يُجرَّب أولًا؛ وإذا حجب خوادم GitHub (503/429) نتوقف فورًا ونعتمد على GDELT للمجموعات نفسها."""
     items = []
+    def run(fn, x):
+        if not gn_open():
+            return []
+        got = fn(x)
+        last = health[-1] if health else {}
+        _gn["fails"] = 0 if last.get("ok") else _gn["fails"] + 1
+        time.sleep(1.2)
+        return got
     for tp in cfg.get("google_news_topics", []):
-        items += fetch_gn_topic(tp)
-        time.sleep(1.2)
+        items += run(fetch_gn_topic, tp)
     for grp in cfg.get("google_news", []):          # مجموعات المواقع: كل تشغيل
-        items += fetch_gnews(grp)
-        time.sleep(1.2)
+        items += run(fetch_gnews, grp)
     eds = cfg.get("google_news_editions", [])
     prio = [e for e in eds if e[1] in cfg.get("google_news_every_run", [])]   # مصر والدول العربية: كل تشغيل
     rest = [e for e in eds if e not in prio]
@@ -343,20 +357,45 @@ def collect_google_news(cfg, state):
     batch = rest[i:i + GN_EDITIONS_PER_RUN] + rest[:max(0, i + GN_EDITIONS_PER_RUN - len(rest))]
     state["gn_edition_idx"] = (i + GN_EDITIONS_PER_RUN) % max(len(rest), 1)
     for ed in prio + batch:
-        items += fetch_gn_edition(ed)
-        time.sleep(1.2)
+        items += run(fetch_gn_edition, ed)
+    if not gn_open():
+        log("Google News يرفض الطلبات من خوادم GitHub الآن — تم الاعتماد على GDELT والخلاصات المباشرة")
+        record("google-news-blocked", "Google News (موقوف في هذا التشغيل: يرفض خوادم GitHub)", "google-news", False, 0,
+               "رفض 3 طلبات متتالية — جُمعت نفس المجموعات عبر GDELT", None)
     return items
 
 
 GDELT_API = "https://api.gdeltproject.org/api/v2/doc/doc"
+GDELT_LANG = {"arabic": "ar", "english": "en", "french": "fr", "spanish": "es", "russian": "ru", "chinese": "zh", "portuguese": "pt", "turkish": "tr",
+              "persian": "fa", "hindi": "hi", "german": "de", "italian": "it", "japanese": "ja", "korean": "ko", "indonesian": "id", "swahili": "sw",
+              "urdu": "ur", "hebrew": "he", "dutch": "nl", "polish": "pl", "ukrainian": "uk", "bengali": "bn", "thai": "th", "vietnamese": "vi", "greek": "el"}
+GDELT_MAX_PER_RUN = 32        # حد أقصى للطلبات في التشغيل الواحد (GDELT يحدّ عدد الطلبات من خوادم GitHub المشتركة)
+GDELT_BUDGET_SEC = 420        # لا نتجاوز 7 دقائق في GDELT حتى يكتمل التشغيل قبل الدورة التالية
+_gd = {"n": 0, "fails": 0, "t0": None}
+
+
+def gdelt_open():
+    if _gd["t0"] is None:
+        _gd["t0"] = time.time()
+    return _gd["n"] < GDELT_MAX_PER_RUN and _gd["fails"] < 5 and time.time() - _gd["t0"] < GDELT_BUDGET_SEC
 GDELT_CC = {"United States": "US", "United Kingdom": "GB"}
 
 
 def gdelt(query, label, timespan="3h", maxrecords=75):
     items = []
+    if not gdelt_open():
+        return items
+    _gd["n"] += 1
     try:
-        r = get(GDELT_API, params={"query": query, "mode": "artlist", "format": "json",
-                                   "maxrecords": maxrecords, "timespan": timespan, "sort": "hybridrel"})
+        params = {"query": query, "mode": "artlist", "format": "json", "maxrecords": maxrecords, "timespan": timespan, "sort": "hybridrel"}
+        try:
+            r = get(GDELT_API, params=params, timeout=20)
+        except requests.HTTPError as he:
+            if he.response is not None and he.response.status_code == 429:   # تجاوز الحد: انتظر ثم أعد مرة واحدة
+                time.sleep(12)
+                r = get(GDELT_API, params=params, timeout=20)
+            else:
+                raise
         try:
             data = r.json()
         except ValueError:
@@ -366,31 +405,71 @@ def gdelt(query, label, timespan="3h", maxrecords=75):
             code = GDELT_CC.get(sc) or _name_to_code.get(sc.lower())
             items.append({"title": clean(a.get("title")), "summary": "", "url": a.get("url"),
                           "source": a.get("domain"), "domain": domain_of(a.get("url")),
-                          "lang": (a.get("language") or "")[:2].lower() if a.get("language") else "",
+                          "lang": GDELT_LANG.get((a.get("language") or "").lower(), (a.get("language") or "")[:2].lower()),
                           "language_name": a.get("language"), "pub_country": code, "tier": "local",
                           "published": (parse_dt(a.get("seendate")) or NOW).isoformat(), "via": "gdelt",
                           "image": a.get("socialimage") or None})
         record("gdelt:" + label, "GDELT – " + label, "gdelt", True, len(items), None, GDELT_API)
+        _gd["fails"] = 0
     except Exception as ex:
+        _gd["fails"] += 1
         record("gdelt:" + label, "GDELT – " + label, "gdelt", False, 0, ex, GDELT_API)
     time.sleep(GDELT_PAUSE)
     return items
 
 
+def gdelt_sites(grp):
+    """مجموعة مواقع عبر GDELT (بديل Google News حين يحجب خوادم GitHub): كل خبر يُنسب لموقعه الحقيقي."""
+    q = "(" + " OR ".join(f"domain:{d}" for d in grp["sites"]) + ")" if len(grp["sites"]) > 1 else f"domain:{next(iter(grp['sites']))}"
+    out = []
+    for it in gdelt(q, "sites:" + grp["id"], "24h", 75):
+        info = next((v for d, v in grp["sites"].items() if it["domain"] == d or it["domain"].endswith("." + d)), None)
+        if info:
+            it["source"], it["tier"], it["pub_country"] = info[0], info[1], info[2]
+            out.append(it)
+    return out
+
+
+def gdelt_topic(tp):
+    out = gdelt(tp["gdelt"], "topic:" + tp["id"], "24h", 75)
+    for it in out:
+        it["tab_hint"] = tp.get("tab")
+    return out
+
+
 def collect_gdelt(cfg, state):
+    """GDELT بتدوير: مجموعات مصر كل تشغيل، ثم دوران على (مجموعات المواقع + الموضوعات + اللغات)، ثم دوران على كل دول العالم."""
     items = []
-    for lang in cfg["gdelt_languages"]:
-        items += gdelt(f"sourcelang:{lang}", "lang:" + lang, "2h")
-    # تدوير على كل دول العالم: كل تشغيل يغطي مجموعة دول، وتكتمل الدورة كل بضع ساعات
-    i = state.get("gdelt_country_idx", 0)
-    batch = COUNTRIES[i:i + GDELT_COUNTRIES_PER_RUN]
-    state["gdelt_country_idx"] = (i + GDELT_COUNTRIES_PER_RUN) % len(COUNTRIES)
-    for c in batch:
+    groups = cfg.get("google_news", [])
+    prio = [g for g in groups if g["id"].startswith("gn-eg")]
+    jobs = [("site", g) for g in groups if g not in prio] + [("topic", t) for t in cfg.get("google_news_topics", []) if t.get("gdelt")] + \
+           [("lang", l) for l in cfg["gdelt_languages"]]
+    for g in prio:
+        items += gdelt_sites(g)
+    n = 14
+    i = state.get("gdelt_job_idx", 0) % max(len(jobs), 1)
+    batch = (jobs[i:] + jobs[:i])[:n]
+    state["gdelt_job_idx"] = (i + n) % max(len(jobs), 1)
+    for kind, x in batch:
+        if kind == "site":
+            items += gdelt_sites(x)
+        elif kind == "topic":
+            items += gdelt_topic(x)
+        else:
+            items += gdelt(f"sourcelang:{x}", "lang:" + x, "3h")
+    # تدوير على كل دول العالم
+    k = 10
+    j = state.get("gdelt_country_idx", 0)
+    cbatch = COUNTRIES[j:j + k]
+    state["gdelt_country_idx"] = (j + k) % len(COUNTRIES)
+    for c in cbatch:
         q = re.sub(r"[^a-z]", "", c["en"].lower())
-        got = gdelt(f"sourcecountry:{q}", "country:" + c["code"], "12h", 50)
+        got = gdelt(f"sourcecountry:{q}", "country:" + c["code"], "24h", 50)
         for g in got:
             g["pub_country"] = g["pub_country"] or c["code"]
         items += got
+    if not gdelt_open():
+        log(f"GDELT: توقف عند {_gd['n']} طلبًا (الحد/المهلة/رفض متكرر)")
     return items
 
 
