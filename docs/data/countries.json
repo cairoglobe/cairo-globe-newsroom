@@ -1,0 +1,3443 @@
+[
+{
+"code": "AW",
+"numeric": "533",
+"en": "Aruba",
+"ar": "أروبا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Aruba",
+"أروبا"
+]
+},
+{
+"code": "AF",
+"numeric": "004",
+"en": "Afghanistan",
+"ar": "أفغانستان",
+"continent": "asia",
+"arab": false,
+"names": [
+"Afganistán",
+"Afghanistan",
+"أفغانستان"
+]
+},
+{
+"code": "AO",
+"numeric": "024",
+"en": "Angola",
+"ar": "أنغولا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Angola",
+"أنغولا"
+]
+},
+{
+"code": "AI",
+"numeric": "660",
+"en": "Anguilla",
+"ar": "أنغويلا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Anguila",
+"Anguilla",
+"أنغويلا"
+]
+},
+{
+"code": "AX",
+"numeric": "248",
+"en": "Åland Islands",
+"ar": "جزر آلاند",
+"continent": "europe",
+"arab": false,
+"names": [
+"Islas Äland",
+"Åland Islands",
+"Åland, Îles",
+"جزر آلاند"
+]
+},
+{
+"code": "AL",
+"numeric": "008",
+"en": "Albania",
+"ar": "ألبانيا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Albania",
+"Albanie",
+"ألبانيا"
+]
+},
+{
+"code": "AD",
+"numeric": "020",
+"en": "Andorra",
+"ar": "أندورا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Andorra",
+"Andorre",
+"أندورا"
+]
+},
+{
+"code": "AE",
+"numeric": "784",
+"en": "United Arab Emirates",
+"ar": "الإمارات العربيّة المتحدّة",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Emirates",
+"Emiratos Árabes Unidos",
+"UAE",
+"United Arab Emirates",
+"Émirats arabes unis",
+"أبوظبي",
+"الإمارات",
+"الإمارات العربيّة المتحدّة",
+"دبي"
+]
+},
+{
+"code": "AR",
+"numeric": "032",
+"en": "Argentina",
+"ar": "الأرجنتين",
+"continent": "americas",
+"arab": false,
+"names": [
+"Argentina",
+"Argentine",
+"الأرجنتين"
+]
+},
+{
+"code": "AM",
+"numeric": "051",
+"en": "Armenia",
+"ar": "أرمينيا",
+"continent": "asia",
+"arab": false,
+"names": [
+"Armenia",
+"Arménie",
+"أرمينيا"
+]
+},
+{
+"code": "AS",
+"numeric": "016",
+"en": "American Samoa",
+"ar": "صاموا الأمريكيّة",
+"continent": "oceania",
+"arab": false,
+"names": [
+"American Samoa",
+"Samoa Estadounidense",
+"Samoa américaines",
+"صاموا الأمريكيّة"
+]
+},
+{
+"code": "AQ",
+"numeric": "010",
+"en": "Antarctica",
+"ar": "القطب الجنوبي",
+"continent": "other",
+"arab": false,
+"names": [
+"Antarctica",
+"Antarctique",
+"Antártida",
+"القطب الجنوبي"
+]
+},
+{
+"code": "TF",
+"numeric": "260",
+"en": "French Southern Territories",
+"ar": "المقاطعات الفرنسيّة الجنوبيّة",
+"continent": "other",
+"arab": false,
+"names": [
+"French Southern Territories",
+"Terres australes françaises",
+"Territorios Franceses del Sur",
+"المقاطعات الفرنسيّة الجنوبيّة"
+]
+},
+{
+"code": "AG",
+"numeric": "028",
+"en": "Antigua and Barbuda",
+"ar": "أنتيغوا و باربودا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Antigua and Barbuda",
+"Antigua y Barbuda",
+"Antigua-et-Barbuda",
+"أنتيغوا و باربودا"
+]
+},
+{
+"code": "AU",
+"numeric": "036",
+"en": "Australia",
+"ar": "أستراليا",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Australia",
+"Australie",
+"أستراليا"
+]
+},
+{
+"code": "AT",
+"numeric": "040",
+"en": "Austria",
+"ar": "النّمسا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Austria",
+"Autriche",
+"النّمسا"
+]
+},
+{
+"code": "AZ",
+"numeric": "031",
+"en": "Azerbaijan",
+"ar": "أذربيجان",
+"continent": "asia",
+"arab": false,
+"names": [
+"Azerbaijan",
+"Azerbaiyán",
+"Azerbaïdjan",
+"أذربيجان"
+]
+},
+{
+"code": "BI",
+"numeric": "108",
+"en": "Burundi",
+"ar": "بوروندي",
+"continent": "africa",
+"arab": false,
+"names": [
+"Burundi",
+"بوروندي"
+]
+},
+{
+"code": "BE",
+"numeric": "056",
+"en": "Belgium",
+"ar": "بلجيكا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Belgique",
+"Belgium",
+"Bélgica",
+"بلجيكا"
+]
+},
+{
+"code": "BJ",
+"numeric": "204",
+"en": "Benin",
+"ar": "بنين",
+"continent": "africa",
+"arab": false,
+"names": [
+"Benin",
+"Benín",
+"Bénin",
+"بنين"
+]
+},
+{
+"code": "BQ",
+"numeric": "535",
+"en": "Bonaire, Sint Eustatius and Saba",
+"ar": "بونير وسانت يوستاتيوس وسابا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Bonaire, Saint-Eustache et Saba",
+"Bonaire, Sint Eustatius and Saba",
+"Islas BES (Caribe Neerlandés)",
+"بونير وسانت يوستاتيوس وسابا"
+]
+},
+{
+"code": "BF",
+"numeric": "854",
+"en": "Burkina Faso",
+"ar": "بوركينا فاصو",
+"continent": "africa",
+"arab": false,
+"names": [
+"Burkina Faso",
+"Burquina Faso",
+"بوركينا فاصو"
+]
+},
+{
+"code": "BD",
+"numeric": "050",
+"en": "Bangladesh",
+"ar": "بنغلادش",
+"continent": "asia",
+"arab": false,
+"names": [
+"Bangladesh",
+"Bangladés",
+"بنغلادش"
+]
+},
+{
+"code": "BG",
+"numeric": "100",
+"en": "Bulgaria",
+"ar": "بلغاريا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Bulgaria",
+"Bulgarie",
+"بلغاريا"
+]
+},
+{
+"code": "BH",
+"numeric": "048",
+"en": "Bahrain",
+"ar": "البحرين",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Bahrain",
+"Bahreïn",
+"Baréin",
+"البحرين"
+]
+},
+{
+"code": "BS",
+"numeric": "044",
+"en": "Bahamas",
+"ar": "جزر البهاما",
+"continent": "americas",
+"arab": false,
+"names": [
+"Bahamas",
+"جزر البهاما"
+]
+},
+{
+"code": "BA",
+"numeric": "070",
+"en": "Bosnia and Herzegovina",
+"ar": "البوسنة و الهرسك",
+"continent": "europe",
+"arab": false,
+"names": [
+"Bosnia and Herzegovina",
+"Bosnia y Herzegovina",
+"Bosnie-Herzégovine",
+"البوسنة و الهرسك"
+]
+},
+{
+"code": "BL",
+"numeric": "652",
+"en": "Saint Barthélemy",
+"ar": "سان بارتليمي",
+"continent": "americas",
+"arab": false,
+"names": [
+"Saint Barthélemy",
+"Saint-Barthélemy",
+"San Bartolomé",
+"سان بارتليمي"
+]
+},
+{
+"code": "BY",
+"numeric": "112",
+"en": "Belarus",
+"ar": "روسيا البيضاء",
+"continent": "europe",
+"arab": false,
+"names": [
+"Belarus",
+"Bielorrusia",
+"Bélarus",
+"روسيا البيضاء"
+]
+},
+{
+"code": "BZ",
+"numeric": "084",
+"en": "Belize",
+"ar": "بيليز",
+"continent": "americas",
+"arab": false,
+"names": [
+"Belice",
+"Belize",
+"بيليز"
+]
+},
+{
+"code": "BM",
+"numeric": "060",
+"en": "Bermuda",
+"ar": "برمودا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Bermuda",
+"Bermudes",
+"Islas Bermudas",
+"برمودا"
+]
+},
+{
+"code": "BO",
+"numeric": "068",
+"en": "Bolivia",
+"ar": "جمهورية بوليفيا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Bolivia",
+"Bolivia, Estado plurinacional de",
+"Bolivia, Plurinational State of",
+"Bolivie, état plurinational de",
+"بوليفيا",
+"جمهورية بوليفيا"
+]
+},
+{
+"code": "BR",
+"numeric": "076",
+"en": "Brazil",
+"ar": "البرازيل",
+"continent": "americas",
+"arab": false,
+"names": [
+"Brasil",
+"Brazil",
+"Brésil",
+"البرازيل"
+]
+},
+{
+"code": "BB",
+"numeric": "052",
+"en": "Barbados",
+"ar": "بربادوس",
+"continent": "americas",
+"arab": false,
+"names": [
+"Barbade",
+"Barbados",
+"بربادوس"
+]
+},
+{
+"code": "BN",
+"numeric": "096",
+"en": "Brunei Darussalam",
+"ar": "بروناي دار السّلام",
+"continent": "asia",
+"arab": false,
+"names": [
+"Brunei Darussalam",
+"Brunéi Darussalam",
+"بروناي دار السّلام"
+]
+},
+{
+"code": "BT",
+"numeric": "064",
+"en": "Bhutan",
+"ar": "بوتان",
+"continent": "asia",
+"arab": false,
+"names": [
+"Bhoutan",
+"Bhutan",
+"Bután",
+"بوتان"
+]
+},
+{
+"code": "BV",
+"numeric": "074",
+"en": "Bouvet Island",
+"ar": "جزيرة بوفي",
+"continent": "other",
+"arab": false,
+"names": [
+"Bouvet Island",
+"Isla Bouvet",
+"Île Bouvet",
+"جزيرة بوفي"
+]
+},
+{
+"code": "BW",
+"numeric": "072",
+"en": "Botswana",
+"ar": "بوتسوانا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Botsuana",
+"Botswana",
+"بوتسوانا"
+]
+},
+{
+"code": "CF",
+"numeric": "140",
+"en": "Central African Republic",
+"ar": "جمهورية إفريقيّا الوسطى",
+"continent": "africa",
+"arab": false,
+"names": [
+"Central African Republic",
+"República Centroafricana",
+"République centrafricaine",
+"جمهورية إفريقيّا الوسطى"
+]
+},
+{
+"code": "CA",
+"numeric": "124",
+"en": "Canada",
+"ar": "كندا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Canada",
+"Canadá",
+"كندا"
+]
+},
+{
+"code": "CC",
+"numeric": "166",
+"en": "Cocos (Keeling) Islands",
+"ar": "جزر الكوكوس",
+"continent": "asia",
+"arab": false,
+"names": [
+"Cocos (Keeling) Islands",
+"Cocos (Keeling), Îles",
+"Islas Cocos (Keeling)",
+"جزر الكوكوس"
+]
+},
+{
+"code": "CH",
+"numeric": "756",
+"en": "Switzerland",
+"ar": "سويسرا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Suisse",
+"Suiza",
+"Switzerland",
+"سويسرا"
+]
+},
+{
+"code": "CL",
+"numeric": "152",
+"en": "Chile",
+"ar": "تشيلي",
+"continent": "americas",
+"arab": false,
+"names": [
+"Chile",
+"Chili",
+"تشيلي"
+]
+},
+{
+"code": "CN",
+"numeric": "156",
+"en": "China",
+"ar": "الصّين",
+"continent": "asia",
+"arab": false,
+"names": [
+"Beijing",
+"China",
+"Chine",
+"الصين",
+"الصّين",
+"بكين"
+]
+},
+{
+"code": "CI",
+"numeric": "384",
+"en": "Côte d'Ivoire",
+"ar": "ساحل العاج",
+"continent": "africa",
+"arab": false,
+"names": [
+"Costa de Marfíl",
+"Côte d'Ivoire",
+"Ivory Coast",
+"ساحل العاج"
+]
+},
+{
+"code": "CM",
+"numeric": "120",
+"en": "Cameroon",
+"ar": "الكاميرون",
+"continent": "africa",
+"arab": false,
+"names": [
+"Cameroon",
+"Cameroun",
+"Camerún",
+"الكاميرون"
+]
+},
+{
+"code": "CD",
+"numeric": "180",
+"en": "Congo, The Democratic Republic of the",
+"ar": "الكونغو، جمهوريّة الكونغو الدّيموقراطيّة",
+"continent": "africa",
+"arab": false,
+"names": [
+"Congo, República Democrática del",
+"Congo, The Democratic Republic of the",
+"Congo-Kinshasa",
+"DR Congo",
+"République démocratique du Congo",
+"الكونغو الديمقراطية",
+"الكونغو، جمهوريّة الكونغو الدّيموقراطيّة"
+]
+},
+{
+"code": "CG",
+"numeric": "178",
+"en": "Congo",
+"ar": "الكونغو",
+"continent": "africa",
+"arab": false,
+"names": [
+"Congo",
+"République du Congo",
+"الكونغو"
+]
+},
+{
+"code": "CK",
+"numeric": "184",
+"en": "Cook Islands",
+"ar": "جزر كوك",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Cook Islands",
+"Islas Cook",
+"Îles Cook",
+"جزر كوك"
+]
+},
+{
+"code": "CO",
+"numeric": "170",
+"en": "Colombia",
+"ar": "كولومبيا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Colombia",
+"Colombie",
+"كولومبيا"
+]
+},
+{
+"code": "KM",
+"numeric": "174",
+"en": "Comoros",
+"ar": "جزر القمر",
+"continent": "africa",
+"arab": true,
+"names": [
+"Comores",
+"Comores, Islas",
+"Comoros",
+"جزر القمر"
+]
+},
+{
+"code": "CV",
+"numeric": "132",
+"en": "Cabo Verde",
+"ar": "الرأس الأخضر",
+"continent": "africa",
+"arab": false,
+"names": [
+"Cabo Verde",
+"Cap-Vert",
+"الرأس الأخضر"
+]
+},
+{
+"code": "CR",
+"numeric": "188",
+"en": "Costa Rica",
+"ar": "كوستاريكا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Costa Rica",
+"كوستاريكا"
+]
+},
+{
+"code": "CU",
+"numeric": "192",
+"en": "Cuba",
+"ar": "كوبا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Cuba",
+"كوبا"
+]
+},
+{
+"code": "CW",
+"numeric": "531",
+"en": "Curaçao",
+"ar": "جزر كوراكاو",
+"continent": "americas",
+"arab": false,
+"names": [
+"Curazao",
+"Curaçao",
+"جزر كوراكاو"
+]
+},
+{
+"code": "CX",
+"numeric": "162",
+"en": "Christmas Island",
+"ar": "جزر الكريسماس",
+"continent": "asia",
+"arab": false,
+"names": [
+"Christmas Island",
+"Christmas, Île",
+"Isla de Navidad",
+"جزر الكريسماس"
+]
+},
+{
+"code": "KY",
+"numeric": "136",
+"en": "Cayman Islands",
+"ar": "جزر الكيمان",
+"continent": "americas",
+"arab": false,
+"names": [
+"Cayman Islands",
+"Islas Caimán",
+"Îles Caïmans",
+"جزر الكيمان"
+]
+},
+{
+"code": "CY",
+"numeric": "196",
+"en": "Cyprus",
+"ar": "قبرص",
+"continent": "middle_east",
+"arab": false,
+"names": [
+"Chipre",
+"Chypre",
+"Cyprus",
+"قبرص"
+]
+},
+{
+"code": "CZ",
+"numeric": "203",
+"en": "Czechia",
+"ar": "التشيك",
+"continent": "europe",
+"arab": false,
+"names": [
+"Chequia",
+"Czechia",
+"Tchéquie",
+"التشيك"
+]
+},
+{
+"code": "DE",
+"numeric": "276",
+"en": "Germany",
+"ar": "ألمانيا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Alemania",
+"Allemagne",
+"Berlin",
+"Germany",
+"ألمانيا",
+"برلين"
+]
+},
+{
+"code": "DJ",
+"numeric": "262",
+"en": "Djibouti",
+"ar": "جيبوتي",
+"continent": "africa",
+"arab": true,
+"names": [
+"Djibouti",
+"Yibuti",
+"جيبوتي"
+]
+},
+{
+"code": "DM",
+"numeric": "212",
+"en": "Dominica",
+"ar": "دومينيكا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Dominica",
+"Dominique",
+"دومينيكا"
+]
+},
+{
+"code": "DK",
+"numeric": "208",
+"en": "Denmark",
+"ar": "الدّنمارك",
+"continent": "europe",
+"arab": false,
+"names": [
+"Danemark",
+"Denmark",
+"Dinamarca",
+"الدّنمارك"
+]
+},
+{
+"code": "DO",
+"numeric": "214",
+"en": "Dominican Republic",
+"ar": "جمهوريّة الدّومينيكان",
+"continent": "americas",
+"arab": false,
+"names": [
+"Dominican Republic",
+"República Dominicana",
+"République dominicaine",
+"جمهوريّة الدّومينيكان"
+]
+},
+{
+"code": "DZ",
+"numeric": "012",
+"en": "Algeria",
+"ar": "الجزائر",
+"continent": "africa",
+"arab": true,
+"names": [
+"Algeria",
+"Algérie",
+"الجزائر"
+]
+},
+{
+"code": "EC",
+"numeric": "218",
+"en": "Ecuador",
+"ar": "الإكوادور",
+"continent": "americas",
+"arab": false,
+"names": [
+"Ecuador",
+"Équateur",
+"الإكوادور"
+]
+},
+{
+"code": "EG",
+"numeric": "818",
+"en": "Egypt",
+"ar": "مصر",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Cairo",
+"Egipto",
+"Egypt",
+"Égypte",
+"القاهرة",
+"مصر"
+]
+},
+{
+"code": "ER",
+"numeric": "232",
+"en": "Eritrea",
+"ar": "إريتريا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Eritrea",
+"Érythrée",
+"إريتريا"
+]
+},
+{
+"code": "EH",
+"numeric": "732",
+"en": "Western Sahara",
+"ar": "الصّحراء الغربيّة",
+"continent": "other",
+"arab": false,
+"names": [
+"Sahara Occidental",
+"Sahara occidental",
+"Western Sahara",
+"الصّحراء الغربيّة"
+]
+},
+{
+"code": "ES",
+"numeric": "724",
+"en": "Spain",
+"ar": "إسبانيا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Espagne",
+"España",
+"Spain",
+"إسبانيا"
+]
+},
+{
+"code": "EE",
+"numeric": "233",
+"en": "Estonia",
+"ar": "إستونيا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Estonia",
+"Estonie",
+"إستونيا"
+]
+},
+{
+"code": "ET",
+"numeric": "231",
+"en": "Ethiopia",
+"ar": "إثيوبيا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Ethiopia",
+"Etiopía",
+"Éthiopie",
+"إثيوبيا"
+]
+},
+{
+"code": "FI",
+"numeric": "246",
+"en": "Finland",
+"ar": "فنلندا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Finland",
+"Finlande",
+"Finlandia",
+"فنلندا"
+]
+},
+{
+"code": "FJ",
+"numeric": "242",
+"en": "Fiji",
+"ar": "فيجي",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Fidji",
+"Fiji",
+"Fiyi",
+"فيجي"
+]
+},
+{
+"code": "FK",
+"numeric": "238",
+"en": "Falkland Islands (Malvinas)",
+"ar": "جزر فولكلاند (مالفيناس)",
+"continent": "americas",
+"arab": false,
+"names": [
+"Falkland Islands (Malvinas)",
+"Islas Falkland (Malvinas)",
+"Malouines, Îles (Falkland)",
+"جزر فولكلاند (مالفيناس)"
+]
+},
+{
+"code": "FR",
+"numeric": "250",
+"en": "France",
+"ar": "فرنسا",
+"continent": "europe",
+"arab": false,
+"names": [
+"France",
+"Francia",
+"Paris",
+"باريس",
+"فرنسا"
+]
+},
+{
+"code": "FO",
+"numeric": "234",
+"en": "Faroe Islands",
+"ar": "جزر الفارو",
+"continent": "europe",
+"arab": false,
+"names": [
+"Faroe Islands",
+"Islas Feroe",
+"Îles Féroé",
+"جزر الفارو"
+]
+},
+{
+"code": "FM",
+"numeric": "583",
+"en": "Micronesia, Federated States of",
+"ar": "ميكرونيزيا، ولايات ميكرونيزيا الموحّدة",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Micronesia, Estados Federados de",
+"Micronesia, Federated States of",
+"Micronésie, États fédérés de",
+"ميكرونيزيا، ولايات ميكرونيزيا الموحّدة"
+]
+},
+{
+"code": "GA",
+"numeric": "266",
+"en": "Gabon",
+"ar": "الغابون",
+"continent": "africa",
+"arab": false,
+"names": [
+"Gabon",
+"Gabón",
+"الغابون"
+]
+},
+{
+"code": "GB",
+"numeric": "826",
+"en": "United Kingdom",
+"ar": "المملكة المتّحدة",
+"continent": "europe",
+"arab": false,
+"names": [
+"Britain",
+"London",
+"Reino Unido",
+"Royaume-Uni",
+"U.K.",
+"United Kingdom",
+"المملكة المتحدة",
+"المملكة المتّحدة",
+"بريطانيا",
+"لندن"
+]
+},
+{
+"code": "GE",
+"numeric": "268",
+"en": "Georgia",
+"ar": "جورجيا",
+"continent": "asia",
+"arab": false,
+"names": [
+"Georgia",
+"Géorgie",
+"جورجيا"
+]
+},
+{
+"code": "GG",
+"numeric": "831",
+"en": "Guernsey",
+"ar": "جزيرة جويرزني",
+"continent": "europe",
+"arab": false,
+"names": [
+"Guernesey",
+"Guernsey",
+"جزيرة جويرزني"
+]
+},
+{
+"code": "GH",
+"numeric": "288",
+"en": "Ghana",
+"ar": "غانا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Ghana",
+"غانا"
+]
+},
+{
+"code": "GI",
+"numeric": "292",
+"en": "Gibraltar",
+"ar": "جبل طارق",
+"continent": "europe",
+"arab": false,
+"names": [
+"Gibraltar",
+"جبل طارق"
+]
+},
+{
+"code": "GN",
+"numeric": "324",
+"en": "Guinea",
+"ar": "غينيا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Guinea",
+"Guinée",
+"غينيا"
+]
+},
+{
+"code": "GP",
+"numeric": "312",
+"en": "Guadeloupe",
+"ar": "جوادالوبّي",
+"continent": "americas",
+"arab": false,
+"names": [
+"Guadalupe",
+"Guadeloupe",
+"جوادالوبّي"
+]
+},
+{
+"code": "GM",
+"numeric": "270",
+"en": "Gambia",
+"ar": "غامبيا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Gambia",
+"Gambie",
+"غامبيا"
+]
+},
+{
+"code": "GW",
+"numeric": "624",
+"en": "Guinea-Bissau",
+"ar": "غينيا بيساو",
+"continent": "africa",
+"arab": false,
+"names": [
+"Guinea-Bissau",
+"Guinea-Bisáu",
+"Guinée-Bissau",
+"غينيا بيساو"
+]
+},
+{
+"code": "GQ",
+"numeric": "226",
+"en": "Equatorial Guinea",
+"ar": "غينيا الاستوائيّة",
+"continent": "africa",
+"arab": false,
+"names": [
+"Equatorial Guinea",
+"Guinea Ecuatorial",
+"Guinée Équatoriale",
+"غينيا الاستوائيّة"
+]
+},
+{
+"code": "GR",
+"numeric": "300",
+"en": "Greece",
+"ar": "اليونان",
+"continent": "europe",
+"arab": false,
+"names": [
+"Grecia",
+"Greece",
+"Grèce",
+"اليونان"
+]
+},
+{
+"code": "GD",
+"numeric": "308",
+"en": "Grenada",
+"ar": "غرينادا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Granada",
+"Grenada",
+"Grenade",
+"غرينادا"
+]
+},
+{
+"code": "GL",
+"numeric": "304",
+"en": "Greenland",
+"ar": "غرينلاند",
+"continent": "americas",
+"arab": false,
+"names": [
+"Greenland",
+"Groenlandia",
+"Groënland",
+"غرينلاند"
+]
+},
+{
+"code": "GT",
+"numeric": "320",
+"en": "Guatemala",
+"ar": "غواتيمالا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Guatemala",
+"غواتيمالا"
+]
+},
+{
+"code": "GF",
+"numeric": "254",
+"en": "French Guiana",
+"ar": "غيانا الفرنسيّة",
+"continent": "americas",
+"arab": false,
+"names": [
+"French Guiana",
+"Guayana Francesa",
+"Guyane française",
+"غيانا الفرنسيّة"
+]
+},
+{
+"code": "GU",
+"numeric": "316",
+"en": "Guam",
+"ar": "جوام",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Guam",
+"جوام"
+]
+},
+{
+"code": "GY",
+"numeric": "328",
+"en": "Guyana",
+"ar": "غويانا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Guyana",
+"غويانا"
+]
+},
+{
+"code": "HK",
+"numeric": "344",
+"en": "Hong Kong",
+"ar": "هونغ كونغ",
+"continent": "asia",
+"arab": false,
+"names": [
+"Hong Kong",
+"هونغ كونغ"
+]
+},
+{
+"code": "HM",
+"numeric": "334",
+"en": "Heard Island and McDonald Islands",
+"ar": "جزيرة هيرد وجزر مَكْدونالد",
+"continent": "other",
+"arab": false,
+"names": [
+"Heard Island and McDonald Islands",
+"Isla Heard e Islas McDonald",
+"Îles Heard-et-MacDonald",
+"جزيرة هيرد وجزر مَكْدونالد"
+]
+},
+{
+"code": "HN",
+"numeric": "340",
+"en": "Honduras",
+"ar": "هندوراس",
+"continent": "americas",
+"arab": false,
+"names": [
+"Honduras",
+"هندوراس"
+]
+},
+{
+"code": "HR",
+"numeric": "191",
+"en": "Croatia",
+"ar": "كرواتيا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Croacia",
+"Croatia",
+"Croatie",
+"كرواتيا"
+]
+},
+{
+"code": "HT",
+"numeric": "332",
+"en": "Haiti",
+"ar": "هايتي",
+"continent": "americas",
+"arab": false,
+"names": [
+"Haiti",
+"Haití",
+"Haïti",
+"هايتي"
+]
+},
+{
+"code": "HU",
+"numeric": "348",
+"en": "Hungary",
+"ar": "المجر (هنغاريا)",
+"continent": "europe",
+"arab": false,
+"names": [
+"Hongrie",
+"Hungary",
+"Hungría",
+"المجر (هنغاريا)"
+]
+},
+{
+"code": "ID",
+"numeric": "360",
+"en": "Indonesia",
+"ar": "إندونيسيا",
+"continent": "asia",
+"arab": false,
+"names": [
+"Indonesia",
+"Indonésie",
+"إندونيسيا"
+]
+},
+{
+"code": "IM",
+"numeric": "833",
+"en": "Isle of Man",
+"ar": "آيزل أف مان",
+"continent": "europe",
+"arab": false,
+"names": [
+"Isla de Man",
+"Isle of Man",
+"Île de Man",
+"آيزل أف مان"
+]
+},
+{
+"code": "IN",
+"numeric": "356",
+"en": "India",
+"ar": "الهند",
+"continent": "asia",
+"arab": false,
+"names": [
+"Inde",
+"India",
+"New Delhi",
+"الهند",
+"نيودلهي"
+]
+},
+{
+"code": "IO",
+"numeric": "086",
+"en": "British Indian Ocean Territory",
+"ar": "مقاطعة المحيط الهندي البريطانيّة",
+"continent": "asia",
+"arab": false,
+"names": [
+"British Indian Ocean Territory",
+"Territoire britannique de l'océan Indien",
+"Territorio Británico del Océano Índico",
+"مقاطعة المحيط الهندي البريطانيّة"
+]
+},
+{
+"code": "IE",
+"numeric": "372",
+"en": "Ireland",
+"ar": "أيرلندا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Ireland",
+"Irlanda",
+"Irlande",
+"أيرلندا"
+]
+},
+{
+"code": "IR",
+"numeric": "364",
+"en": "Iran",
+"ar": "إيران، الجمهوريّة الإسلاميّة الإيرانيّة",
+"continent": "middle_east",
+"arab": false,
+"names": [
+"Iran",
+"Iran, Islamic Republic of",
+"Iran, République islamique d'",
+"Irán, República islámica de",
+"Tehran",
+"إيران",
+"إيران، الجمهوريّة الإسلاميّة الإيرانيّة",
+"طهران"
+]
+},
+{
+"code": "IQ",
+"numeric": "368",
+"en": "Iraq",
+"ar": "العراق",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Baghdad",
+"Irak",
+"Iraq",
+"العراق",
+"بغداد"
+]
+},
+{
+"code": "IS",
+"numeric": "352",
+"en": "Iceland",
+"ar": "آيسلندا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Iceland",
+"Islande",
+"Islandia",
+"آيسلندا"
+]
+},
+{
+"code": "IL",
+"numeric": "376",
+"en": "Israel",
+"ar": "إسرائيل",
+"continent": "middle_east",
+"arab": false,
+"names": [
+"Israel",
+"Israël",
+"إسرائيل"
+]
+},
+{
+"code": "IT",
+"numeric": "380",
+"en": "Italy",
+"ar": "إيطاليا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Italia",
+"Italie",
+"Italy",
+"إيطاليا"
+]
+},
+{
+"code": "JM",
+"numeric": "388",
+"en": "Jamaica",
+"ar": "جامايكا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Jamaica",
+"Jamaïque",
+"جامايكا"
+]
+},
+{
+"code": "JE",
+"numeric": "832",
+"en": "Jersey",
+"ar": "جيرسي",
+"continent": "europe",
+"arab": false,
+"names": [
+"Jersey",
+"جيرسي"
+]
+},
+{
+"code": "JO",
+"numeric": "400",
+"en": "Jordan",
+"ar": "الأردن",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Amman",
+"Jordan",
+"Jordania",
+"Jordanie",
+"الأردن"
+]
+},
+{
+"code": "JP",
+"numeric": "392",
+"en": "Japan",
+"ar": "اليابان",
+"continent": "asia",
+"arab": false,
+"names": [
+"Japan",
+"Japon",
+"Japón",
+"Tokyo",
+"اليابان",
+"طوكيو"
+]
+},
+{
+"code": "KZ",
+"numeric": "398",
+"en": "Kazakhstan",
+"ar": "كازاخستان",
+"continent": "asia",
+"arab": false,
+"names": [
+"Kazajistán",
+"Kazakhstan",
+"كازاخستان"
+]
+},
+{
+"code": "KE",
+"numeric": "404",
+"en": "Kenya",
+"ar": "كينيا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Kenia",
+"Kenya",
+"كينيا"
+]
+},
+{
+"code": "KG",
+"numeric": "417",
+"en": "Kyrgyzstan",
+"ar": "قيرغزستان",
+"continent": "asia",
+"arab": false,
+"names": [
+"Kirghizistan",
+"Kirguistán",
+"Kyrgyzstan",
+"قيرغزستان"
+]
+},
+{
+"code": "KH",
+"numeric": "116",
+"en": "Cambodia",
+"ar": "كمبوديا",
+"continent": "asia",
+"arab": false,
+"names": [
+"Cambodge",
+"Cambodia",
+"Camboya",
+"كمبوديا"
+]
+},
+{
+"code": "KI",
+"numeric": "296",
+"en": "Kiribati",
+"ar": "كيريباتي",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Kiribati",
+"كيريباتي"
+]
+},
+{
+"code": "KN",
+"numeric": "659",
+"en": "Saint Kitts and Nevis",
+"ar": "سانت كيتس و نيفس",
+"continent": "americas",
+"arab": false,
+"names": [
+"Saint Kitts and Nevis",
+"Saint-Christophe-et-Niévès",
+"San Cristóbal y Nieves",
+"سانت كيتس و نيفس"
+]
+},
+{
+"code": "KR",
+"numeric": "410",
+"en": "South Korea",
+"ar": "كوريا، جمهوريّة كوريا",
+"continent": "asia",
+"arab": false,
+"names": [
+"Corea, República de",
+"Corée, République de",
+"Korea, Republic of",
+"Seoul",
+"South Korea",
+"سيول",
+"كوريا الجنوبية",
+"كوريا، جمهوريّة كوريا"
+]
+},
+{
+"code": "KW",
+"numeric": "414",
+"en": "Kuwait",
+"ar": "الكويت",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Koweït",
+"Kuwait",
+"الكويت"
+]
+},
+{
+"code": "LA",
+"numeric": "418",
+"en": "Laos",
+"ar": "جمهوريّة لاو الدّيموقراطيّة الشّعبيّة",
+"continent": "asia",
+"arab": false,
+"names": [
+"Lao People's Democratic Republic",
+"Lao, République démocratique populaire",
+"Laos",
+"República Democrática Popular de Lao",
+"جمهوريّة لاو الدّيموقراطيّة الشّعبيّة",
+"لاوس"
+]
+},
+{
+"code": "LB",
+"numeric": "422",
+"en": "Lebanon",
+"ar": "لبنان",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Beirut",
+"Lebanon",
+"Liban",
+"Líbano",
+"بيروت",
+"لبنان"
+]
+},
+{
+"code": "LR",
+"numeric": "430",
+"en": "Liberia",
+"ar": "ليبيريا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Liberia",
+"Libéria",
+"ليبيريا"
+]
+},
+{
+"code": "LY",
+"numeric": "434",
+"en": "Libya",
+"ar": "ليبيا",
+"continent": "africa",
+"arab": true,
+"names": [
+"Libia",
+"Libya",
+"Libye",
+"Tripoli",
+"طرابلس",
+"ليبيا"
+]
+},
+{
+"code": "LC",
+"numeric": "662",
+"en": "Saint Lucia",
+"ar": "سانت لوسيا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Saint Lucia",
+"Sainte-Lucie",
+"Santa Lucía",
+"سانت لوسيا"
+]
+},
+{
+"code": "LI",
+"numeric": "438",
+"en": "Liechtenstein",
+"ar": "ليشتنشتاين",
+"continent": "europe",
+"arab": false,
+"names": [
+"Liechtenstein",
+"ليشتنشتاين"
+]
+},
+{
+"code": "LK",
+"numeric": "144",
+"en": "Sri Lanka",
+"ar": "سريلانكا",
+"continent": "asia",
+"arab": false,
+"names": [
+"Sri Lanka",
+"سريلانكا"
+]
+},
+{
+"code": "LS",
+"numeric": "426",
+"en": "Lesotho",
+"ar": "ليسوتو",
+"continent": "africa",
+"arab": false,
+"names": [
+"Lesotho",
+"Lesoto",
+"ليسوتو"
+]
+},
+{
+"code": "LT",
+"numeric": "440",
+"en": "Lithuania",
+"ar": "لثوانيا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Lithuania",
+"Lituania",
+"Lituanie",
+"لثوانيا"
+]
+},
+{
+"code": "LU",
+"numeric": "442",
+"en": "Luxembourg",
+"ar": "لوكسمبورغ",
+"continent": "europe",
+"arab": false,
+"names": [
+"Luxembourg",
+"Luxemburgo",
+"لوكسمبورغ"
+]
+},
+{
+"code": "LV",
+"numeric": "428",
+"en": "Latvia",
+"ar": "لاتفيا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Latvia",
+"Letonia",
+"Lettonie",
+"لاتفيا"
+]
+},
+{
+"code": "MO",
+"numeric": "446",
+"en": "Macao",
+"ar": "مكّاو",
+"continent": "asia",
+"arab": false,
+"names": [
+"Macao",
+"Macau",
+"مكّاو"
+]
+},
+{
+"code": "MF",
+"numeric": "663",
+"en": "Saint Martin (French part)",
+"ar": "سانت مارتين (القطاع الفرنسي)",
+"continent": "americas",
+"arab": false,
+"names": [
+"Saint Martin (French part)",
+"Saint-Martin (partie française)",
+"San Martín (zona francesa)",
+"سانت مارتين (القطاع الفرنسي)"
+]
+},
+{
+"code": "MA",
+"numeric": "504",
+"en": "Morocco",
+"ar": "المغرب",
+"continent": "africa",
+"arab": true,
+"names": [
+"Maroc",
+"Marruecos",
+"Morocco",
+"Rabat",
+"الرباط",
+"المغرب"
+]
+},
+{
+"code": "MC",
+"numeric": "492",
+"en": "Monaco",
+"ar": "موناكو",
+"continent": "europe",
+"arab": false,
+"names": [
+"Monaco",
+"Mónaco",
+"موناكو"
+]
+},
+{
+"code": "MD",
+"numeric": "498",
+"en": "Moldova",
+"ar": "جمهورية مولدوفا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Moldavia, República de",
+"Moldova",
+"Moldova, Republic of",
+"Moldova, République de",
+"جمهورية مولدوفا",
+"مولدوفا"
+]
+},
+{
+"code": "MG",
+"numeric": "450",
+"en": "Madagascar",
+"ar": "مدغشقر",
+"continent": "africa",
+"arab": false,
+"names": [
+"Madagascar",
+"مدغشقر"
+]
+},
+{
+"code": "MV",
+"numeric": "462",
+"en": "Maldives",
+"ar": "جزر المالديف",
+"continent": "asia",
+"arab": false,
+"names": [
+"Islas Maldivas",
+"Maldives",
+"جزر المالديف"
+]
+},
+{
+"code": "MX",
+"numeric": "484",
+"en": "Mexico",
+"ar": "المكسيك",
+"continent": "americas",
+"arab": false,
+"names": [
+"Mexico",
+"Mexique",
+"México",
+"المكسيك"
+]
+},
+{
+"code": "MH",
+"numeric": "584",
+"en": "Marshall Islands",
+"ar": "جزر المارشال",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Islas Marshall",
+"Marshall Islands",
+"Îles Marshall",
+"جزر المارشال"
+]
+},
+{
+"code": "MK",
+"numeric": "807",
+"en": "North Macedonia",
+"ar": "مقدونيا الشمالية",
+"continent": "europe",
+"arab": false,
+"names": [
+"Macedonia del Norte",
+"Macédoine du Nord",
+"North Macedonia",
+"مقدونيا الشمالية"
+]
+},
+{
+"code": "ML",
+"numeric": "466",
+"en": "Mali",
+"ar": "مالي",
+"continent": "africa",
+"arab": false,
+"names": [
+"Mali",
+"Malí",
+"مالي"
+]
+},
+{
+"code": "MT",
+"numeric": "470",
+"en": "Malta",
+"ar": "مالطة",
+"continent": "europe",
+"arab": false,
+"names": [
+"Malta",
+"Malte",
+"مالطة"
+]
+},
+{
+"code": "MM",
+"numeric": "104",
+"en": "Myanmar",
+"ar": "ميانمار",
+"continent": "asia",
+"arab": false,
+"names": [
+"Birmania",
+"Birmanie",
+"Myanmar",
+"ميانمار"
+]
+},
+{
+"code": "ME",
+"numeric": "499",
+"en": "Montenegro",
+"ar": "المنتنيغرو",
+"continent": "europe",
+"arab": false,
+"names": [
+"Montenegro",
+"Monténégro",
+"المنتنيغرو"
+]
+},
+{
+"code": "MN",
+"numeric": "496",
+"en": "Mongolia",
+"ar": "منغوليا",
+"continent": "asia",
+"arab": false,
+"names": [
+"Mongolia",
+"Mongolie",
+"منغوليا"
+]
+},
+{
+"code": "MP",
+"numeric": "580",
+"en": "Northern Mariana Islands",
+"ar": "جزر ماريانا الشّماليّة",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Islas Marianas del Norte",
+"Northern Mariana Islands",
+"Îles Mariannes du Nord",
+"جزر ماريانا الشّماليّة"
+]
+},
+{
+"code": "MZ",
+"numeric": "508",
+"en": "Mozambique",
+"ar": "موزمبيق",
+"continent": "africa",
+"arab": false,
+"names": [
+"Mozambique",
+"موزمبيق"
+]
+},
+{
+"code": "MR",
+"numeric": "478",
+"en": "Mauritania",
+"ar": "موريتانيا",
+"continent": "africa",
+"arab": true,
+"names": [
+"Mauritania",
+"Mauritanie",
+"موريتانيا"
+]
+},
+{
+"code": "MS",
+"numeric": "500",
+"en": "Montserrat",
+"ar": "مونتسيرات",
+"continent": "americas",
+"arab": false,
+"names": [
+"Montserrat",
+"مونتسيرات"
+]
+},
+{
+"code": "MQ",
+"numeric": "474",
+"en": "Martinique",
+"ar": "مارتينيك",
+"continent": "americas",
+"arab": false,
+"names": [
+"Martinica",
+"Martinique",
+"مارتينيك"
+]
+},
+{
+"code": "MU",
+"numeric": "480",
+"en": "Mauritius",
+"ar": "موريشيوس",
+"continent": "africa",
+"arab": false,
+"names": [
+"Maurice",
+"Mauricio",
+"Mauritius",
+"موريشيوس"
+]
+},
+{
+"code": "MW",
+"numeric": "454",
+"en": "Malawi",
+"ar": "ملاوي",
+"continent": "africa",
+"arab": false,
+"names": [
+"Malaui",
+"Malawi",
+"ملاوي"
+]
+},
+{
+"code": "MY",
+"numeric": "458",
+"en": "Malaysia",
+"ar": "ماليزيا",
+"continent": "asia",
+"arab": false,
+"names": [
+"Malaisie",
+"Malasia",
+"Malaysia",
+"ماليزيا"
+]
+},
+{
+"code": "YT",
+"numeric": "175",
+"en": "Mayotte",
+"ar": "مايوت",
+"continent": "africa",
+"arab": false,
+"names": [
+"Mayotte",
+"مايوت"
+]
+},
+{
+"code": "NA",
+"numeric": "516",
+"en": "Namibia",
+"ar": "ناميبيا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Namibia",
+"Namibie",
+"ناميبيا"
+]
+},
+{
+"code": "NC",
+"numeric": "540",
+"en": "New Caledonia",
+"ar": "نيو قلدونيا",
+"continent": "oceania",
+"arab": false,
+"names": [
+"New Caledonia",
+"Nouvelle-Calédonie",
+"Nueva Caledonia",
+"نيو قلدونيا"
+]
+},
+{
+"code": "NE",
+"numeric": "562",
+"en": "Niger",
+"ar": "النّيجر",
+"continent": "africa",
+"arab": false,
+"names": [
+"Niger",
+"النّيجر"
+]
+},
+{
+"code": "NF",
+"numeric": "574",
+"en": "Norfolk Island",
+"ar": "جزيرة نورفولك",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Isla Norfolk",
+"Norfolk Island",
+"Île Norfolk",
+"جزيرة نورفولك"
+]
+},
+{
+"code": "NG",
+"numeric": "566",
+"en": "Nigeria",
+"ar": "نيجيريا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Nigeria",
+"نيجيريا"
+]
+},
+{
+"code": "NI",
+"numeric": "558",
+"en": "Nicaragua",
+"ar": "نيكاراجوا",
+"continent": "americas",
+"arab": false,
+"names": [
+"Nicaragua",
+"نيكاراجوا"
+]
+},
+{
+"code": "NU",
+"numeric": "570",
+"en": "Niue",
+"ar": "نيوي",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Nioue",
+"Niue",
+"نيوي"
+]
+},
+{
+"code": "NL",
+"numeric": "528",
+"en": "Netherlands",
+"ar": "هولندا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Netherlands",
+"Pays-Bas",
+"Países Bajos",
+"هولندا"
+]
+},
+{
+"code": "NO",
+"numeric": "578",
+"en": "Norway",
+"ar": "النّرويج",
+"continent": "europe",
+"arab": false,
+"names": [
+"Noruega",
+"Norvège",
+"Norway",
+"النّرويج"
+]
+},
+{
+"code": "NP",
+"numeric": "524",
+"en": "Nepal",
+"ar": "نيبال",
+"continent": "asia",
+"arab": false,
+"names": [
+"Nepal",
+"Népal",
+"نيبال"
+]
+},
+{
+"code": "NR",
+"numeric": "520",
+"en": "Nauru",
+"ar": "ناورو",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Nauru",
+"ناورو"
+]
+},
+{
+"code": "NZ",
+"numeric": "554",
+"en": "New Zealand",
+"ar": "نيوزيلاندا",
+"continent": "oceania",
+"arab": false,
+"names": [
+"New Zealand",
+"Nouvelle-Zélande",
+"Nueva Zelanda",
+"نيوزيلاندا"
+]
+},
+{
+"code": "OM",
+"numeric": "512",
+"en": "Oman",
+"ar": "عمان",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Oman",
+"Omán",
+"عمان"
+]
+},
+{
+"code": "PK",
+"numeric": "586",
+"en": "Pakistan",
+"ar": "باكستان",
+"continent": "asia",
+"arab": false,
+"names": [
+"Islamabad",
+"Pakistan",
+"Pakistán",
+"باكستان"
+]
+},
+{
+"code": "PA",
+"numeric": "591",
+"en": "Panama",
+"ar": "بنما",
+"continent": "americas",
+"arab": false,
+"names": [
+"Panama",
+"Panamá",
+"بنما"
+]
+},
+{
+"code": "PN",
+"numeric": "612",
+"en": "Pitcairn",
+"ar": "بتكيرن",
+"continent": "other",
+"arab": false,
+"names": [
+"Pitcairn",
+"Îles Pitcairn",
+"بتكيرن"
+]
+},
+{
+"code": "PE",
+"numeric": "604",
+"en": "Peru",
+"ar": "البيرو",
+"continent": "americas",
+"arab": false,
+"names": [
+"Peru",
+"Perú",
+"Pérou",
+"البيرو"
+]
+},
+{
+"code": "PH",
+"numeric": "608",
+"en": "Philippines",
+"ar": "الفلبّين",
+"continent": "asia",
+"arab": false,
+"names": [
+"Filipinas",
+"Philippines",
+"الفلبّين"
+]
+},
+{
+"code": "PW",
+"numeric": "585",
+"en": "Palau",
+"ar": "بالاو",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Palaos",
+"Palau",
+"بالاو"
+]
+},
+{
+"code": "PG",
+"numeric": "598",
+"en": "Papua New Guinea",
+"ar": "بابوا غينيا الجديدة",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Papouasie-Nouvelle-Guinée",
+"Papua New Guinea",
+"Papúa Nueva Guinea",
+"بابوا غينيا الجديدة"
+]
+},
+{
+"code": "PL",
+"numeric": "616",
+"en": "Poland",
+"ar": "بولندا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Poland",
+"Pologne",
+"Polonia",
+"بولندا"
+]
+},
+{
+"code": "PR",
+"numeric": "630",
+"en": "Puerto Rico",
+"ar": "بورتوريكو",
+"continent": "americas",
+"arab": false,
+"names": [
+"Porto Rico",
+"Puerto Rico",
+"بورتوريكو"
+]
+},
+{
+"code": "KP",
+"numeric": "408",
+"en": "North Korea",
+"ar": "كوريا، جمهورية كوريا الشّعبيّة الدّيموقراطيّة",
+"continent": "asia",
+"arab": false,
+"names": [
+"Corea, República Democrática Popular de",
+"Corée, République populaire démocratique de",
+"Korea, Democratic People's Republic of",
+"North Korea",
+"Pyongyang",
+"بيونغ يانغ",
+"كوريا الشمالية",
+"كوريا، جمهورية كوريا الشّعبيّة الدّيموقراطيّة"
+]
+},
+{
+"code": "PT",
+"numeric": "620",
+"en": "Portugal",
+"ar": "البرتغال",
+"continent": "europe",
+"arab": false,
+"names": [
+"Portugal",
+"البرتغال"
+]
+},
+{
+"code": "PY",
+"numeric": "600",
+"en": "Paraguay",
+"ar": "الباراغواي",
+"continent": "americas",
+"arab": false,
+"names": [
+"Paraguay",
+"الباراغواي"
+]
+},
+{
+"code": "PS",
+"numeric": "275",
+"en": "Palestine, State of",
+"ar": "دولة فلسطين",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Gaza",
+"Palestina, Estado de",
+"Palestine",
+"Palestine, State of",
+"Palestine, État de",
+"Palestinian",
+"West Bank",
+"الضفة الغربية",
+"دولة فلسطين",
+"غزة",
+"فلسطين"
+]
+},
+{
+"code": "PF",
+"numeric": "258",
+"en": "French Polynesia",
+"ar": "بولينيسيا الفرنسيّة",
+"continent": "oceania",
+"arab": false,
+"names": [
+"French Polynesia",
+"Polinesia Francesa",
+"Polynésie française",
+"بولينيسيا الفرنسيّة"
+]
+},
+{
+"code": "QA",
+"numeric": "634",
+"en": "Qatar",
+"ar": "قطر",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Catar",
+"Doha",
+"Qatar",
+"الدوحة",
+"قطر"
+]
+},
+{
+"code": "RE",
+"numeric": "638",
+"en": "Réunion",
+"ar": "ريونيون",
+"continent": "africa",
+"arab": false,
+"names": [
+"Reunión",
+"Réunion",
+"Réunion, Île de la",
+"ريونيون"
+]
+},
+{
+"code": "RO",
+"numeric": "642",
+"en": "Romania",
+"ar": "رومانيا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Romania",
+"Roumanie",
+"Rumanía",
+"رومانيا"
+]
+},
+{
+"code": "RU",
+"numeric": "643",
+"en": "Russian Federation",
+"ar": "الاتّحاد الرّوسي",
+"continent": "europe",
+"arab": false,
+"names": [
+"Federación Rusa",
+"Kremlin",
+"Moscow",
+"Rusia",
+"Russia",
+"Russian Federation",
+"Russie",
+"Russie, Fédération de",
+"الاتّحاد الرّوسي",
+"الكرملين",
+"روسيا",
+"موسكو"
+]
+},
+{
+"code": "RW",
+"numeric": "646",
+"en": "Rwanda",
+"ar": "رواندا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Ruanda",
+"Rwanda",
+"رواندا"
+]
+},
+{
+"code": "SA",
+"numeric": "682",
+"en": "Saudi Arabia",
+"ar": "السّعوديّة",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Arabia Saudí",
+"Arabie saoudite",
+"Riyadh",
+"Saudi",
+"Saudi Arabia",
+"الرياض",
+"السعودية",
+"السّعوديّة"
+]
+},
+{
+"code": "SD",
+"numeric": "729",
+"en": "Sudan",
+"ar": "السّودان",
+"continent": "africa",
+"arab": true,
+"names": [
+"Khartoum",
+"Soudan",
+"Sudan",
+"Sudán",
+"الخرطوم",
+"السودان",
+"السّودان"
+]
+},
+{
+"code": "SN",
+"numeric": "686",
+"en": "Senegal",
+"ar": "السّنغال",
+"continent": "africa",
+"arab": false,
+"names": [
+"Senegal",
+"Sénégal",
+"السّنغال"
+]
+},
+{
+"code": "SG",
+"numeric": "702",
+"en": "Singapore",
+"ar": "سنغافورة",
+"continent": "asia",
+"arab": false,
+"names": [
+"Singapore",
+"Singapour",
+"Singapur",
+"سنغافورة"
+]
+},
+{
+"code": "GS",
+"numeric": "239",
+"en": "South Georgia and the South Sandwich Islands",
+"ar": "جورجيا الجنوبيّة و جزر ساندويتش الجنوبيّة",
+"continent": "americas",
+"arab": false,
+"names": [
+"Géorgie du Sud et les îles Sandwich du Sud",
+"Islas Georgias del Sur y Sándwich del Sur",
+"South Georgia and the South Sandwich Islands",
+"جورجيا الجنوبيّة و جزر ساندويتش الجنوبيّة"
+]
+},
+{
+"code": "SH",
+"numeric": "654",
+"en": "Saint Helena, Ascension and Tristan da Cunha",
+"ar": "ساينت هيلينا، تريستان دا كونا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Saint Helena, Ascension and Tristan da Cunha",
+"Sainte-Hélène, Ascension et Tristan da Cunha",
+"Santa Elena, Ascensión y Tristán de Acuña",
+"ساينت هيلينا، تريستان دا كونا"
+]
+},
+{
+"code": "SJ",
+"numeric": "744",
+"en": "Svalbard and Jan Mayen",
+"ar": "سفالبارد و جان ماين",
+"continent": "europe",
+"arab": false,
+"names": [
+"Svalbard and Jan Mayen",
+"Svalbard et île Jan Mayen",
+"Svalbard y Jan Mayen",
+"سفالبارد و جان ماين"
+]
+},
+{
+"code": "SB",
+"numeric": "090",
+"en": "Solomon Islands",
+"ar": "جزر سولومن",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Islas Salomón",
+"Salomon, Îles",
+"Solomon Islands",
+"جزر سولومن"
+]
+},
+{
+"code": "SL",
+"numeric": "694",
+"en": "Sierra Leone",
+"ar": "سيراليون",
+"continent": "africa",
+"arab": false,
+"names": [
+"Sierra Leona",
+"Sierra Leone",
+"سيراليون"
+]
+},
+{
+"code": "SV",
+"numeric": "222",
+"en": "El Salvador",
+"ar": "السّلفادور",
+"continent": "americas",
+"arab": false,
+"names": [
+"El Salvador",
+"Salvador",
+"السّلفادور"
+]
+},
+{
+"code": "SM",
+"numeric": "674",
+"en": "San Marino",
+"ar": "سان مارينو",
+"continent": "europe",
+"arab": false,
+"names": [
+"Saint-Marin",
+"San Marino",
+"سان مارينو"
+]
+},
+{
+"code": "SO",
+"numeric": "706",
+"en": "Somalia",
+"ar": "الصّومال",
+"continent": "africa",
+"arab": true,
+"names": [
+"Somalia",
+"Somalie",
+"الصّومال"
+]
+},
+{
+"code": "PM",
+"numeric": "666",
+"en": "Saint Pierre and Miquelon",
+"ar": "سانت بيير و ميكيلون",
+"continent": "americas",
+"arab": false,
+"names": [
+"Saint Pierre and Miquelon",
+"Saint-Pierre-et-Miquelon",
+"San Pedro y Miquelon",
+"سانت بيير و ميكيلون"
+]
+},
+{
+"code": "RS",
+"numeric": "688",
+"en": "Serbia",
+"ar": "صربية",
+"continent": "europe",
+"arab": false,
+"names": [
+"Serbia",
+"Serbie",
+"صربية"
+]
+},
+{
+"code": "SS",
+"numeric": "728",
+"en": "South Sudan",
+"ar": "جنوب السّودان",
+"continent": "africa",
+"arab": false,
+"names": [
+"Soudan du Sud",
+"South Sudan",
+"Sudán del Sur",
+"جنوب السّودان"
+]
+},
+{
+"code": "ST",
+"numeric": "678",
+"en": "Sao Tome and Principe",
+"ar": "ساو تومي و برنسبي",
+"continent": "africa",
+"arab": false,
+"names": [
+"Santo Tomé y Príncipe",
+"Sao Tome and Principe",
+"Sao Tomé-et-Principe",
+"ساو تومي و برنسبي"
+]
+},
+{
+"code": "SR",
+"numeric": "740",
+"en": "Suriname",
+"ar": "سورينام",
+"continent": "americas",
+"arab": false,
+"names": [
+"Surinam",
+"Suriname",
+"Surinám",
+"سورينام"
+]
+},
+{
+"code": "SK",
+"numeric": "703",
+"en": "Slovakia",
+"ar": "سلوفاكيا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Eslovaquia",
+"Slovakia",
+"Slovaquie",
+"سلوفاكيا"
+]
+},
+{
+"code": "SI",
+"numeric": "705",
+"en": "Slovenia",
+"ar": "سلوفينيا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Eslovenia",
+"Slovenia",
+"Slovénie",
+"سلوفينيا"
+]
+},
+{
+"code": "SE",
+"numeric": "752",
+"en": "Sweden",
+"ar": "السّويد",
+"continent": "europe",
+"arab": false,
+"names": [
+"Suecia",
+"Suède",
+"Sweden",
+"السّويد"
+]
+},
+{
+"code": "SZ",
+"numeric": "748",
+"en": "Eswatini",
+"ar": "إسواتيني",
+"continent": "africa",
+"arab": false,
+"names": [
+"Esuatini",
+"Eswatini",
+"إسواتيني"
+]
+},
+{
+"code": "SX",
+"numeric": "534",
+"en": "Sint Maarten (Dutch part)",
+"ar": "سانت مارتن (الجزء الهولندي)",
+"continent": "other",
+"arab": false,
+"names": [
+"Isla de San Martín (zona holandesa)",
+"Saint-Martin (partie néerlandaise)",
+"Sint Maarten (Dutch part)",
+"سانت مارتن (الجزء الهولندي)"
+]
+},
+{
+"code": "SC",
+"numeric": "690",
+"en": "Seychelles",
+"ar": "السّيشل",
+"continent": "africa",
+"arab": false,
+"names": [
+"Seychelles",
+"السّيشل"
+]
+},
+{
+"code": "SY",
+"numeric": "760",
+"en": "Syria",
+"ar": "الجمهوريّة العربيّة السّوريّة",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Damascus",
+"República árabe de Siria",
+"Siria",
+"Syria",
+"Syrian Arab Republic",
+"Syrie",
+"Syrienne, République arabe",
+"الجمهوريّة العربيّة السّوريّة",
+"دمشق",
+"سوريا",
+"سورية"
+]
+},
+{
+"code": "TC",
+"numeric": "796",
+"en": "Turks and Caicos Islands",
+"ar": "جزر التّرك و الكايكوس",
+"continent": "americas",
+"arab": false,
+"names": [
+"Islas Turcas y Caicos",
+"Turks and Caicos Islands",
+"Îles Turques-et-Caïques",
+"جزر التّرك و الكايكوس"
+]
+},
+{
+"code": "TD",
+"numeric": "148",
+"en": "Chad",
+"ar": "تشاد",
+"continent": "africa",
+"arab": false,
+"names": [
+"Chad",
+"Tchad",
+"تشاد"
+]
+},
+{
+"code": "TG",
+"numeric": "768",
+"en": "Togo",
+"ar": "توغو",
+"continent": "africa",
+"arab": false,
+"names": [
+"Togo",
+"توغو"
+]
+},
+{
+"code": "TH",
+"numeric": "764",
+"en": "Thailand",
+"ar": "تايلاند",
+"continent": "asia",
+"arab": false,
+"names": [
+"Tailandia",
+"Thailand",
+"Thaïlande",
+"تايلاند"
+]
+},
+{
+"code": "TJ",
+"numeric": "762",
+"en": "Tajikistan",
+"ar": "طاجيكستان",
+"continent": "asia",
+"arab": false,
+"names": [
+"Tadjikistan",
+"Tajikistan",
+"Tayikistán",
+"طاجيكستان"
+]
+},
+{
+"code": "TK",
+"numeric": "772",
+"en": "Tokelau",
+"ar": "جزر توكيلو",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Tokelau",
+"جزر توكيلو"
+]
+},
+{
+"code": "TM",
+"numeric": "795",
+"en": "Turkmenistan",
+"ar": "تركمانستان",
+"continent": "asia",
+"arab": false,
+"names": [
+"Turkmenistan",
+"Turkmenistán",
+"Turkménistan",
+"تركمانستان"
+]
+},
+{
+"code": "TL",
+"numeric": "626",
+"en": "Timor-Leste",
+"ar": "تيمور-ليستي",
+"continent": "other",
+"arab": false,
+"names": [
+"Timor Oriental",
+"Timor oriental",
+"Timor-Leste",
+"تيمور-ليستي"
+]
+},
+{
+"code": "TO",
+"numeric": "776",
+"en": "Tonga",
+"ar": "تونغا",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Tonga",
+"تونغا"
+]
+},
+{
+"code": "TT",
+"numeric": "780",
+"en": "Trinidad and Tobago",
+"ar": "ترينيداد و توباغو",
+"continent": "americas",
+"arab": false,
+"names": [
+"Trinidad and Tobago",
+"Trinidad y Tobago",
+"Trinité-et-Tobago",
+"ترينيداد و توباغو"
+]
+},
+{
+"code": "TN",
+"numeric": "788",
+"en": "Tunisia",
+"ar": "تونس",
+"continent": "africa",
+"arab": true,
+"names": [
+"Tunez",
+"Tunisia",
+"Tunisie",
+"تونس"
+]
+},
+{
+"code": "TR",
+"numeric": "792",
+"en": "Türkiye",
+"ar": "Türkiye",
+"continent": "middle_east",
+"arab": false,
+"names": [
+"Ankara",
+"Turkey",
+"Turquie",
+"Turquía",
+"Türkiye",
+"أنقرة",
+"تركيا"
+]
+},
+{
+"code": "TV",
+"numeric": "798",
+"en": "Tuvalu",
+"ar": "توفالو",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Tuvalu",
+"توفالو"
+]
+},
+{
+"code": "TW",
+"numeric": "158",
+"en": "Taiwan",
+"ar": "تايوان، محافظة صينيّة",
+"continent": "asia",
+"arab": false,
+"names": [
+"Taiwan",
+"Taiwan, Province of China",
+"Taiwán, Provincia de China",
+"Taïwan, province de Chine",
+"تايوان",
+"تايوان، محافظة صينيّة"
+]
+},
+{
+"code": "TZ",
+"numeric": "834",
+"en": "Tanzania",
+"ar": "تنزانيا، جمهوريّة تنزانيا المتّحدة",
+"continent": "africa",
+"arab": false,
+"names": [
+"Tanzania",
+"Tanzania, República unida de",
+"Tanzania, United Republic of",
+"Tanzanie, République unie de",
+"تنزانيا",
+"تنزانيا، جمهوريّة تنزانيا المتّحدة"
+]
+},
+{
+"code": "UG",
+"numeric": "800",
+"en": "Uganda",
+"ar": "أوغندا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Ouganda",
+"Uganda",
+"أوغندا"
+]
+},
+{
+"code": "UA",
+"numeric": "804",
+"en": "Ukraine",
+"ar": "أوكرانيا",
+"continent": "europe",
+"arab": false,
+"names": [
+"Kiev",
+"Kyiv",
+"Ucrania",
+"Ukraine",
+"أوكرانيا",
+"كييف"
+]
+},
+{
+"code": "UM",
+"numeric": "581",
+"en": "United States Minor Outlying Islands",
+"ar": "جزر الولايات المتّحدة الصّغرى النّائية",
+"continent": "other",
+"arab": false,
+"names": [
+"Islas Ultramarinas Menores de Estados Unidos",
+"United States Minor Outlying Islands",
+"Îles mineures éloignées des États-Unis",
+"جزر الولايات المتّحدة الصّغرى النّائية"
+]
+},
+{
+"code": "UY",
+"numeric": "858",
+"en": "Uruguay",
+"ar": "الأوروغواي",
+"continent": "americas",
+"arab": false,
+"names": [
+"Uruguay",
+"الأوروغواي"
+]
+},
+{
+"code": "US",
+"numeric": "840",
+"en": "United States",
+"ar": "الولايات المتّحدة",
+"continent": "americas",
+"arab": false,
+"names": [
+"Estados Unidos",
+"U.S.",
+"USA",
+"United States",
+"Washington",
+"États-Unis",
+"أمريكا",
+"الولايات المتحدة",
+"الولايات المتّحدة",
+"واشنطن"
+]
+},
+{
+"code": "UZ",
+"numeric": "860",
+"en": "Uzbekistan",
+"ar": "أوزبكستان",
+"continent": "asia",
+"arab": false,
+"names": [
+"Ouzbékistan",
+"Uzbekistan",
+"Uzbekistán",
+"أوزبكستان"
+]
+},
+{
+"code": "VA",
+"numeric": "336",
+"en": "Holy See (Vatican City State)",
+"ar": "المقعد المقدّس (ولاية مدينة الفاتيكان)",
+"continent": "other",
+"arab": false,
+"names": [
+"Holy See (Vatican City State)",
+"Saint-Siège (état de la cité du Vatican)",
+"Santa Sede (Ciudad Estado del Vaticano)",
+"المقعد المقدّس (ولاية مدينة الفاتيكان)"
+]
+},
+{
+"code": "VC",
+"numeric": "670",
+"en": "Saint Vincent and the Grenadines",
+"ar": "سانت فنسنت و جزر الغرينادين",
+"continent": "americas",
+"arab": false,
+"names": [
+"Saint Vincent and the Grenadines",
+"Saint-Vincent-et-les-Grenadines",
+"San Vicente y las Granadinas",
+"سانت فنسنت و جزر الغرينادين"
+]
+},
+{
+"code": "VE",
+"numeric": "862",
+"en": "Venezuela",
+"ar": "جمهورية فنزويلا البوليفارية",
+"continent": "americas",
+"arab": false,
+"names": [
+"Venezuela",
+"Venezuela, Bolivarian Republic of",
+"Venezuela, República Bolivariana de",
+"Vénézuela, république bolivarienne du",
+"جمهورية فنزويلا البوليفارية",
+"فنزويلا"
+]
+},
+{
+"code": "VG",
+"numeric": "092",
+"en": "Virgin Islands, British",
+"ar": "فيرجن، جزر فيرجن البريطانيّة",
+"continent": "americas",
+"arab": false,
+"names": [
+"Islas Vírgenes, Británicas",
+"Virgin Islands, British",
+"Îles Vierges britanniques",
+"فيرجن، جزر فيرجن البريطانيّة"
+]
+},
+{
+"code": "VI",
+"numeric": "850",
+"en": "Virgin Islands, U.S.",
+"ar": "فيرجن، جزر فيرجن الأميركيّة",
+"continent": "americas",
+"arab": false,
+"names": [
+"Islas Vírgenes, de EEUU.",
+"Virgin Islands, U.S.",
+"Îles Vierges, États-Unis",
+"فيرجن، جزر فيرجن الأميركيّة"
+]
+},
+{
+"code": "VN",
+"numeric": "704",
+"en": "Vietnam",
+"ar": "الفييتنام",
+"continent": "asia",
+"arab": false,
+"names": [
+"Viet Nam",
+"Vietnam",
+"Viêt Nam",
+"الفييتنام",
+"فيتنام"
+]
+},
+{
+"code": "VU",
+"numeric": "548",
+"en": "Vanuatu",
+"ar": "فانواتو",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Vanuatu",
+"فانواتو"
+]
+},
+{
+"code": "WF",
+"numeric": "876",
+"en": "Wallis and Futuna",
+"ar": "واليس و فوتونا",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Wallis and Futuna",
+"Wallis et Futuna",
+"Wallis y Futuna",
+"واليس و فوتونا"
+]
+},
+{
+"code": "WS",
+"numeric": "882",
+"en": "Samoa",
+"ar": "صاموا",
+"continent": "oceania",
+"arab": false,
+"names": [
+"Samoa",
+"صاموا"
+]
+},
+{
+"code": "YE",
+"numeric": "887",
+"en": "Yemen",
+"ar": "اليمن",
+"continent": "middle_east",
+"arab": true,
+"names": [
+"Yemen",
+"Yémen",
+"اليمن",
+"صنعاء"
+]
+},
+{
+"code": "ZA",
+"numeric": "710",
+"en": "South Africa",
+"ar": "جنوب إفريقيا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Afrique du Sud",
+"South Africa",
+"Sudáfrica",
+"جنوب إفريقيا"
+]
+},
+{
+"code": "ZM",
+"numeric": "894",
+"en": "Zambia",
+"ar": "زامبيا",
+"continent": "africa",
+"arab": false,
+"names": [
+"Zambia",
+"Zambie",
+"زامبيا"
+]
+},
+{
+"code": "ZW",
+"numeric": "716",
+"en": "Zimbabwe",
+"ar": "زمبابوي",
+"continent": "africa",
+"arab": false,
+"names": [
+"Zimbabue",
+"Zimbabwe",
+"زمبابوي"
+]
+}
+]

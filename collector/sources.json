@@ -1,0 +1,30 @@
+{
+  "_note": "كل مصدر هنا يُفحص تلقائيًا في كل تشغيل، ونتيجة الفحص تظهر في شاشة Sources Health. لإضافة مصدر جديد: أضف سطرًا بنفس الشكل. tier: wire=وكالة، major=مؤسسة كبرى، official=جهة رسمية/دولية، science=علمي، local=محلي",
+  "rss": [
+    {"id": "bbc-world", "name": "BBC News – World", "url": "https://feeds.bbci.co.uk/news/world/rss.xml", "lang": "en", "country": "GB", "tier": "major"},
+    {"id": "bbc-arabic", "name": "BBC عربي", "url": "https://feeds.bbci.co.uk/arabic/rss.xml", "lang": "ar", "country": "GB", "tier": "major"},
+    {"id": "aljazeera-en", "name": "Al Jazeera English", "url": "https://www.aljazeera.com/xml/rss/all.xml", "lang": "en", "country": "QA", "tier": "major"},
+    {"id": "france24-en", "name": "France 24 (EN)", "url": "https://www.france24.com/en/rss", "lang": "en", "country": "FR", "tier": "major"},
+    {"id": "france24-ar", "name": "فرانس 24 عربي", "url": "https://www.france24.com/ar/rss", "lang": "ar", "country": "FR", "tier": "major"},
+    {"id": "france24-fr", "name": "France 24 (FR)", "url": "https://www.france24.com/fr/rss", "lang": "fr", "country": "FR", "tier": "major"},
+    {"id": "france24-es", "name": "France 24 (ES)", "url": "https://www.france24.com/es/rss", "lang": "es", "country": "FR", "tier": "major"},
+    {"id": "dw-en", "name": "DW (EN)", "url": "https://rss.dw.com/rdf/rss-en-all", "lang": "en", "country": "DE", "tier": "major"},
+    {"id": "dw-ar", "name": "DW عربية", "url": "https://rss.dw.com/rdf/rss-ar-all", "lang": "ar", "country": "DE", "tier": "major"},
+    {"id": "guardian-world", "name": "The Guardian – World", "url": "https://www.theguardian.com/world/rss", "lang": "en", "country": "GB", "tier": "major"},
+    {"id": "nyt-world", "name": "New York Times – World", "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", "lang": "en", "country": "US", "tier": "major"},
+    {"id": "npr-world", "name": "NPR – World", "url": "https://feeds.npr.org/1004/rss.xml", "lang": "en", "country": "US", "tier": "major"},
+    {"id": "lemonde", "name": "Le Monde – À la une", "url": "https://www.lemonde.fr/rss/une.xml", "lang": "fr", "country": "FR", "tier": "major"},
+    {"id": "elpais", "name": "El País – Portada", "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", "lang": "es", "country": "ES", "tier": "major"},
+    {"id": "tass", "name": "TASS (EN)", "url": "https://tass.com/rss/v2.xml", "lang": "en", "country": "RU", "tier": "wire"},
+    {"id": "un-news-en", "name": "UN News", "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml", "lang": "en", "country": "UN", "tier": "official"},
+    {"id": "un-news-ar", "name": "أخبار الأمم المتحدة", "url": "https://news.un.org/feed/subscribe/ar/news/all/rss.xml", "lang": "ar", "country": "UN", "tier": "official"},
+    {"id": "who-news", "name": "WHO – News", "url": "https://www.who.int/rss-feeds/news-english.xml", "lang": "en", "country": "UN", "tier": "official"},
+    {"id": "reliefweb", "name": "ReliefWeb – Updates", "url": "https://reliefweb.int/updates/rss.xml", "lang": "en", "country": "UN", "tier": "official"},
+    {"id": "sciencedaily", "name": "ScienceDaily – Top Science", "url": "https://www.sciencedaily.com/rss/top/science.xml", "lang": "en", "country": "US", "tier": "science"},
+    {"id": "nature", "name": "Nature", "url": "https://www.nature.com/nature.rss", "lang": "en", "country": "GB", "tier": "science"},
+    {"id": "nasa", "name": "NASA – News Releases", "url": "https://www.nasa.gov/news-release/feed/", "lang": "en", "country": "US", "tier": "official"}
+  ],
+  "gdelt_languages": ["arabic", "english", "french", "spanish", "russian", "chinese", "portuguese", "turkish", "persian", "hindi", "german", "italian", "japanese", "korean", "indonesian", "swahili", "urdu", "hebrew"],
+  "google_trends_geos": ["EG", "SA", "AE", "MA", "DZ", "IQ", "JO", "US", "GB", "FR", "DE", "TR", "IN", "BR", "NG", "ZA", "KE", "JP", "ID", "MX"],
+  "wikipedia_langs": ["ar", "en", "fr", "es", "ru", "zh", "de", "pt", "tr", "fa"]
+}

@@ -1,0 +1,5 @@
+{
+  "_how": "أضف هنا الأحداث المجدولة التي تتأكد منها من مصدر رسمي (قمة، انتخابات، مؤتمر...). أي حدث بلا رابط مصدر أو بلا تاريخ يتم تجاهله تلقائيًا. status: confirmed = مؤكد رسميًا | tentative = موعد مبدئي | expected = متوقع غير مؤكد. احذف المثال المكتوب في _example واكتب أحداثك داخل events.",
+  "_example": {"title": "اسم الحدث بالإنجليزية", "title_ar": "اسم الحدث بالعربية", "start": "2027-01-20T10:00:00+02:00", "timezone": "Africa/Cairo", "country": "EG", "city": "القاهرة", "category": "politics", "status": "confirmed", "status_note": "أعلنته الجهة المنظمة رسميًا", "organizer": "الجهة المنظمة", "importance": "لماذا يهم", "background": "خلفية مختصرة", "participants": [], "sources": [{"name": "اسم المصدر الرسمي", "url": "https://..."}]},
+  "events": []
+}

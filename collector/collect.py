@@ -1,0 +1,750 @@
+#!/usr/bin/env python3
+"""
+CAIRO GLOBE — محرك غرفة الأخبار
+يجمع الأخبار من مصادر حقيقية (RSS + GDELT + Wikipedia + Google Trends + Launch Library + Nager.Date)
+ثم يجمّع القصص ويقيّم أهميتها ومستوى الثقة فيها، ويكتب ملفات JSON تقرأها لوحة التحكم.
+
+لا توجد أي بيانات تجريبية: إذا فشل مصدر، يُسجَّل الفشل في health.json ولا يُستبدل بشيء.
+التشغيل:  python collector/collect.py --out site/data --state state --archive archive
+"""
+import argparse, hashlib, html, json, math, os, re, sys, time
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+import feedparser
+import requests
+
+HERE = Path(__file__).resolve().parent
+UA = "CairoGlobeNewsroom/1.0 (newsroom monitoring; contact via GitHub repo)"
+NOW = datetime.now(timezone.utc)
+HTTP = requests.Session()
+HTTP.headers.update({"User-Agent": UA})
+
+WINDOW_HOURS = 48          # نحتفظ بآخر 48 ساعة من المقالات
+CLUSTER_HOURS = 36         # نجمّع قصص آخر 36 ساعة
+GDELT_COUNTRIES_PER_RUN = 15
+GDELT_PAUSE = 5.5          # GDELT يطلب ثانية 5 بين الطلبات
+
+health = []                # تقرير صحة المصادر
+
+
+def log(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def record(source_id, name, kind, ok, count=0, error=None, url=None):
+    health.append({"id": source_id, "name": name, "kind": kind, "ok": ok, "count": count,
+                   "error": (str(error)[:200] if error else None), "url": url,
+                   "checked_at": NOW.isoformat()})
+
+
+def uid(s):
+    return hashlib.sha1(s.encode("utf-8")).hexdigest()[:14]
+
+
+def clean(text, n=None):
+    t = re.sub(r"<[^>]+>", " ", html.unescape(text or ""))
+    t = re.sub(r"\s+", " ", t).strip()
+    return (t[:n] + "…") if n and len(t) > n else t
+
+
+def domain_of(url):
+    m = re.match(r"https?://([^/]+)", url or "")
+    d = (m.group(1) if m else "").lower()
+    return d[4:] if d.startswith("www.") else d
+
+
+def parse_dt(v):
+    if not v:
+        return None
+    try:
+        if re.fullmatch(r"\d{8}T\d{6}Z", v):  # صيغة GDELT
+            return datetime.strptime(v, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        if "T" in v or re.match(r"\d{4}-\d{2}-\d{2}", v):
+            d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+            return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+        return parsedate_to_datetime(v).astimezone(timezone.utc)
+    except Exception:
+        return None
+
+
+def get(url, **kw):
+    r = HTTP.get(url, timeout=kw.pop("timeout", 25), **kw)
+    r.raise_for_status()
+    return r
+
+
+# ---------------------------------------------------------------- الدول والتصنيفات
+COUNTRIES = json.load(open(HERE / "countries.json", encoding="utf-8"))
+CBY = {c["code"]: c for c in COUNTRIES}
+_name_to_code = {}
+for c in COUNTRIES:
+    for n in c["names"]:
+        _name_to_code.setdefault(n.lower(), c["code"])
+_names_sorted = sorted(_name_to_code, key=len, reverse=True)
+# حدود الكلمة للاتينية، وللعربية نسمح بالبادئات (و، ب، ل، ف) و"ال"
+COUNTRY_RE = re.compile(
+    r"(?<![\w])(?:[وبلف]?)(" + "|".join(re.escape(n) for n in _names_sorted) + r")(?![\w])",
+    re.IGNORECASE)
+
+
+def countries_in(text):
+    found = []
+    for m in COUNTRY_RE.finditer(text or ""):
+        code = _name_to_code.get(m.group(1).lower())
+        if code and code not in found:
+            found.append(code)
+    return found
+
+
+CATEGORIES = {
+    "conflicts": ["war", "attack", "strike", "missile", "troops", "military", "killed", "ceasefire", "clashes", "drone", "army", "militia", "shelling",
+                  "حرب", "هجوم", "غارة", "صاروخ", "قوات", "عسكري", "قتلى", "هدنة", "اشتباكات", "مسيرة", "جيش", "قصف",
+                  "guerre", "attaque", "frappe", "armée", "guerra", "ataque", "ejército", "война", "удар"],
+    "politics": ["president", "minister", "election", "parliament", "government", "summit", "diplomat", "sanctions", "talks", "vote", "treaty", "embassy",
+                 "رئيس", "وزير", "انتخابات", "برلمان", "حكومة", "قمة", "دبلوماسي", "عقوبات", "مفاوضات", "سفارة", "اتفاق",
+                 "président", "ministre", "élection", "gouvernement", "presidente", "ministro", "elecciones", "gobierno", "выборы", "президент"],
+    "economy": ["economy", "inflation", "oil", "market", "stocks", "bank", "trade", "tariff", "gdp", "currency", "imf", "investment", "prices",
+                "اقتصاد", "تضخم", "نفط", "بورصة", "بنك", "تجارة", "رسوم جمركية", "عملة", "صندوق النقد", "استثمار", "أسعار", "دولار",
+                "économie", "pétrole", "economía", "petróleo", "экономика", "нефть"],
+    "science": ["scientists", "study", "research", "discovery", "space", "nasa", "ai ", "artificial intelligence", "telescope", "vaccine", "species", "fossil", "quantum", "university",
+                "علماء", "دراسة", "بحث", "اكتشاف", "فضاء", "الذكاء الاصطناعي", "تلسكوب", "جامعة", "لقاح",
+                "scientifiques", "découverte", "científicos", "descubrimiento", "учёные"],
+    "humanitarian": ["refugees", "famine", "aid", "displaced", "humanitarian", "flood", "earthquake", "cholera", "hunger",
+                     "لاجئين", "مجاعة", "مساعدات", "نازحين", "إنساني", "فيضان", "زلزال", "كوليرا", "جوع", "réfugiés", "refugiados"],
+    "culture": ["film", "festival", "museum", "book", "art ", "music", "award", "archaeolog",
+                "فيلم", "مهرجان", "متحف", "كتاب", "فن", "موسيقى", "جائزة", "أثري", "آثار", "festival", "musée", "museo"],
+    "sports": ["football", "cup", "olympic", "league", "match", "tournament", "fifa", "champions",
+               "كرة", "كأس", "أولمبي", "دوري", "مباراة", "بطولة", "منتخب", "fútbol", "football", "coupe", "copa"],
+    "environment": ["climate", "emissions", "wildfire", "heatwave", "drought", "biodiversity", "cop3",
+                    "مناخ", "انبعاثات", "حرائق", "موجة حر", "جفاف", "climat", "clima"],
+}
+ACHIEVEMENT = ["breakthrough", "first ever", "record", "discovered", "won ", "wins", "invented", "milestone", "award",
+               "إنجاز", "لأول مرة", "رقم قياسي", "اكتشف", "فاز", "يفوز", "ابتكار", "اختراع", "جائزة",
+               "première", "récord", "primera vez", "descubren"]
+BREAKING = ["breaking", "urgent", "just in", "عاجل", "urgente", "dernière minute", "срочно"]
+ARAB_TERMS = ["arab", "عرب", "الجامعة العربية", "suez", "السويس", "gulf", "الخليج", "nile", "النيل", "red sea", "البحر الأحمر", "opec", "أوبك"]
+
+SCI_TIERS = {"science"}
+
+
+def categorize(text):
+    t = (text or "").lower()
+    scores = {k: sum(1 for w in ws if w in t) for k, ws in CATEGORIES.items()}
+    best = [k for k, v in sorted(scores.items(), key=lambda x: -x[1]) if v > 0][:2]
+    return best or ["general"]
+
+
+STOP = set("""the a an of to in on for and or with by from at as is are was were be been has have had it its this that these those
+after over into about amid says said say will would could new more than not but who what why how when where up out off his her their they
+he she we you our your after before during between under against news live update updates video watch report reports latest year years day
+le la les des du de un une et en au aux pour par sur dans est sont avec qui que ne pas plus
+el la los las de del un una y en por para con que se es su al lo como más
+في من على إلى عن مع أن إن هذا هذه ذلك التي الذي الذين بعد قبل خلال حول بين كان كانت يكون تم قد لا ما لم لن أو ثم كما بين عند حتى منذ وفق أمام بشأن نحو ضد دون
+و ب ل يوم العام عام اليوم أمس جديد جديدة عاجل فيديو شاهد تقرير
+""".split())
+TOKEN_RE = re.compile(r"[\w\u0600-\u06FF]+", re.UNICODE)
+
+
+def norm_ar(w):
+    w = re.sub("[إأآا]", "ا", w)
+    w = w.replace("ة", "ه").replace("ى", "ي")
+    if w.startswith("ال") and len(w) > 4:
+        w = w[2:]
+    return w
+
+
+def tokens(text):
+    out = []
+    for w in TOKEN_RE.findall((text or "").lower()):
+        if w in STOP or w.isdigit() or len(w) < 3:
+            continue
+        out.append(norm_ar(w) if re.search(r"[\u0600-\u06FF]", w) else w)
+    return out
+
+
+# ---------------------------------------------------------------- الجمع
+def fetch_rss(src):
+    items = []
+    try:
+        r = get(src["url"])
+        feed = feedparser.parse(r.content)
+        for e in feed.entries[:60]:
+            url = e.get("link")
+            title = clean(e.get("title"))
+            if not url or not title:
+                continue
+            pub = parse_dt(e.get("published") or e.get("updated")) or NOW
+            items.append({"title": title, "summary": clean(e.get("summary") or e.get("description"), 400),
+                          "url": url, "source": src["name"], "domain": domain_of(url), "lang": src["lang"],
+                          "pub_country": src["country"], "tier": src["tier"], "published": pub.isoformat(),
+                          "via": "rss", "image": (e.get("media_content") or [{}])[0].get("url") if e.get("media_content") else None})
+        record(src["id"], src["name"], "rss", bool(items), len(items), None if items else "الملف لا يحتوي عناصر", src["url"])
+    except Exception as ex:
+        record(src["id"], src["name"], "rss", False, 0, ex, src["url"])
+    return items
+
+
+GDELT_API = "https://api.gdeltproject.org/api/v2/doc/doc"
+GDELT_CC = {"United States": "US", "United Kingdom": "GB"}
+
+
+def gdelt(query, label, timespan="3h", maxrecords=75):
+    items = []
+    try:
+        r = get(GDELT_API, params={"query": query, "mode": "artlist", "format": "json",
+                                   "maxrecords": maxrecords, "timespan": timespan, "sort": "hybridrel"})
+        try:
+            data = r.json()
+        except ValueError:
+            raise RuntimeError("GDELT: " + r.text[:150])
+        for a in data.get("articles", []):
+            sc = a.get("sourcecountry") or ""
+            code = GDELT_CC.get(sc) or _name_to_code.get(sc.lower())
+            items.append({"title": clean(a.get("title")), "summary": "", "url": a.get("url"),
+                          "source": a.get("domain"), "domain": domain_of(a.get("url")),
+                          "lang": (a.get("language") or "")[:2].lower() if a.get("language") else "",
+                          "language_name": a.get("language"), "pub_country": code, "tier": "local",
+                          "published": (parse_dt(a.get("seendate")) or NOW).isoformat(), "via": "gdelt",
+                          "image": a.get("socialimage") or None})
+        record("gdelt:" + label, "GDELT – " + label, "gdelt", True, len(items), None, GDELT_API)
+    except Exception as ex:
+        record("gdelt:" + label, "GDELT – " + label, "gdelt", False, 0, ex, GDELT_API)
+    time.sleep(GDELT_PAUSE)
+    return items
+
+
+def collect_gdelt(cfg, state):
+    items = []
+    for lang in cfg["gdelt_languages"]:
+        items += gdelt(f"sourcelang:{lang}", "lang:" + lang, "2h")
+    # تدوير على كل دول العالم: كل تشغيل يغطي مجموعة دول، وتكتمل الدورة كل بضع ساعات
+    i = state.get("gdelt_country_idx", 0)
+    batch = COUNTRIES[i:i + GDELT_COUNTRIES_PER_RUN]
+    state["gdelt_country_idx"] = (i + GDELT_COUNTRIES_PER_RUN) % len(COUNTRIES)
+    for c in batch:
+        q = re.sub(r"[^a-z]", "", c["en"].lower())
+        got = gdelt(f"sourcecountry:{q}", "country:" + c["code"], "12h", 50)
+        for g in got:
+            g["pub_country"] = g["pub_country"] or c["code"]
+        items += got
+    return items
+
+
+# ---------------------------------------------------------------- الترندات الخارجية
+def wikipedia_top(langs, state):
+    """أكثر المقالات قراءة في ويكيبيديا أمس، مقارنةً باليوم السابق لاكتشاف الصاعد."""
+    cache = state.setdefault("wiki_cache", {})
+    out = {}
+    skip = re.compile(r"^(Main_Page|Special:|Wikipedia:|Portal:|File:|Help:|Talk:|Category:|Template:|الصفحة_الرئيسية|خاص:|ويكيبيديا:|Spécial:|Wikipédia:|Especial:|Служебная:|Заглавная|Hauptseite|Anasayfa|Özel:|ویژه:|Página_principal)", re.I)
+
+    def day(lang, d):
+        key = f"{lang}:{d:%Y-%m-%d}"
+        if key in cache:
+            return cache[key]
+        r = get(f"https://wikimedia.org/api/rest_v1/metrics/pageviews/top/{lang}.wikipedia/all-access/{d:%Y/%m/%d}")
+        arts = [a for a in r.json()["items"][0]["articles"] if not skip.match(a["article"]) and "-" != a["article"]][:100]
+        cache[key] = [[a["article"], a["views"]] for a in arts]
+        return cache[key]
+
+    for lang in langs:
+        try:
+            for back in (1, 2):
+                try:
+                    d1 = (NOW - timedelta(days=back)).date()
+                    cur = day(lang, d1)
+                    break
+                except requests.HTTPError:
+                    cur = None
+            if cur is None:
+                raise RuntimeError("لا تتوفر بيانات أمس بعد")
+            try:
+                prev = {a for a, _ in day(lang, d1 - timedelta(days=1))}
+            except Exception:
+                prev = set()
+            out[lang] = {"date": str(d1), "items": [
+                {"title": a.replace("_", " "), "views": v, "new_today": a not in prev,
+                 "url": f"https://{lang}.wikipedia.org/wiki/{a}"} for a, v in cur[:40]]}
+            record("wiki:" + lang, f"Wikipedia ({lang}) – الأكثر قراءة", "trends", True, len(cur))
+        except Exception as ex:
+            record("wiki:" + lang, f"Wikipedia ({lang}) – الأكثر قراءة", "trends", False, 0, ex)
+    # تنظيف الكاش القديم
+    for k in list(cache):
+        if k.split(":")[1] < str((NOW - timedelta(days=5)).date()):
+            del cache[k]
+    return out
+
+
+def google_trends(geos):
+    out = {}
+    for geo in geos:
+        url = f"https://trends.google.com/trending/rss?geo={geo}"
+        try:
+            feed = feedparser.parse(get(url).content)
+            rows = []
+            for e in feed.entries[:20]:
+                rows.append({"term": clean(e.get("title")), "traffic": e.get("ht_approx_traffic"),
+                             "started": (parse_dt(e.get("published")) or NOW).isoformat(),
+                             "news_title": clean(e.get("ht_news_item_title")) or None,
+                             "news_url": e.get("ht_news_item_url") or None,
+                             "news_source": e.get("ht_news_item_source") or None})
+            out[geo] = rows
+            record("gtrends:" + geo, f"Google Trends – {geo}", "trends", bool(rows), len(rows), None if rows else "فارغ", url)
+        except Exception as ex:
+            record("gtrends:" + geo, f"Google Trends – {geo}", "trends", False, 0, ex, url)
+    return out
+
+
+# ---------------------------------------------------------------- الأحداث القادمة
+def events(state):
+    ev = []
+    cache = state.setdefault("events_cache", {})
+    # 1) إطلاقات الفضاء — Launch Library 2 (مجاني، نحدّثه كل 6 ساعات احترامًا لحد الاستخدام)
+    if NOW.timestamp() - cache.get("launch_ts", 0) > 6 * 3600:
+        url = "https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=40&mode=list"
+        try:
+            res = get(url).json().get("results", [])
+            cache["launch"] = [{"title": l.get("name"), "start": l.get("net"), "status": (l.get("status") or {}).get("abbrev"),
+                                "location": l.get("location"), "url": f"https://ll.thespacedevs.com/2.2.0/launch/{l.get('id')}/"} for l in res]
+            cache["launch_ts"] = NOW.timestamp()
+            record("launchlibrary", "Launch Library 2 – إطلاقات الفضاء", "events", True, len(res), None, url)
+        except Exception as ex:
+            record("launchlibrary", "Launch Library 2 – إطلاقات الفضاء", "events", False, 0, ex, url)
+    for l in cache.get("launch", []):
+        conf = "confirmed" if l.get("status") == "Go" else "tentative"
+        ev.append({"id": uid("launch" + (l["title"] or "") + (l["start"] or "")), "title": l["title"], "title_ar": "إطلاق فضائي: " + (l["title"] or ""),
+                   "start": l["start"], "timezone": "UTC", "country": None, "city": l.get("location"),
+                   "category": "science", "kind": "space_launch", "status": conf,
+                   "status_note": "الموعد مؤكد (Go)" if conf == "confirmed" else "موعد مبدئي قابل للتغيير",
+                   "organizer": None, "sources": [{"name": "Launch Library 2 (The Space Devs)", "url": l["url"]}]})
+    # 2) العطلات والمناسبات الرسمية لدول العالم — Nager.Date
+    if NOW.timestamp() - cache.get("hol_ts", 0) > 12 * 3600:
+        url = "https://date.nager.at/api/v3/NextPublicHolidaysWorldwide"
+        try:
+            cache["hol"] = get(url).json()
+            cache["hol_ts"] = NOW.timestamp()
+            record("nager", "Nager.Date – العطلات الرسمية عالميًا", "events", True, len(cache["hol"]), None, url)
+        except Exception as ex:
+            record("nager", "Nager.Date – العطلات الرسمية عالميًا", "events", False, 0, ex, url)
+    for h in cache.get("hol", []):
+        c = CBY.get(h.get("countryCode"), {})
+        ev.append({"id": uid("hol" + h.get("countryCode", "") + h.get("date", "") + h.get("name", "")),
+                   "title": h.get("name"), "title_ar": f"{h.get('localName') or h.get('name')} — {c.get('ar', h.get('countryCode'))}",
+                   "start": h.get("date"), "timezone": "محلي", "country": h.get("countryCode"), "city": None,
+                   "category": "culture", "kind": "holiday", "status": "confirmed", "status_note": "عطلة رسمية معلنة",
+                   "organizer": None, "sources": [{"name": "Nager.Date", "url": f"https://date.nager.at/publicholiday/{h.get('countryCode')}"}]})
+    # 3) أحداث يضيفها المحرر يدويًا بمصدر رسمي (collector/manual_events.json)
+    try:
+        n = 0
+        for m in json.load(open(HERE / "manual_events.json", encoding="utf-8")).get("events", []):
+            if not m.get("sources") or not m.get("start"):
+                continue  # لا نقبل حدثًا بلا مصدر أو تاريخ
+            m.setdefault("id", uid("man" + m.get("title", "") + m.get("start", "")))
+            m.setdefault("kind", "manual")
+            m.setdefault("title_ar", m.get("title"))
+            m.setdefault("status", "tentative")
+            ev.append(m)
+            n += 1
+        record("manual", "أحداث مضافة يدويًا", "events", True, n)
+    except FileNotFoundError:
+        pass
+    except Exception as ex:
+        record("manual", "أحداث مضافة يدويًا", "events", False, 0, ex)
+
+    def start_dt(e):
+        return parse_dt(e.get("start")) or NOW + timedelta(days=9999)
+    ev = [e for e in ev if start_dt(e) >= NOW - timedelta(hours=6) and start_dt(e) <= NOW + timedelta(days=400)]
+    return sorted(ev, key=start_dt)
+
+
+# ---------------------------------------------------------------- التجميع والتقييم
+TIER_W = {"wire": 1.0, "official": 1.0, "major": 0.8, "science": 0.8, "local": 0.4}
+
+
+def build_clusters(arts):
+    recent = [a for a in arts if parse_dt(a["published"]) >= NOW - timedelta(hours=CLUSTER_HOURS)]
+    recent.sort(key=lambda a: a["published"], reverse=True)
+    clusters, index = [], defaultdict(set)
+    for a in recent:
+        tk = set(a["_tok"])
+        if len(tk) < 2:
+            continue
+        cand = Counter()
+        for t in tk:
+            for ci in index[t]:
+                cand[ci] += 1
+        best, bs = None, 0
+        for ci, shared in cand.most_common(15):
+            rep = clusters[ci]["rep"]
+            j = shared / len(tk | rep)
+            if (shared >= 3 and j >= 0.3) or (shared >= 2 and j >= 0.5):
+                if j > bs:
+                    best, bs = ci, j
+        if best is None:
+            clusters.append({"rep": tk, "arts": [a]})
+            ci = len(clusters) - 1
+        else:
+            clusters[best]["arts"].append(a)
+            ci = best
+        for t in tk:
+            index[t].add(ci)
+    return clusters
+
+
+def independent_groups(arts):
+    """عناوين شبه متطابقة من مواقع مختلفة = غالبًا منقولة عن مصدر واحد."""
+    groups = []
+    for a in arts:
+        tk = set(a["_tok"])
+        for g in groups:
+            if len(tk & g["tok"]) / max(1, len(tk | g["tok"])) >= 0.8:
+                g["domains"].add(a["domain"])
+                break
+        else:
+            groups.append({"tok": tk, "domains": {a["domain"]}})
+    return groups
+
+
+AR_CAT = {"conflicts": "صراعات وأزمات", "politics": "سياسة ودبلوماسية", "economy": "اقتصاد وأعمال", "science": "علوم وتكنولوجيا",
+          "humanitarian": "أزمات إنسانية", "culture": "ثقافة وفنون", "sports": "رياضة", "environment": "بيئة ومناخ", "general": "عام"}
+CONT_AR = {"africa": "أفريقيا", "middle_east": "الشرق الأوسط", "europe": "أوروبا", "asia": "آسيا", "americas": "الأمريكتان", "oceania": "أوقيانوسيا", "other": "أخرى"}
+
+
+def score_cluster(c):
+    arts = sorted(c["arts"], key=lambda a: a["published"])
+    domains = {a["domain"] for a in arts}
+    groups = independent_groups(arts)
+    indep = len(groups)
+    pub_countries = {a["pub_country"] for a in arts if a.get("pub_country")}
+    langs = {a["lang"] for a in arts if a.get("lang")}
+    mentioned = Counter(code for a in arts for code in a["_countries"])
+    tiers = Counter(a["tier"] for a in arts)
+    newest, oldest = parse_dt(arts[-1]["published"]), parse_dt(arts[0]["published"])
+    age_h = (NOW - newest).total_seconds() / 3600
+    last2h = sum(1 for a in arts if parse_dt(a["published"]) >= NOW - timedelta(hours=2))
+    text = " ".join(a["title"] + " " + a.get("summary", "") for a in arts).lower()
+    cats = Counter(cat for a in arts for cat in a["_cats"])
+    cat = [k for k, _ in cats.most_common() if k != "general"][:2] or ["general"]
+    arab_countries = [k for k in mentioned if CBY.get(k, {}).get("arab")]
+    arab = bool(arab_countries) or any(t in text for t in ARAB_TERMS) or "ar" in langs
+    top_tier = max((TIER_W.get(t, 0.4) for t in tiers), default=0.4)
+
+    s_sources = min(35, 12 * math.log2(1 + indep))
+    s_spread = min(15, 4 * len(pub_countries) + 2 * len(langs))
+    s_tier = 10 * top_tier
+    s_recent = max(0, 15 - age_h * 1.2)
+    s_velocity = min(10, 2.5 * last2h)
+    s_cat = {"conflicts": 8, "politics": 7, "economy": 6, "humanitarian": 7, "science": 5, "environment": 5}.get(cat[0], 3)
+    s_arab = 7 if arab else 0
+    score = round(s_sources + s_spread + s_tier + s_recent + s_velocity + s_cat + s_arab, 1)
+
+    # مؤشر الثقة — مع أسبابه
+    reasons_t = []
+    if indep >= 3:
+        reasons_t.append(f"روايات مستقلة الصياغة: {indep}")
+    elif indep == 2:
+        reasons_t.append("مصدران مستقلان فقط")
+    else:
+        reasons_t.append("رواية واحدة فقط حتى الآن")
+    dup = len(domains) - indep
+    if dup > 0:
+        reasons_t.append(f"مواقع نشرت صياغة شبه متطابقة: {dup} — غالبًا منقولة عن أصل واحد ولا تُحسب تأكيدًا مستقلًا")
+    if tiers.get("official") or tiers.get("wire"):
+        reasons_t.append("بين المصادر جهة رسمية أو وكالة أنباء")
+    if len(pub_countries) >= 3:
+        reasons_t.append(f"دول النشر: {len(pub_countries)}")
+    trust = "high" if indep >= 4 and top_tier >= 0.8 else "medium" if indep >= 2 else "low"
+
+    why = []
+    why.append(f"المواد: {len(arts)} | المواقع: {len(domains)} | الروايات المستقلة: {indep}")
+    if last2h >= 3:
+        why.append(f"يتصاعد — مواد آخر ساعتين: {last2h}")
+    if len(pub_countries) >= 3:
+        why.append(f"اهتمام دولي — دول النشر: {len(pub_countries)} | اللغات: {len(langs)}")
+    if cat[0] in ("conflicts", "politics", "economy", "humanitarian"):
+        why.append(f"تصنيف ذو وزن استراتيجي: {AR_CAT[cat[0]]}")
+    arab_why = None
+    if arab_countries:
+        arab_why = "يتعلق مباشرة بـ: " + "، ".join(CBY[k]["ar"] for k in arab_countries[:5])
+    elif arab:
+        arab_why = "يرد فيه ذكر للمنطقة العربية أو تغطيه مصادر عربية"
+
+    labels = []
+    if age_h <= 1.5 and (indep >= 3 or any(b in text for b in BREAKING)):
+        labels.append("breaking")
+    if last2h >= 4:
+        labels.append("rising")
+    if len(pub_countries) >= 4:
+        labels.append("most_shared")
+    if arab:
+        labels.append("arab_impact")
+    if cat[0] in ("conflicts", "politics", "economy") and len(pub_countries) >= 3:
+        labels.append("strategic")
+    if indep <= 2 and (tiers.get("science") or tiers.get("official")):
+        labels.append("watch")
+    if any(w in text for w in ACHIEVEMENT) and (cat[0] in ("science", "culture", "sports", "general", "environment")):
+        labels.append("achievement")
+
+    rep = max(arts, key=lambda a: (TIER_W.get(a["tier"], 0.4), a["lang"] == "ar", len(a.get("summary", ""))))
+    rep_ar = next((a for a in arts if a["lang"] == "ar"), None)
+    return {
+        "id": uid(arts[0]["url"]), "title": rep["title"], "title_ar": rep_ar["title"] if rep_ar else None,
+        "summary": next((a["summary"] for a in arts if a.get("summary")), ""), "image": next((a.get("image") for a in arts if a.get("image")), None),
+        "score": score, "score_parts": {"sources": round(s_sources, 1), "spread": round(s_spread, 1), "tier": round(s_tier, 1),
+                                        "recency": round(s_recent, 1), "velocity": round(s_velocity, 1), "category": s_cat, "arab": s_arab},
+        "categories": cat, "labels": labels, "trust": trust, "trust_reasons": reasons_t,
+        "why": why, "why_arab": arab_why, "countries": [k for k, _ in mentioned.most_common(6)],
+        "continents": sorted({CBY[k]["continent"] for k in mentioned if k in CBY}),
+        "pub_countries": sorted(pub_countries), "langs": sorted(langs), "n_articles": len(arts), "n_domains": len(domains),
+        "n_independent": indep, "last2h": last2h, "first_seen": oldest.isoformat(), "last_seen": newest.isoformat(),
+        "age_hours": round(age_h, 1),
+        "articles": [{"title": a["title"], "url": a["url"], "source": a["source"], "domain": a["domain"], "lang": a["lang"],
+                      "published": a["published"], "tier": a["tier"], "pub_country": a.get("pub_country")}
+                     for a in sorted(arts, key=lambda a: a["published"], reverse=True)[:15]],
+    }
+
+
+# ---------------------------------------------------------------- الترندات من بياناتنا
+def rising_terms(arts, upcoming):
+    def bucket(h0, h1):
+        cnt, dom, langs, ctry, ex, pubc = Counter(), defaultdict(set), defaultdict(set), defaultdict(Counter), defaultdict(list), defaultdict(set)
+        for a in arts:
+            age = (NOW - parse_dt(a["published"])).total_seconds() / 3600
+            if not (h0 <= age < h1):
+                continue
+            tk = a["_tok"]
+            grams = set(tk) | {tk[i] + " " + tk[i + 1] for i in range(len(tk) - 1)}
+            for g in grams:
+                cnt[g] += 1
+                dom[g].add(a["domain"])
+                if a.get("pub_country"):
+                    pubc[g].add(a["pub_country"])
+                langs[g].add(a["lang"])
+                for c in a["_countries"] or ([a["pub_country"]] if a.get("pub_country") else []):
+                    ctry[g][c] += 1
+                if len(ex[g]) < 4:
+                    ex[g].append({"title": a["title"], "url": a["url"], "source": a["source"]})
+        return cnt, dom, langs, ctry, ex, pubc
+
+    c6, d6, l6, k6, e6, p6 = bucket(0, 6)
+    cprev6, *_ = bucket(6, 12)
+    cbase, *_ = bucket(6, 48)
+    rows = []
+    for g, n in c6.items():
+        if n < 4 or len(d6[g]) < 3:
+            continue
+        base_rate = cbase.get(g, 0) / 42
+        ratio = (n / 6) / (base_rate + 0.15)
+        countries = [k for k, _ in k6[g].most_common(8)]
+        conts = {CBY[k]["continent"] for k in countries if k in CBY}
+        if len(countries) >= 4 or len(l6[g]) >= 3 or len(p6[g]) >= 4:
+            scope = "global"
+        elif len(conts) == 1 and len(countries) >= 2:
+            scope = "regional"
+        else:
+            scope = "local"
+        rows.append({"term": g, "count_6h": n, "count_prev_6h": cprev6.get(g, 0), "baseline_per_h": round(base_rate, 2),
+                     "ratio": round(ratio, 1), "domains": len(d6[g]), "langs": sorted(l6[g]), "countries": countries,
+                     "pub_countries": sorted(p6[g]), "scope": scope, "direction": "rising" if ratio >= 2 else "stable", "examples": e6[g]})
+    # إزالة الكلمة المفردة إذا كانت جزءًا من عبارة ثنائية أقوى
+    rows.sort(key=lambda r: (-r["ratio"] * math.log(1 + r["count_6h"])))
+    picked = []
+    for r in rows:
+        if any(r["term"] in p["term"].split(" ") and p["count_6h"] >= r["count_6h"] * 0.6 for p in picked):
+            continue
+        picked.append(r)
+        if len(picked) >= 40:
+            break
+    declining = []
+    for g, n in cprev6.items():
+        if n >= 6 and c6.get(g, 0) <= n * 0.35 and " " in g:
+            declining.append({"term": g, "count_prev_6h": n, "count_6h": c6.get(g, 0), "direction": "declining"})
+    declining = sorted(declining, key=lambda r: -r["count_prev_6h"])[:15]
+    expected = [{"term": e["title"], "start": e["start"], "status": e["status"], "direction": "expected",
+                 "note": "حدث مجدول خلال 72 ساعة — مرشح لجذب الاهتمام", "sources": e["sources"]}
+                for e in upcoming if e["kind"] != "holiday" and parse_dt(e["start"]) and parse_dt(e["start"]) <= NOW + timedelta(hours=72)][:15]
+    return picked, declining, expected
+
+
+# ---------------------------------------------------------------- الإيجاز الصباحي
+PREP = {
+    "conflicts": "حدّث الخط الزمني للأحداث، وراقب بيانات الأطراف الرسمية، وافصل بين المؤكد والادعاءات.",
+    "politics": "جهّز خلفية عن الأطراف والمواقف المعلنة، وتابع أي تصريحات رسمية أو تصويت مرتقب.",
+    "economy": "جهّز الأرقام الأساسية ومقارنة تاريخية، وابحث عن الأثر على الأسعار والأسواق العربية.",
+    "humanitarian": "تابع تقارير الأمم المتحدة والمنظمات الإغاثية، وابحث عن قصة إنسانية موثقة.",
+    "science": "اقرأ الورقة أو البيان الأصلي، وابحث عن خبير عربي للتعليق، وفكّر في فيديو تفسيري قصير.",
+    "environment": "اربط الحدث ببيانات المناخ وأثره على المنطقة العربية.",
+    "culture": "ابحث عن زاوية إنسانية أو عربية، وراجع حقوق الصور قبل الاستخدام.",
+    "sports": "جهّز الأرقام والإحصاءات، وتابع المواعيد القادمة.",
+    "general": "تحقّق من المصدر الأصلي قبل البناء على القصة.",
+}
+
+
+def gemini(prompt):
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key:
+        return None, "لم يُضبط مفتاح GEMINI_API_KEY — الإيجاز التحريري المكتوب بالذكاء الاصطناعي غير مفعّل"
+    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    try:
+        r = HTTP.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                      params={"key": key}, timeout=120,
+                      json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.3}})
+        r.raise_for_status()
+        return r.json()["candidates"][0]["content"]["parts"][0]["text"], None
+    except Exception as ex:
+        return None, f"فشل الاتصال بـ Gemini: {str(ex)[:150]}"
+
+
+BRIEF_PROMPT = """أنت رئيس تحرير منصة CAIRO GLOBE (العالم من منظور عربي). اكتب «الإيجاز الصباحي للمحرر» بالعربية الصحفية الفصيحة.
+القواعد الصارمة:
+- اعتمد فقط على البيانات المرفقة بصيغة JSON. لا تضف أي معلومة أو رقم أو اسم أو تصريح غير موجود فيها.
+- كل قصة: عنوان عربي دقيق غير مبالغ فيه، ثم «لماذا تهم؟» في جملتين، ثم «الزاوية المقترحة لـ Cairo Globe»، ثم «ما الذي ينقص للتحقق».
+- إذا كانت الثقة low فاذكر صراحةً أن المعلومات تحتاج تأكيدًا.
+- لا تحوّل التوقعات إلى حقائق. افصل الخبر عن التحليل.
+- اختم بقسم «جاهزية الـ24 ساعة المقبلة» من قائمة events فقط، مع التمييز بين المؤكد والمبدئي.
+- استخدم Markdown بسيطًا (عناوين ## وفقرات). لا تذكر روابط غير موجودة في البيانات.
+البيانات:
+"""
+
+
+def morning_briefing(clusters, upcoming, trends_rising, out, archive):
+    cairo = NOW + timedelta(hours=2)
+    path = archive / "briefings" / f"{cairo:%Y-%m-%d}.json"
+    force = os.environ.get("FORCE_BRIEFING") == "1"
+    if path.exists() and not force:
+        return json.load(open(path, encoding="utf-8"))
+    if cairo.hour < 5 and not force:  # يُكتب أول تشغيل بعد الخامسة صباحًا بتوقيت القاهرة
+        prev = sorted((archive / "briefings").glob("*.json"))
+        return json.load(open(prev[-1], encoding="utf-8")) if prev else None
+    picked, per_cat = [], Counter()
+    if sum(1 for c in clusters if c["n_independent"] >= 2) < 5:  # بيانات غير كافية: لا نكتب إيجازًا ناقصًا
+        prev = sorted((archive / "briefings").glob("*.json"))
+        return json.load(open(prev[-1], encoding="utf-8")) if prev else None
+    for c in sorted(clusters, key=lambda c: -c["score"]):
+        if per_cat[c["categories"][0]] >= 3 or c["n_independent"] < 2:
+            continue
+        picked.append(c)
+        per_cat[c["categories"][0]] += 1
+        if len(picked) == 10:
+            break
+    stories = [{"rank": i + 1, "id": c["id"], "title": c["title"], "title_ar": c["title_ar"], "category": c["categories"][0],
+                "trust": c["trust"], "why": c["why"], "why_arab": c["why_arab"], "prepare": PREP.get(c["categories"][0], PREP["general"]),
+                "countries": c["countries"], "score": c["score"], "sources": c["articles"][:4]} for i, c in enumerate(picked)]
+    next24 = [e for e in upcoming if parse_dt(e["start"]) and parse_dt(e["start"]) <= NOW + timedelta(hours=24)]
+    next24 = [e for e in next24 if e["kind"] != "holiday"][:15] + [e for e in next24 if e["kind"] == "holiday"][:10]
+    payload = {"stories": [{k: s[k] for k in ("rank", "title", "title_ar", "category", "trust", "why", "why_arab", "countries")}
+                           | {"sources": [{"source": a["source"], "title": a["title"]} for a in s["sources"]]} for s in stories],
+               "events": [{k: e.get(k) for k in ("title", "title_ar", "start", "status", "status_note", "country")} for e in next24],
+               "rising_trends": [t["term"] for t in trends_rising[:10]]}
+    text, err = gemini(BRIEF_PROMPT + json.dumps(payload, ensure_ascii=False))
+    brief = {"date": f"{cairo:%Y-%m-%d}", "generated_at": NOW.isoformat(), "question":
+             "لو كنت رئيس تحرير Cairo Globe اليوم، ما أهم 10 قصص يجب أن أتابعها، ولماذا، وما الذي ينبغي أن أجهز له خلال الـ24 ساعة المقبلة؟",
+             "stories": stories, "next_24h": next24, "rising_trends": trends_rising[:10],
+             "ai_text": text, "ai_note": err or "كُتب بالذكاء الاصطناعي اعتمادًا على البيانات المجمعة فقط — راجعه قبل الاعتماد"}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    json.dump(brief, open(path, "w", encoding="utf-8"), ensure_ascii=False)
+    return brief
+
+
+# ---------------------------------------------------------------- التشغيل
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="site/data")
+    ap.add_argument("--state", default="state")
+    ap.add_argument("--archive", default="archive")
+    args = ap.parse_args()
+    out, st, archive = Path(args.out), Path(args.state), Path(args.archive)
+    for p in (out, st, archive):
+        p.mkdir(parents=True, exist_ok=True)
+    cfg = json.load(open(HERE / "sources.json", encoding="utf-8"))
+    state = json.load(open(st / "state.json", encoding="utf-8")) if (st / "state.json").exists() else {}
+    window = json.load(open(st / "window.json", encoding="utf-8")) if (st / "window.json").exists() else []
+
+    t0 = time.time()
+    new = []
+    for src in cfg["rss"]:
+        new += fetch_rss(src)
+    new += collect_gdelt(cfg, state)
+    log(f"جُمعت {len(new)} مادة في {time.time() - t0:.0f} ثانية")
+
+    seen = {a["url"] for a in window}
+    for a in new:
+        if a.get("url") and a.get("title") and a["url"] not in seen:
+            seen.add(a["url"])
+            window.append(a)
+    cutoff = (NOW - timedelta(hours=WINDOW_HOURS)).isoformat()
+    window = [a for a in window if a["published"] >= cutoff and a["published"] <= (NOW + timedelta(hours=1)).isoformat()]
+    window = sorted(window, key=lambda a: a["published"], reverse=True)[:9000]
+
+    for a in window:
+        txt = a["title"] + " " + a.get("summary", "")
+        a["_tok"] = tokens(a["title"])
+        a["_countries"] = countries_in(txt)
+        a["_cats"] = categorize(txt)
+
+    clusters = [score_cluster(c) for c in build_clusters(window)]
+    clusters = sorted(clusters, key=lambda c: -c["score"])
+    upcoming = events(state)
+    rising, declining, expected = rising_terms(window, upcoming)
+    wiki = wikipedia_top(cfg["wikipedia_langs"], state)
+    gtr = google_trends(cfg["google_trends_geos"])
+    under_radar = [c for c in clusters if c["n_independent"] <= 2 and c["score"] >= 25 and
+                   (set(c["labels"]) & {"watch", "achievement"})][:20]
+
+    # فهرس الدول
+    cidx = {}
+    for c in clusters[:1500]:
+        for k in c["countries"]:
+            d = cidx.setdefault(k, {"count": 0, "stories": defaultdict(list)})
+            d["count"] += 1
+            if len(d["stories"][c["categories"][0]]) < 8:
+                d["stories"][c["categories"][0]].append(c["id"])
+    for e in upcoming:
+        if e.get("country") and e["country"] in cidx:
+            cidx[e["country"]].setdefault("events", []).append(e["id"])
+
+    brief = morning_briefing(clusters, upcoming, rising, out, archive)
+
+    # أرشيف اليوم السابق (يُكتب مرة واحدة)
+    yday = (NOW + timedelta(hours=2) - timedelta(days=1)).strftime("%Y-%m-%d")
+    ap_ = archive / "days" / f"{yday}.json"
+    if not ap_.exists():
+        day = [c for c in clusters if (parse_dt(c["first_seen"]) + timedelta(hours=2)).strftime("%Y-%m-%d") == yday][:300]
+        if day:
+            ap_.parent.mkdir(parents=True, exist_ok=True)
+            json.dump([{k: c[k] for k in ("id", "title", "title_ar", "summary", "categories", "countries", "trust", "score", "n_independent", "first_seen")}
+                       | {"articles": c["articles"][:5]} for c in day], open(ap_, "w", encoding="utf-8"), ensure_ascii=False)
+
+    top = clusters[:400]
+    ids = {c["id"] for c in top} | {c["id"] for c in under_radar}
+    W = lambda name, obj: json.dump(obj, open(out / name, "w", encoding="utf-8"), ensure_ascii=False)
+    W("stories.json", {"generated_at": NOW.isoformat(), "stories": [c for c in clusters if c["id"] in ids]})
+    W("trends.json", {"generated_at": NOW.isoformat(), "rising": rising, "declining": declining, "expected": expected,
+                      "under_radar": [c["id"] for c in under_radar], "wikipedia": wiki, "google_trends": gtr})
+    W("events.json", {"generated_at": NOW.isoformat(), "events": upcoming})
+    W("countries_index.json", {"generated_at": NOW.isoformat(),
+                               "countries": {k: {"count": v["count"], "stories": dict(v["stories"]), "events": v.get("events", [])} for k, v in cidx.items()}})
+    ok = sum(1 for h in health if h["ok"])
+    W("health.json", {"generated_at": NOW.isoformat(), "ok": ok, "total": len(health), "sources": health,
+                      "window_articles": len(window), "languages": Counter(a["lang"] for a in window).most_common(),
+                      "pub_countries": len({a.get("pub_country") for a in window if a.get("pub_country")}),
+                      "gdelt_rotation_index": state.get("gdelt_country_idx", 0), "run_seconds": round(time.time() - t0)})
+    if brief:
+        W("briefing.json", brief)
+    W("archive_index.json", {"days": sorted(p.stem for p in (archive / "days").glob("*.json")) if (archive / "days").exists() else [],
+                             "briefings": sorted(p.stem for p in (archive / "briefings").glob("*.json")) if (archive / "briefings").exists() else []})
+
+    for a in window:
+        for k in ("_tok", "_countries", "_cats"):
+            a.pop(k, None)
+    json.dump(window, open(st / "window.json", "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump(state, open(st / "state.json", "w", encoding="utf-8"), ensure_ascii=False)
+    log(f"تم: {len(clusters)} قصة، {len(rising)} ترند صاعد، {len(upcoming)} حدث قادم، مصادر سليمة {ok}/{len(health)}")
+    if ok == 0:
+        sys.exit("فشلت كل المصادر — راجع الاتصال")
+
+
+if __name__ == "__main__":
+    main()
