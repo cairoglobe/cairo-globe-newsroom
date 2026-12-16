@@ -1,7 +1,7 @@
 /* CAIRO GLOBE — لوحة غرفة الأخبار
    تقرأ ملفات data/*.json التي يكتبها محرك الجمع كل 30 دقيقة. لا توجد أي بيانات مدمجة أو وهمية. */
 "use strict";
-const D = { stories: [], byId: {}, trends: null, events: [], countries: [], cby: {}, cidx: {}, health: null, brief: null, archive: { days: [], briefings: [] } };
+const D = { studio: null, stories: [], byId: {}, trends: null, events: [], countries: [], cby: {}, cidx: {}, health: null, brief: null, archive: { days: [], briefings: [] } };
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeUrl = u => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
@@ -22,20 +22,22 @@ function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = fals
 
 async function load(path) { const r = await fetch(path + "?v=" + Math.floor(Date.now() / 6e4)); if (!r.ok) throw new Error(path + " " + r.status); return r.json(); }
 async function boot() {
-  const res = await Promise.allSettled(["data/stories.json", "data/trends.json", "data/events.json", "data/countries.json", "data/countries_index.json", "data/health.json", "data/briefing.json", "data/archive_index.json"].map(load));
+  const res = await Promise.allSettled(["data/stories.json", "data/trends.json", "data/events.json", "data/countries.json", "data/countries_index.json", "data/health.json", "data/briefing.json", "data/archive_index.json", "data/studio.json"].map(load));
   const v = i => res[i].status === "fulfilled" ? res[i].value : null;
   D.stories = v(0)?.stories || []; D.generated = v(0)?.generated_at;
   D.stories.forEach(s => D.byId[s.id] = s);
   D.trends = v(1); D.events = v(2)?.events || []; D.countries = v(3) || [];
   D.countries.forEach(c => D.cby[c.code] = c); D.cidx = v(4)?.countries || {}; D.health = v(5); D.brief = v(6);
-  D.archive = v(7) || D.archive;
+  D.archive = v(7) || D.archive; D.archive.studio = D.archive.studio || []; D.studio = v(8);
   $("#status").innerHTML = D.generated ? `آخر تحديث: ${fmtAgo(D.generated)} · ${D.stories.length} قصة` : `<span class="bad">لا توجد بيانات بعد</span>`;
   renderNav(); route(); checkAlerts();
 }
 
 /* ------------------------------------------------------------ التنقل */
 const NAV = [
-  ["grp", "اليوم"], ["briefing", "EDITOR'S MORNING BRIEFING"], ["dashboard", "لوحة التحكم"],
+  ["grp", "الأهم"], ["top", "غرفة الأخبار (التقسيمة)"], ["briefing", "EDITOR'S MORNING BRIEFING"], ["studio", "استوديو المحتوى"],
+  ["grp", "الإنتاج"], ["write", "اكتب المادة"], ["banner", "مصمم البنر"], ["published", "المنشور على الموقع"],
+  ["grp", "اليوم"], ["dashboard", "لوحة التحكم"],
   ["grp", "الرصد"], ["world", "World News"], ["breaking", "Breaking News"], ["trends", "Global Trends"], ["next", "What's Next"], ["events", "Future Events"], ["map", "خريطة العالم والدول"],
   ["grp", "الأقسام"], ["achievements", "Human Achievements"], ["politics", "Politics & Diplomacy"], ["conflicts", "Conflicts & Crises"], ["economy", "Economy & Business"], ["science", "Science & Technology"], ["culture", "Culture & Arts"], ["sports", "Sports"], ["arab", "Arab World"],
   ["grp", "غرفة التحرير"], ["finder", "Story Finder"], ["factcheck", "Fact Checking"], ["media", "Media Library"], ["desk", "Editorial Desk"], ["publish", "Publishing Center"], ["saved", "Saved Stories"], ["archive", "الأرشيف"],
@@ -50,7 +52,7 @@ function renderNav() {
   const cur = location.hash.slice(2).split("/")[0] || defaultView();
   $("#side").innerHTML = NAV.map(([k, t]) => k === "grp" ? `<div class="grp">${t}</div>` : `<a href="#/${k}" class="${k === cur ? "on" : ""}">${t}<span class="n">${countFor(k) || ""}</span></a>`).join("");
 }
-const defaultView = () => { const h = +new Date().toLocaleString("en-US", { timeZone: "Africa/Cairo", hour: "numeric", hour12: false }); return h >= 5 && h < 12 && D.brief ? "briefing" : "dashboard"; };
+const defaultView = () => "top";
 window.addEventListener("hashchange", () => { renderNav(); route(); $("#side").classList.remove("open"); });
 $("#menuBtn").onclick = () => $("#side").classList.toggle("open");
 $("#q").addEventListener("input", e => { const q = e.target.value.trim(); if (q.length > 1) { location.hash = "#/world"; setTimeout(() => { VIEW_STATE.world.q = q; route(); }, 0); } });
@@ -64,9 +66,9 @@ const VIEWS_FILTER = {
 const VIEW_STATE = { world: { tab: "all", sort: "score", cont: "", country: "", cat: "", q: "" } };
 function route() {
   const [v, arg] = location.hash.slice(2).split("/");
-  const view = v || defaultView(); window.scrollTo(0, 0);
+  const view = v || defaultView(); window.scrollTo(0, 0); resetTabCache();
   const m = $("#main");
-  if (!D.generated && !["settings", "health"].includes(view)) { m.innerHTML = noData(); return; }
+  if (!D.generated && !["settings", "health", "write", "banner", "published"].includes(view)) { m.innerHTML = noData(); return; }
   const fn = VIEWS[view] || (VIEWS_FILTER[view] ? () => sectionView(view) : VIEWS.dashboard);
   m.innerHTML = fn(arg) || ""; (AFTER[view] || (() => { }))(arg);
 }
@@ -107,7 +109,7 @@ const AFTER = {};
 VIEWS.briefing = (date) => {
   const b = date ? null : D.brief;
   if (date) { load(`data/archive/briefings/${date}.json`).then(x => { $("#main").innerHTML = briefHTML(x); }).catch(() => $("#main").innerHTML = `<div class="empty">لا يوجد إيجاز لهذا اليوم.</div>`); return `<div class="loading">جارٍ التحميل…</div>`; }
-  if (!b) return `<h1>EDITOR'S MORNING <em>BRIEFING</em></h1><div class="empty">يُكتب الإيجاز تلقائيًا كل يوم بعد الساعة 5 صباحًا بتوقيت القاهرة، بشرط وجود 5 قصص على الأقل لها مصدران مستقلان. لم يُكتب إيجاز بعد.</div>`;
+  if (!b) return `<h1>EDITOR'S MORNING <em>BRIEFING</em></h1><div class="empty">يُكتب الإيجاز تلقائيًا كل يوم الساعة 6:45 صباحًا بتوقيت القاهرة (أول تشغيل بعدها)، بشرط وجود 5 قصص على الأقل لها مصدران مستقلان. لم يُكتب إيجاز بعد.</div>`;
   return briefHTML(b);
 };
 function briefHTML(b) {
@@ -117,7 +119,7 @@ function briefHTML(b) {
   ${b.ai_text ? `<h2>الإيجاز التحريري</h2><div class="panel md">${window.marked ? marked.parse(esc(b.ai_text)) : esc(b.ai_text)}</div><div class="note">${esc(b.ai_note)}</div>` : `<div class="note">${esc(b.ai_note || "")} — القائمة أدناه مبنية على بيانات الرصد مباشرة.</div>`}
   <h2>أهم 10 قصص اليوم ولماذا</h2><div class="list">${b.stories.map(s => `<article class="card"><div class="rank">${s.rank}</div><div class="body">
    <h3 onclick="openStory('${s.id}')">${esc(s.title_ar || s.title)}${s.title_ar ? `<span class="orig">${esc(s.title)}</span>` : ""}</h3>
-   <div class="meta"><span class="tag">${CAT[s.category] || ""}</span><span class="trust-${s.trust}">● ${TRUST[s.trust]}</span><span>${s.countries.slice(0, 3).map(cName).join("، ")}</span></div>
+   <div class="meta"><span class="tag o">${esc(s.tab ? tabName(s.tab) : CAT[s.category] || "")}</span><span class="trust-${s.trust}">● ${TRUST[s.trust]}</span><span>${s.countries.slice(0, 3).map(cName).join("، ")}</span></div>
    <ul class="why">${s.why.map(w => `<li>${esc(w)}</li>`).join("")}${s.why_arab ? `<li>${esc(s.why_arab)}</li>` : ""}</ul>
    <p><b style="color:var(--teal)">ماذا نجهّز:</b> ${esc(s.prepare)}</p>
    <div class="meta">${s.sources.map(a => `<a href="${safeUrl(a.url)}" target="_blank" rel="noopener">${esc(a.source)}</a>`).join(" · ")}</div>
@@ -251,13 +253,31 @@ function countryView(code) {
   const c = D.cby[code]; if (!c) return `<div class="empty">دولة غير معروفة.</div>`;
   const ix = D.cidx[code] || { stories: {}, count: 0 }, follow = store.get("follow", []);
   const evs = D.events.filter(e => e.country === code && within(e, 2200));
-  const sec = Object.entries(ix.stories).map(([cat, ids]) => `<h2>${CAT[cat] || cat}</h2>${cards(ids.map(i => D.byId[i]).filter(Boolean))}`).join("");
+  const all = D.stories.filter(s => s.countries.includes(code));
+  const byTab = {}; all.forEach(s => { const t = primaryTab(s); (byTab[t] = byTab[t] || []).push(s); });
+  const sec = getTabs().filter(t => byTab[t.id]).map(t => `<h2>${esc(t.name)} (${byTab[t.id].length})</h2>${cards(byTab[t.id].slice(0, 10))}`).join("");
+  const LOC = { EG: "ar", SA: "ar", AE: "ar", LB: "ar", FR: "fr", DE: "de", ES: "es", IT: "it", RU: "ru", TR: "tr", IL: "he", IR: "fa", CN: "zh-Hans", JP: "ja", KR: "ko", BR: "pt-419", PT: "pt-150", MX: "es-419", AR: "es-419" };
+  const hl = LOC[code] || (c.arab ? "ar" : "en"), nm = hl === "ar" ? c.ar : c.en;
+  const gnLocal = `https://news.google.com/search?q=${encodeURIComponent(nm + " when:1d")}&hl=${hl}&gl=${code}&ceid=${code}:${hl.split("-")[0] === "zh" ? hl : hl.split("-")[0]}`;
   return `<p><a href="#/map">← كل الدول</a></p><h1>${esc(c.ar)} <em>${esc(c.en)}</em></h1><p class="sub">${CONT[c.continent]} · ${ix.count} قصة مرصودة</p>
-  <button class="btn ${follow.includes(code) ? "ghost" : ""}" onclick="toggleFollow('${code}')">${follow.includes(code) ? "إلغاء المتابعة" : "متابعة هذه الدولة دائمًا"}</button>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ${follow.includes(code) ? "ghost" : ""}" onclick="toggleFollow('${code}')">${follow.includes(code) ? "إلغاء المتابعة" : "متابعة هذه الدولة دائمًا (مع تنبيهات)"}</button>
+  <a class="btn teal" href="${gnLocal}" target="_blank" rel="noopener">ابحث الآن عن أحدث أخبارها من مصادرها المحلية</a>
+  <button class="btn ghost" id="entBtn" onclick="countryEntities('${code}')">استخرج أبرز الشخصيات والمؤسسات</button></div><div id="ents"></div>
   ${sec || `<div class="empty" style="margin-top:14px">لا توجد قصص مرصودة عن هذه الدولة في آخر 36 ساعة. تغطية GDELT تدور على كل الدول كل بضع ساعات.</div>`}
   <h2>الأحداث القادمة داخل الدولة</h2><div class="panel">${evs.length ? evs.map(eventRow).join("") : `<div class="empty">لا أحداث مسجلة.</div>`}</div>
-  <div class="note">أبرز الشخصيات والمؤسسات: يُضاف استخراجها الآلي في المرحلة الثالثة (التحليل الذكي).</div>`;
+`;
 }
+window.countryEntities = async code => {
+  const L = D.stories.filter(s => s.countries.includes(code)).slice(0, 40); if (!L.length) { toast("لا قصص عن هذه الدولة الآن"); return; }
+  const b = $("#entBtn"); b.disabled = true; b.textContent = "جارٍ الاستخراج…";
+  try {
+    const t = await gemini(`من عناوين الأخبار التالية فقط، استخرج أبرز الشخصيات والمؤسسات المذكورة. لا تضف أي اسم غير موجود في العناوين. أعد JSON فقط: {"people":[{"name":"الاسم بالعربية","role":"الصفة كما تظهر في العناوين أو فارغ","count":عدد العناوين}],"orgs":[{"name":"","count":0}]} مرتبة حسب العدد، بحد أقصى 10 لكل منهما.\n` + L.map(s => "- " + (s.title_ar || TR.get()[s.id]?.t || s.title)).join("\n"));
+    const j = JSON.parse(t.replace(/^```(json)?|```$/gm, "").trim());
+    $("#ents").innerHTML = `<div class="grid g2" style="margin-top:12px"><div class="panel"><b>الشخصيات</b>${(j.people || []).map(p => `<div class="row"><b>${esc(p.name)}</b><span class="meta">${esc(p.role || "")} · ${p.count}</span></div>`).join("") || "—"}</div>
+    <div class="panel"><b>المؤسسات</b>${(j.orgs || []).map(p => `<div class="row"><b>${esc(p.name)}</b><span class="meta">${p.count}</span></div>`).join("") || "—"}</div></div><div class="note">مستخرجة آليًا من عناوين القصص الحالية فقط — راجع الأسماء قبل الاستخدام.</div>`;
+  } catch (e) { toast("خطأ: " + e.message); }
+  b.disabled = false; b.textContent = "استخرج أبرز الشخصيات والمؤسسات";
+};
 window.toggleFollow = c => { let f = store.get("follow", []); f = f.includes(c) ? f.filter(x => x !== c) : [...f, c]; store.set("follow", f); route(); };
 
 let WORLD = null;
@@ -287,7 +307,8 @@ window.openStory = id => {
   <h1 style="font-size:22px;margin-top:14px">${esc(s.title_ar || s.title)}</h1>${s.title_ar && s.title_ar !== s.title ? `<p class="sub">${esc(s.title)}</p>` : ""}
   <div class="meta">${s.labels.map(l => LAB[l] ? `<span class="tag ${LAB[l][1]}">${LAB[l][0]}</span>` : "").join("")} <span class="tag">${CAT[s.categories[0]]}</span></div>
   ${s.summary ? `<p>${esc(s.summary)}</p>` : ""}
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="toDesk('${id}')">GENERATE CAIRO GLOBE STORY</button><button class="btn ghost" onclick="toggleSave('${id}')">${saved ? "إزالة من المحفوظات" : "حفظ القصة"}</button></div>
+  <div class="meta">${storyTabs(s).map((t, i) => `<span class="tag ${i ? "" : "o"}">${esc(tabName(t))}</span>`).join("")}${s.region ? `<span class="tag t">${REGIONS[s.region]}</span>` : ""}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" onclick="toWrite('${id}')">اكتب المادة (قالب Cairo Globe)</button><button class="btn ghost" onclick="toDesk('${id}')">GENERATE CAIRO GLOBE STORY</button><button class="btn ghost" onclick="toggleSave('${id}')">${saved ? "إزالة من المحفوظات" : "حفظ القصة"}</button></div>
   <h2>لماذا هذا الخبر مهم؟</h2><ul class="why">${s.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
   <h2>لماذا يستحق اهتمام الجمهور العربي؟</h2><p>${s.why_arab ? esc(s.why_arab) : "لا توجد صلة عربية مباشرة في البيانات — يمكن لغرفة التحرير اقتراح زاوية عربية (Editorial Desk)."}</p>
   <h2>مؤشر الثقة: <span class="trust-${s.trust}">${TRUST[s.trust]}</span></h2><ul class="why">${s.trust_reasons.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
@@ -370,7 +391,7 @@ VIEWS.desk = (id) => {
   <div class="note">الذكاء الاصطناعي يرى العناوين والملخصات المتاحة فقط. لتقرير أدق، الصق نص الخبر الأصلي أو بيانًا رسميًا أو ملاحظاتك هنا:</div>
   <textarea id="extra" style="min-height:110px" placeholder="مواد إضافية من المصادر الأصلية (اختياري)…">${esc(d.extra || "")}</textarea>
   <div style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="gen" onclick="generateStory('${s.id}')">GENERATE CAIRO GLOBE STORY</button>
-  <select id="dstatus">${["مسودة", "قيد المراجعة", "معتمد", "مؤجل"].map(x => `<option ${d.status === x ? "selected" : ""}>${x}</option>`).join("")}</select>
+  <select id="dstatus">${STATUSES.map(x => `<option ${d.status === x ? "selected" : ""}>${x}</option>`).join("")}</select>
   <button class="btn teal" onclick="saveDraft('${s.id}')">حفظ المسودة</button><button class="btn ghost" onclick="navigator.clipboard.writeText($('#draft').value);toast('نُسخ')">نسخ</button></div>
   <textarea id="draft" style="min-height:520px" placeholder="سيظهر النص هنا — ويمكنك تعديله يدويًا بالكامل قبل اعتماده.">${esc(d.text || "")}</textarea>
   ${d.versions?.length ? `<h2>نسخ سابقة</h2>${d.versions.slice(-5).reverse().map((v, i) => `<div class="row"><span class="meta">${fmtDate(v.at)}</span><a href="javascript:restoreVersion('${s.id}',${d.versions.length - 1 - i})">استرجاع</a></div>`).join("")}` : ""}`;
@@ -415,6 +436,377 @@ window.genPlatforms = async id => {
 };
 window.savePlatforms = id => { const dr = store.get("drafts", {}); dr[id].platforms = Object.fromEntries(Object.keys(PLAT).map(k => [k, $("#p_" + k).value])); store.set("drafts", dr); toast("حُفظ"); };
 
+/* ------------------------------------------------------------ تبويبات Cairo Globe + التقسيمة + الترجمة */
+const TAB_DEFAULT = [
+  { id: "egypt", name: "مصر", min: 4 }, { id: "world", name: "العالم", min: 8 }, { id: "politics", name: "سياسة", min: 2 },
+  { id: "economy", name: "اقتصاد", min: 2 }, { id: "science", name: "علوم وتكنولوجيا وذكاء اصطناعي", min: 2 },
+  { id: "opinion", name: "رأي", min: 0 }, { id: "culture", name: "ثقافة", min: 2 }, { id: "sports", name: "رياضة", min: 2 }
+];
+const REGIONS = { middle_east: "الشرق الأوسط", africa: "أفريقيا", europe: "أوروبا", asia: "آسيا", americas: "الأمريكتان", oceania: "أوقيانوسيا" };
+const SCI_SUB = { entrepreneurship: "ريادة الأعمال", universities: "الجامعات" };
+const getTabs = () => store.get("tabs", TAB_DEFAULT);
+const tabName = id => (getTabs().find(t => t.id === id) || TAB_DEFAULT.find(t => t.id === id) || { name: id }).name;
+const NEW_HOURS = 6;
+const isNew = s => Date.now() - new Date(s.last_seen) < NEW_HOURS * 36e5;
+
+/* تصحيحات المحرر: تُحفظ في هذا المتصفح، وتُطبَّق على القصة نفسها وعلى القصص الجديدة المشابهة لها في العنوان */
+const toks = t => (t || "").toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || [];
+function learnedTab(s) {
+  const fixes = _tc.fixes || (_tc.fixes = store.get("tab_fixes", [])); if (!fixes.length) return null;
+  const mine = new Set(toks((s.title || "") + " " + (s.title_ar || "")));
+  let best = null, bs = 0;
+  for (const f of fixes) { const n = f.toks.filter(t => mine.has(t)).length; if (n >= 3 && n > bs) { best = f.tab; bs = n; } }
+  return best;
+}
+let _tc = null;
+const resetTabCache = () => { _tc = null; };
+function storyTabs(s) {
+  if (!_tc) _tc = { m: new Map(), ov: store.get("tab_override", {}), tr: TR.get(), tabs: getTabs().filter(t => t.keywords?.length) };
+  if (_tc.m.has(s.id)) return _tc.m.get(s.id);
+  const r = computeTabs(s); _tc.m.set(s.id, r); return r;
+}
+function computeTabs(s) {
+  const ov = _tc.ov[s.id] || learnedTab(s);
+  let base = s.tabs || [];
+  if (ov) base = [ov, ...base.filter(t => t !== ov)];
+  const txt = ((s.title || "") + " " + (s.title_ar || "") + " " + (_tc.tr[s.id]?.t || "")).toLowerCase();
+  _tc.tabs.forEach(t => { if (!base.includes(t.id) && t.keywords.some(k => k && txt.includes(k.toLowerCase()))) base = [...base, t.id]; });
+  return base;
+}
+const primaryTab = s => storyTabs(s)[0];
+window.moveTab = (id, tab) => {
+  const s = D.byId[id]; if (!s || !tab) return;
+  const ov = store.get("tab_override", {}); ov[id] = tab; store.set("tab_override", ov);
+  const fx = store.get("tab_fixes", []); fx.push({ tab, toks: [...new Set(toks((s.title || "") + " " + (s.title_ar || "")))].slice(0, 25) }); store.set("tab_fixes", fx.slice(-300));
+  toast(`نُقلت إلى «${tabName(tab)}» — وسيطبّق النظام التصحيح على القصص المشابهة`); route();
+};
+
+const TOP_N = 60;
+const TR = { get: () => store.get("tr", {}), set: v => store.set("tr", v) };
+const isAr = t => /[\u0600-\u06FF]/.test(t || "");
+const gtText = t => "https://translate.google.com/?sl=auto&tl=ar&op=translate&text=" + encodeURIComponent((t || "").slice(0, 4000));
+const gtPage = u => /^https?:\/\//i.test(u || "") ? "https://translate.google.com/translate?sl=auto&tl=ar&u=" + encodeURIComponent(u) : "#";
+VIEW_STATE.top = { tab: "", region: "", sub: "" };
+function tabStories(tab, region, sub) {
+  return D.stories.filter(s => {
+    const ts = storyTabs(s);
+    if (tab && !ts.includes(tab)) return false;
+    if (tab === "world" && region) { if (region === "intl" ? s.region : s.region !== region) return false; }
+    if (tab === "science" && sub && !(s.sci_sub || []).includes(sub)) return false;
+    return true;
+  }).sort((a, b) => b.score - a.score);
+}
+const topList = () => { const v = VIEW_STATE.top; return tabStories(v.tab, v.region, v.sub).slice(0, TOP_N); };
+function topCard(s, i) {
+  const tr = TR.get()[s.id], a = s.articles[0] || {};
+  const arTitle = s.title_ar || (isAr(s.title) ? s.title : tr?.t);
+  const arSum = isAr(s.summary) ? s.summary : tr?.s;
+  const ts = storyTabs(s);
+  return `<article class="card"><div class="rank">${i + 1}</div><div class="body">
+  <h3 onclick="openStory('${s.id}')"><bdi>${esc(arTitle || s.title)}</bdi>${arTitle && arTitle !== s.title ? `<span class="orig" dir="auto">${esc(s.title)}</span>` : ""}</h3>
+  ${arSum ? `<p>${esc(arSum.slice(0, 300))}</p>` : s.summary ? `<p dir="auto" style="color:var(--muted);text-align:right">${esc(s.summary.slice(0, 220))}</p>` : ""}
+  <div class="meta"><span class="tag o">${esc(tabName(ts[0]))}</span>${ts.slice(1).map(t => `<span class="tag">${esc(tabName(t))}</span>`).join("")}
+   ${s.region ? `<span class="tag t">${REGIONS[s.region]}</span>` : ""}${(s.sci_sub || []).map(x => `<span class="tag l">${SCI_SUB[x]}</span>`).join("")}
+   <span class="trust-${s.trust}">● ${TRUST[s.trust]}</span><span>${s.countries.slice(0, 3).map(cName).join("، ")}</span><span>· ${fmtAgo(s.last_seen)}</span><span>· ${s.n_independent} مصدر مستقل</span><span>· أهمية ${Math.round(s.score)}</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
+   ${!arTitle ? `<button class="btn" onclick="translateOne('${s.id}', this)">ترجم للعربية</button>` : ""}
+   <a class="btn ghost" href="${gtPage(a.url)}" target="_blank" rel="noopener">اقرأ الخبر كاملًا بالعربي</a>
+   <a class="btn ghost" href="${safeUrl(a.url)}" target="_blank" rel="noopener">المصدر: ${esc(a.source || "")}</a>
+   <button class="btn ghost" onclick="toWrite('${s.id}')">اكتب المادة</button>
+   <select onchange="moveTab('${s.id}', this.value)" title="انقل إلى تبويب آخر"><option value="">انقل إلى تبويب…</option>${getTabs().filter(t => t.id !== "opinion").map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select>
+  </div></div>${s.image ? `<img loading="lazy" src="${safeUrl(s.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</article>`;
+}
+function taqseema() {
+  const v = VIEW_STATE.top;
+  const chip = (on, onclick, label, n, nNew) => `<button class="btn ${on ? "" : "ghost"}" onclick="${onclick}">${esc(label)} <span style="opacity:.8">(${n}${nNew != null ? ` · جديد ${nNew}` : ""})</span></button>`;
+  const tabs = getTabs().filter(t => !t.hidden);
+  const row = tabs.map(t => {
+    if (t.id === "opinion") return chip(v.tab === "opinion", "VIEW_STATE.top={tab:'opinion',region:'',sub:''};route()", t.name, (D.studio?.daily?.opinion || []).length);
+    const a = tabStories(t.id); return chip(v.tab === t.id, `VIEW_STATE.top={tab:'${t.id}',region:'',sub:''};route()`, t.name, a.length, a.filter(isNew).length);
+  }).join("");
+  let sub = "";
+  if (v.tab === "world") { const w = tabStories("world"); sub = Object.entries(REGIONS).map(([k, n]) => chip(v.region === k, `VIEW_STATE.top.region='${k}';route()`, n, w.filter(s => s.region === k).length)).join("") + chip(v.region === "intl", "VIEW_STATE.top.region='intl';route()", "دولي/عام", w.filter(s => !s.region).length); }
+  if (v.tab === "science") { const w = tabStories("science"); sub = Object.entries(SCI_SUB).map(([k, n]) => chip(v.sub === k, `VIEW_STATE.top.sub='${k}';route()`, n, w.filter(s => (s.sci_sub || []).includes(k)).length)).join(""); }
+  const weak = tabs.filter(t => t.min && tabStories(t.id).length < t.min);
+  return `<div class="filters">${chip(!v.tab, "VIEW_STATE.top={tab:'',region:'',sub:''};route()", "الكل", D.stories.length, D.stories.filter(isNew).length)}${row}</div>
+  ${sub ? `<div class="filters">${sub}</div>` : ""}
+  ${weak.length ? `<div class="warn">تغطية ضعيفة الآن: ${weak.map(t => `«${esc(t.name)}» ${tabStories(t.id).length} من ${t.min} على الأقل`).join(" · ")}. النظام يبحث تلقائيًا عن أخبار هذه التبويبات في كل دورة جمع.</div>` : ""}`;
+}
+function opinionView() {
+  const op = D.studio?.daily?.opinion || [];
+  return `<div class="note">تبويب «رأي» لا يجمع أخبارًا: يقترح يوميًا موضوعات لمقالات الرأي من أهم قصص اليوم.</div>
+  <div class="panel">${op.map(o => `<div class="row"><div style="flex:1"><b>${esc(o.topic)}</b><div><span class="tag l">السؤال المركزي</span> ${esc(o.central_question)}</div><div class="meta">لماذا الآن: ${esc(o.why)} ${D.byId[o.story_id] ? `· <a href="javascript:openStory('${o.story_id}')">القصة المرتبطة</a>` : ""}</div></div>
+   <button class="btn ghost" onclick='ideaToDraft(${JSON.stringify("مقال رأي: " + (o.topic || "")).replace(/'/g, "&#39;")}, ${JSON.stringify(`السؤال المركزي: ${o.central_question || ""}\nلماذا الآن: ${o.why || ""}`).replace(/'/g, "&#39;")}, "${o.story_id || ""}")'>إلى غرفة التحرير</button></div>`).join("") || `<div class="empty">تُقترح موضوعات الرأي كل صباح بعد 6:45 (تحتاج مفتاح GEMINI_API_KEY في GitHub).</div>`}</div>`;
+}
+VIEWS.top = () => {
+  const v = VIEW_STATE.top;
+  const head = `<h1>غرفة <em>الأخبار</em></h1><p class="sub">التقسيمة على تبويبات Cairo Globe · الرقم = كل القصص الحالية · «جديد» = آخر ${NEW_HOURS} ساعات · آخر تحديث ${fmtAgo(D.generated)}</p>${taqseema()}`;
+  if (v.tab === "opinion") return head + opinionView();
+  const L = topList(), key = store.get("gemini_key", ""), pending = L.filter(s => !s.title_ar && !isAr(s.title) && !TR.get()[s.id]).length;
+  return head + (pending ? (key ? `<div class="note">${pending} خبر بلغة غير العربية. <button class="btn teal" id="trAll" onclick="translateAll()">ترجم كل العناوين للعربية</button></div>`
+    : `<div class="note">لترجمة العناوين داخل اللوحة: ضع مفتاح Gemini المجاني في <a href="#/settings">Settings</a>. وبدونه يعمل زر «اقرأ الخبر كاملًا بالعربي» عن طريق ترجمة جوجل.</div>`) : "")
+    + `<div class="list">${L.map(topCard).join("") || `<div class="empty">لا توجد قصص في هذا التبويب حاليًا.</div>`}</div>`;
+};
+AFTER.top = () => { if (store.get("gemini_key", "") && store.get("auto_tr", true)) translateAll(true); };
+async function translateBatch(list) {
+  const items = list.map(s => ({ id: s.id, t: s.title, s: (s.summary || "").slice(0, 400) }));
+  const out = await gemini(`ترجم عناوين الأخبار وملخصاتها التالية إلى العربية الصحفية السليمة. ترجمة أمينة فقط: لا تضف ولا تحذف أي معلومة، وحافظ على الأسماء والأرقام والتواريخ. أعد JSON فقط بالشكل {"ID": {"t": "العنوان بالعربية", "s": "الملخص بالعربية أو نص فارغ"}} بنفس المعرّفات.\n\n` + JSON.stringify(items));
+  const j = JSON.parse(out.replace(/^```(json)?|```$/gm, "").trim());
+  const tr = TR.get(); Object.entries(j).forEach(([id, v]) => { if (v && v.t) tr[id] = { t: String(v.t), s: String(v.s || "") }; });
+  const ids = Object.keys(tr); if (ids.length > 800) ids.slice(0, ids.length - 800).forEach(k => delete tr[k]);
+  TR.set(tr);
+}
+window.translateAll = async quiet => {
+  translateAll.tried = translateAll.tried || new Set();
+  if (translateAll.busy) return; const todo = topList().filter(s => !s.title_ar && !isAr(s.title) && !TR.get()[s.id] && (!quiet || !translateAll.tried.has(s.id))); if (!todo.length) return;
+  todo.forEach(s => translateAll.tried.add(s.id));
+  translateAll.busy = true; const b = $("#trAll"); if (b) { b.disabled = true; b.textContent = "جارٍ الترجمة…"; }
+  try { for (let i = 0; i < todo.length; i += 20) await translateBatch(todo.slice(i, i + 20)); if ((location.hash.slice(2).split("/")[0] || defaultView()) === "top") route(); }
+  catch (e) { if (!quiet) toast("خطأ في الترجمة: " + e.message); const bb = $("#trAll"); if (bb) { bb.disabled = false; bb.textContent = "ترجم كل العناوين للعربية"; } }
+  translateAll.busy = false;
+};
+window.translateOne = async (id, btn) => {
+  const s = D.byId[id]; if (!store.get("gemini_key", "")) { window.open(gtText(s.title + "\n\n" + (s.summary || "")), "_blank", "noopener"); return; }
+  btn.disabled = true; btn.textContent = "جارٍ الترجمة…";
+  try { await translateBatch([s]); route(); } catch (e) { toast("خطأ: " + e.message); btn.disabled = false; btn.textContent = "ترجم للعربية"; }
+};
+
+/* ------------------------------------------------------------ استوديو المحتوى */
+window.ideaToDraft = (title, text, storyId) => {
+  const id = "idea-" + Date.now().toString(36); const dr = store.get("drafts", {});
+  dr[id] = { id, title, text, extra: "", status: "مسودة", tab: "", updated: new Date().toISOString(), story: storyId || null };
+  store.set("drafts", dr); toast("أُضيفت كمسودة"); location.hash = "#/write/draft:" + id;
+};
+const srcLink = (u, n) => `<a href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(n || "المصدر")}</a>`;
+const jsq = v => JSON.stringify(v ?? "").replace(/'/g, "&#39;").replace(/</g, "\\u003c");
+VIEWS.studio = () => {
+  const S = D.studio || {}, d = S.daily || {};
+  const scopeAr = { egypt: "مصر", arab: "العالم العربي", world: "العالم" };
+  const otd = (d.on_this_day || []).map(e => `<div class="row"><span class="tag ${e.scope === "egypt" ? "o" : e.scope === "arab" ? "t" : ""}">${scopeAr[e.scope]}</span><div style="flex:1"><b>${esc(e.year)}</b> — <span dir="auto">${esc(e.text)}</span>
+    <div class="meta">${srcLink(e.url, e.source)}${e.linked_story ? ` · خبر معاصر عن الدولة نفسها: <a href="javascript:openStory('${e.linked_story.id}')">${esc(e.linked_story.title)}</a>` : ""}</div></div>
+    <button class="btn ghost" onclick='ideaToDraft(${jsq("في مثل هذا اليوم: " + e.year)}, ${jsq(e.text + "\nالمصدر: " + e.url)}, ${jsq(e.linked_story?.id)})'>مسودة</button></div>`).join("");
+  const eyes = (S.egypt_world_eyes || []).map(a => `<div class="row"><div class="when">${fmtAgo(a.published)}</div><div style="flex:1"><a href="${safeUrl(a.url)}" target="_blank" rel="noopener" dir="auto">${esc(a.title)}</a>
+    <div class="meta">${esc(a.source)} · ${cName(a.pub_country) || esc(a.pub_country || "")} · ${LANG[a.lang] || esc(a.lang)} · <a href="${gtPage(a.url)}" target="_blank" rel="noopener">اقرأ بالعربي</a></div></div></div>`).join("");
+  const abroad = (S.arabs_abroad || []).map(x => `<div class="row"><span class="trust-${x.trust}">●</span><div style="flex:1"><a href="javascript:openStory('${x.id}')">${esc(x.title)}</a>
+    <div class="meta">${x.sources.map(a => srcLink(a.url, a.source)).join(" · ")} · ${TRUST[x.trust]}</div></div></div>`).join("");
+  const nums = (S.number_of_day || []).map(n => `<div class="row"><b style="font-size:22px;color:var(--orange);min-width:110px" dir="auto">${esc(n.number)}</b><div style="flex:1"><span dir="auto">${esc(n.title)}</span><div class="meta">${srcLink(n.url, n.source)} · <a href="#/banner/num:${encodeURIComponent(n.number)}">صمّم كارت الرقم</a></div></div></div>`).join("");
+  const ex = (d.explain || []).map(x => `<div class="panel"><b>${esc(x.title)}</b>${(x.qa || []).map(q => `<p><b style="color:var(--teal)">س: ${esc(q.q)}</b><br>ج: ${esc(q.a)}</p>`).join("")}
+    <button class="btn ghost" onclick='ideaToDraft(${jsq("اشرحها في دقيقة: " + x.title)}, ${jsq((x.qa || []).map(q => "س: " + q.q + "\nج: " + q.a).join("\n\n"))}, ${jsq(x.story_id)})'>مسودة فيديو</button></div>`).join("");
+  const qs = (d.questions || []).map(q => `<div class="row"><div style="flex:1">${esc(q.question)}</div>${D.byId[q.story_id] ? `<a href="javascript:openStory('${q.story_id}')">القصة</a>` : ""}</div>`).join("");
+  const vid = (d.video_ideas || []).map(v => `<div class="panel"><b>${esc(v.idea)}</b><p><span class="tag o">الخطّاف</span> ${esc(v.hook)}</p><ol>${(v.scenes || []).map(x => `<li>${esc(x)}</li>`).join("")}</ol>
+    <button class="btn ghost" onclick='ideaToDraft(${jsq("فكرة ريلز: " + v.idea)}, ${jsq("الخطاف: " + v.hook + "\n" + (v.scenes || []).map((x, i) => (i + 1) + ". " + x).join("\n"))}, ${jsq(v.story_id)})'>مسودة</button></div>`).join("");
+  const op = (d.opinion || []).map(o => `<div class="row"><div style="flex:1"><b>${esc(o.topic)}</b><div class="meta">السؤال المركزي: ${esc(o.central_question)} · لماذا: ${esc(o.why)}</div></div></div>`).join("");
+  const past = (D.archive.studio || []).slice(-10).reverse().map(x => `<a href="#/studio-day/${x}">${x}</a>`).join(" · ");
+  const E = t => `<div class="empty">${t}</div>`;
+  return `<h1>استوديو <em>المحتوى</em></h1><p class="sub">مواد جاهزة للتطوير من أخبار اليوم — كل عنصر بمصدره، ويتحول بضغطة إلى مسودة. ${d.date ? `مواد ${esc(d.date)}` : ""}</p>
+  ${d.ai_note ? `<div class="note">${esc(d.ai_note)}</div>` : ""}
+  <h2>في مثل هذا اليوم</h2><div class="panel">${otd || E("تُجمع كل صباح بعد 6:45 من Wikipedia.")}</div>
+  <h2>مصر في عيون العالم (آخر 72 ساعة)</h2><div class="note">ما نشرته وسائل إعلام غير مصرية وغير عربية عن مصر، بكل اللغات، منسوبًا لكل وسيلة.</div><div class="panel">${eyes || E("لا مواد حاليًا.")}</div>
+  <h2>عرب ومصريون يصنعون الفرق</h2><div class="note">مرشحات آلية (قصص إنجاز يرد فيها ذكر مصريين أو عرب) — تحتاج تأكيدًا قبل الكتابة.</div><div class="panel">${abroad || E("لا مرشحات الآن.")}</div>
+  <h2>رقم اليوم</h2><div class="panel">${nums || E("لا أرقام الآن.")}</div>
+  <h2>اشرحها في دقيقة</h2><div class="grid g2">${ex || E("تُكتب كل صباح (تحتاج مفتاح GEMINI_API_KEY في GitHub).")}</div>
+  <h2>سؤال اليوم للجمهور</h2><div class="panel">${qs || E("—")}</div>
+  <h2>أفكار فيديو قصير</h2><div class="grid g2">${vid || E("—")}</div>
+  <h2>أفكار مقالات الرأي</h2><div class="panel">${op || E("—")}</div>
+  ${past ? `<h2>أرشيف الاستوديو</h2><div>${past}</div>` : ""}`;
+};
+VIEWS["studio-day"] = day => { load(`data/archive/studio/${day}.json`).then(x => { const keep = D.studio; D.studio = { daily: x }; $("#main").innerHTML = VIEWS.studio(); D.studio = keep; }).catch(() => $("#main").innerHTML = `<div class="empty">لا مواد لهذا اليوم.</div>`); return `<div class="loading">جارٍ التحميل…</div>`; };
+
+/* ------------------------------------------------------------ اكتب المادة (قالب Cairo Globe) */
+const CG_RULES = `أنت محرر في Cairo Globe (كايرو جلوب) — «صوت لمصر، وعين على العالم».
+القواعد العامة (لا استثناء):
+- لا تضف أي معلومة أو رقم أو تصريح غير موجود في النص المرفق.
+- راجع الأسماء والمناصب والأرقام حرفًا حرفًا.
+- لا علامات تعجب، ولا كلمات مثل «صادم» أو «لن تصدق». الأرقام غربية (13 وليس ١٣).
+- إن نقص شيء (صورة، مصدر، تاريخ) فاكتبه سؤالًا في النهاية بدل التخمين.
+- لا ينشر شيء إلا بموافقة المحرر.
+
+■ الخبر للموقع: فصحى صحفية مبسطة، هرم مقلوب، من 250 إلى 450 كلمة. عنوان من 8 إلى 14 كلمة يبدأ بالفعل أو الفاعل الأهم + عنوان فرعي. المقدمة: من؟ ماذا؟ متى؟ أين؟ ثم فقرة «لماذا يهم؟» للقارئ العربي في جملتين. في النهاية: القسم، و5 وسوم، ووصف SEO في 155 حرفًا.
+■ بوست فيسبوك:
+- سريع (أسلوب رويترز): جملة واحدة فيها الخبر كله، بلا إيموجي.
+- مفصّل (أسلوب العربية): سطر عنوان، ثم #كايرو_جلوب + هاشتاج للموضوع، ثم 3 إلى 4 فقرات قبل كل منها 🟠: الخبر ← الخلفية ← التفاصيل ← الخطوة التالية.
+- ترويجي (أسلوب الجارديان): «لا تفوّتوا [الاسم]» ← سطر المصداقية ← الموضوع في جملة ← «الرابط في أول تعليق».
+- قصة إنسانية بالعامية المصرية وبأسلوب أحمد حمدي: «اللي في الصورة ده…» بالاسم واللقب الكامل ← «بس خلونا نتكلم عن…» ← «يعني…» ← فخر وتهنئة ← «وبالتوفيق والسداد دايمًا».
+- لا رابط داخل البوست. اكتب نص «أول كومنت» منفصلًا. أي محتوى فيه عنف أو دم يبدأ بسطر: ⚠️ تحذير: محتوى قد يكون صادمًا. آخر سطر: «المصدر: …».
+■ إنفوجراف/بنر: اختر القالب (البنر الإخباري، أو كارت العاجل، أو إنفو النقاط، أو إنفو الرقم، أو كارت الاقتباس) وقل لماذا. المقاس 1080×1350 (إنفو الرقم 1080×1080)، خط Cairo، أرضية #14151A، لون إشارة واحد: برتقالي #FF4D2E للعاجل والصراعات، أو تيل #11A89B للإنجازات والعلوم، أو لافندر #A99BFF للتحليل. صورة صحفية حقيقية تملأ العرض ويظهر فيها الجسم لا الوجه فقط، بلا نص محروق ولا شرائط سوداء. التوقيع: المصدر يمينًا، وشعار كايرو جلوب يسارًا، والشريط البرتقالي أسفل. أعطني: القالب وسببه، العنوان، الكلمة المفتاحية الملوّنة، النقاط أو الرقم أو الاقتباس، وصف الصورة المطلوبة.
+■ ريلز: 1080×1920، من 20 إلى 45 ثانية، فكرة واحدة. سكريبت في جدول Markdown: الثانية | اللقطة | النص على الشاشة | التعليق الصوتي. أول 3 ثوانٍ جملة خطّاف على الشاشة. ترجمة محروقة بخط Cairo أبيض على الحبر والكلمة المفتاح بلون الإشارة. لقطات حقيقية فقط: لا رسوم ولا أنيميشن 2D ولا صور تبدو مولّدة بالذكاء الاصطناعي. آخر ثانيتين: كارت النهاية بالشعار و«صوت لمصر، وعين على العالم». ثم: وصف غلاف الريلز، وكابشن الريلز، وأدوات مجانية بالكامل بخطوات للمبتدئين.`;
+const MODES = { ready: "خبر جاهز", verify: "معلومة أتحقق منها", own: "مادتي الخاصة" };
+const OUTS = { site: "خبر للموقع", fb: "بوست فيسبوك", info: "إنفوجراف", reels: "ريلز" };
+const POSTS = { auto: "اختاره أنت", quick: "سريع", detailed: "مفصّل", promo: "ترويجي", human: "قصة إنسانية" };
+function storyMaterial(s) {
+  return `العنوان: ${s.title_ar || s.title}${s.title_ar && s.title_ar !== s.title ? `\nالعنوان الأصلي: ${s.title}` : ""}\n${s.summary ? "الملخص: " + s.summary + "\n" : ""}المصادر:\n` +
+    s.articles.slice(0, 8).map(a => `- ${a.source}: ${a.title} (${a.url}) ${a.published?.slice(0, 16) || ""}`).join("\n");
+}
+VIEWS.write = (arg) => {
+  let s = null, d = null;
+  if (arg?.startsWith("draft:")) d = store.get("drafts", {})[arg.slice(6)];
+  else if (arg) s = D.byId[arg] || store.get("saved_snap", {})[arg];
+  const f = store.get("write_form", { mode: "ready", outs: ["site", "fb"], post: "auto" });
+  const text = d ? (d.text || "") : s ? storyMaterial(s) : "";
+  const tab = d?.tab || (s ? primaryTab(s) : "");
+  return `<h1>اكتب <em>المادة</em></h1><p class="sub">قالب Cairo Globe: خبر للموقع + بوست فيسبوك + إنفوجراف + ريلز — بالقواعد التحريرية كاملة.</p>
+  <div class="panel"><div class="filters"><label>نوع الطلب <select id="wmode">${Object.entries(MODES).map(([k, t]) => `<option value="${k}" ${f.mode === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+  <label>نوع البوست <select id="wpost">${Object.entries(POSTS).map(([k, t]) => `<option value="${k}" ${f.post === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+  <label>القسم <select id="wtab"><option value="">اختاره أنت</option>${getTabs().map(t => `<option value="${t.id}" ${tab === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label></div>
+  <div class="filters">المطلوب: ${Object.entries(OUTS).map(([k, t]) => `<label><input type="checkbox" class="wout" value="${k}" ${f.outs.includes(k) ? "checked" : ""}> ${t}</label>`).join(" ")}</div>
+  <div class="filters"><input id="wsrc" placeholder="المصدر: اسم الوكالة أو الجهة" style="min-width:260px" value="${esc(s?.articles?.[0]?.source || "")}"><input id="wlink" placeholder="الرابط (لأول كومنت)" style="min-width:320px" value="${esc(s?.articles?.[0]?.url || "")}"></div>
+  <textarea id="wtext" style="min-height:200px" placeholder="الصق هنا الخبر، أو المعلومة اللي عاوز تتحقق منها، أو مادتك">${esc(text)}</textarea>
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="wgo" onclick="runWrite()">نفّذ</button>
+  <button class="btn ghost" onclick="location.hash='#/banner'">صمّم البنر</button></div>
+  <div class="note">«معلومة أتحقق منها» تبحث في Google عبر Gemini وتعطيك «بطاقة تحقق» بالمصادر قبل أي كتابة. «مادتي الخاصة» تصحح اللغة وترتب فقط، وتُعلَّم «خاص — كايرو جلوب».</div></div>
+  <h2>النتيجة</h2><div id="wsources"></div><textarea id="wout" style="min-height:520px" placeholder="ستظهر النتيجة هنا — وتستطيع تعديلها بالكامل.">${esc(d?.result || "")}</textarea>
+  <div class="filters" style="margin-top:10px"><select id="wstatus">${STATUSES.map(x => `<option ${d?.status === x ? "selected" : ""}>${x}</option>`).join("")}</select>
+  <button class="btn teal" onclick="saveWrite('${d?.id || ""}','${s?.id || ""}')">حفظ كمسودة</button><button class="btn ghost" onclick="navigator.clipboard.writeText($('#wout').value);toast('نُسخ')">نسخ</button></div>`;
+};
+window.toWrite = id => { $("#drawer").hidden = true; location.hash = "#/write/" + id; };
+const STATUSES = ["مسودة", "قيد المراجعة", "معتمد", "منشور", "مؤجل"];
+window.runWrite = async () => {
+  const mode = $("#wmode").value, post = $("#wpost").value, outs = [...document.querySelectorAll(".wout:checked")].map(x => x.value), tab = $("#wtab").value;
+  store.set("write_form", { mode, outs, post });
+  const txt = $("#wtext").value.trim(); if (!txt) { toast("الصق النص أولًا"); return; }
+  const b = $("#wgo"); b.disabled = true; b.textContent = "جارٍ التنفيذ…"; $("#wsources").innerHTML = "";
+  const req = `نوع الطلب: ${MODES[mode]}\nالمطلوب: ${outs.map(o => OUTS[o]).join(" + ") || "الكل"}\nنوع البوست: ${POSTS[post]}\nالقسم: ${tab ? tabName(tab) : "اختره أنت"}\nالمصدر: ${$("#wsrc").value || "غير محدد"}\nالرابط (لأول كومنت): ${$("#wlink").value || "لا يوجد"}\n\n━━ النص ━━\n${txt}`;
+  const modeRule = {
+    ready: "خبر جاهز: حوّله للأشكال المطلوبة فقط، وانسب أي تصريح خاص لمنصته («في تصريحات لـ…»).",
+    verify: "معلومة أتحقق منها: ابحث في مصادر حقيقية (الجهة الرسمية، ثم الوكالات، ثم الصحف الكبرى). ابدأ بـ«بطاقة تحقق»: الحكم (مؤكدة / مؤكدة جزئيًا / غير مؤكدة / مضللة)، وما تأكد وما لم يتأكد، والمصادر بالاسم والتاريخ والرابط، وأي تعارض. المعلومة مؤكدة فقط إن وُجد مصدر رسمي أو مصدران مستقلان. ثم اكتب الجزء المؤكد فقط في الأشكال المطلوبة. وإن كانت مضللة فاقترح بوست تصحيح.",
+    own: "مادتي الخاصة: أخرجها في شكلها النهائي؛ صحح اللغة ورتب واختصر التكرار دون إضافة معلومة أو تغيير صوت الكاتب. علّمها «خاص — كايرو جلوب». إن وُجدت جملة غامضة فاسأل عنها في النهاية."
+  }[mode];
+  try {
+    const r = await geminiFull(CG_RULES + "\n\n━━ حسب نوع الطلب ━━\n" + modeRule + "\n\n━━ الطلب ━━\n" + req, { search: mode === "verify" });
+    const o = $("#wout"); o.value = r.text;
+    if (r.sources.length) $("#wsources").innerHTML = `<div class="panel"><b>المصادر التي وجدها البحث</b>${r.sources.map(x => `<div class="row">${srcLink(x.uri, x.title)}</div>`).join("")}</div>`;
+    else if (mode === "verify") $("#wsources").innerHTML = `<div class="warn">لم يُرجع البحث مصادر — لا تعتبر المعلومة مؤكدة.</div>`;
+  } catch (e) { toast("خطأ: " + e.message); }
+  b.disabled = false; b.textContent = "نفّذ";
+};
+window.saveWrite = (draftId, storyId) => {
+  const dr = store.get("drafts", {}); const id = draftId || storyId || ("w-" + Date.now().toString(36)); const d = dr[id] || {};
+  const out = $("#wout").value, first = (out.split("\n").find(l => l.trim() && !l.startsWith("■")) || "مادة بلا عنوان").replace(/^[#*\s]+/, "").slice(0, 120);
+  dr[id] = { ...d, id, title: d.title || first, text: $("#wtext").value, result: out, tab: $("#wtab").value, status: $("#wstatus").value, updated: new Date().toISOString(), story: storyId || d.story || null };
+  store.set("drafts", dr); if (storyId && D.byId[storyId]) { const snap = store.get("saved_snap", {}); snap[storyId] = D.byId[storyId]; store.set("saved_snap", snap); }
+  toast("حُفظت في هذا المتصفح"); if (!draftId) location.hash = "#/write/draft:" + id;
+};
+async function geminiFull(prompt, { search = false } = {}) {
+  const key = store.get("gemini_key", ""), model = store.get("gemini_model", "gemini-2.5-flash");
+  if (!key) throw new Error("لم تضف مفتاح Gemini بعد — من صفحة Settings");
+  const body = { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3 } };
+  if (search) body.tools = [{ google_search: {} }];
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
+  const c = j.candidates?.[0] || {};
+  const sources = (c.groundingMetadata?.groundingChunks || []).map(g => g.web).filter(Boolean);
+  return { text: c.content?.parts?.map(p => p.text).join("") || "", sources };
+}
+
+/* ------------------------------------------------------------ مصمم البنر (Canvas) */
+const ACC = { orange: ["#FF4D2E", "عاجل وصراعات"], teal: ["#11A89B", "إنجازات وعلوم"], lav: ["#A99BFF", "تحليل"] };
+const SIZES = { banner: [1080, 1350, "البنر الإخباري 1080×1350"], breaking: [1080, 1350, "كارت العاجل 1080×1350"], number: [1080, 1080, "إنفو الرقم 1080×1080"], quote: [1080, 1350, "كارت الاقتباس 1080×1350"], reels: [1080, 1920, "غلاف ريلز 1080×1920"] };
+VIEWS.banner = (arg) => {
+  const pre = arg?.startsWith("num:") ? decodeURIComponent(arg.slice(4)) : "";
+  return `<h1>مصمم <em>البنر</em></h1><p class="sub">بهوية Cairo Globe: خط Cairo، أرضية الحبر، لون إشارة واحد، المصدر يمينًا والشعار يسارًا والشريط تحت.</p>
+  <div class="grid g2"><div class="panel">
+   <div class="filters"><label>القالب <select id="bt">${Object.entries(SIZES).map(([k, v]) => `<option value="${k}" ${pre && k === "number" ? "selected" : ""}>${v[2]}</option>`).join("")}</select></label>
+   <label>لون الإشارة <select id="ba">${Object.entries(ACC).map(([k, v]) => `<option value="${k}">${v[1]}</option>`).join("")}</select></label></div>
+   <label>الصورة الصحفية (حقيقية ومرخّصة) <input type="file" id="bimg" accept="image/*"></label>
+   <div class="filters" style="margin-top:8px"><label>موضع الصورة رأسيًا <input type="range" id="bpos" min="0" max="100" value="20"></label></div>
+   <input id="bsec" placeholder="القسم/الجهة في الصندوق (مثال: مصر · عاجل)" style="width:100%;margin:6px 0">
+   ${pre ? `<input id="bnum" value="${esc(pre)}" style="width:100%;margin:6px 0" placeholder="الرقم">` : `<input id="bnum" placeholder="الرقم (لإنفو الرقم فقط)" style="width:100%;margin:6px 0">`}
+   <textarea id="bh" style="min-height:90px" placeholder="العنوان أو النص أو الاقتباس"></textarea>
+   <input id="bk" placeholder="الكلمة/العبارة المفتاحية الملوّنة (يجب أن تكون جزءًا من العنوان)" style="width:100%;margin:6px 0">
+   <input id="bname" placeholder="اسم صاحب الاقتباس ولقبه (للاقتباس فقط)" style="width:100%;margin:6px 0">
+   <input id="bsrc" placeholder="المصدر (يظهر يمين التوقيع)" style="width:100%;margin:6px 0">
+   <div style="display:flex;gap:8px"><button class="btn" onclick="drawBanner()">معاينة</button><button class="btn teal" onclick="downloadBanner()">تحميل PNG</button></div>
+   <div class="note">الصورة تُعرض بعرض البنر كاملًا (بلا شرائط سوداء ولا خلفية مموهة). حرّك «موضع الصورة» ليظهر الجسم لا الوجه فقط. لا تستخدم صورة عليها نص محروق.</div>
+  </div><div><canvas id="bc" style="width:100%;max-width:520px;border-radius:12px;background:#14151A"></canvas></div></div>`;
+};
+AFTER.banner = () => { ["bt", "ba", "bpos", "bsec", "bnum", "bh", "bk", "bname", "bsrc"].forEach(id => $("#" + id)?.addEventListener("input", () => drawBanner())); $("#bimg").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { BIMG = im; drawBanner(); }; im.src = URL.createObjectURL(f); }); drawBanner(); };
+let BIMG = null;
+function wrapLines(ctx, text, maxW) {
+  const out = []; (text || "").split("\n").forEach(par => { let line = ""; par.split(/\s+/).forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); if (line) out.push(line); });
+  return out;
+}
+function drawRich(ctx, line, xRight, y, key, accent) {
+  // تلوين كلمات العبارة المفتاحية حتى لو انقسمت على سطرين
+  const kw = new Set((key || "").split(/\s+/).filter(Boolean));
+  ctx.direction = "rtl"; ctx.textAlign = "right"; let x = xRight; const sp = ctx.measureText(" ").width;
+  line.split(" ").forEach(w => { ctx.fillStyle = kw.has(w) ? accent : "#F4F1EA"; ctx.fillText(w, x, y); x -= ctx.measureText(w).width + sp; });
+}
+window.drawBanner = async () => {
+  const c = $("#bc"); if (!c) return;
+  try { await document.fonts.load("800 60px Cairo"); await document.fonts.load("600 30px Cairo"); } catch { }
+  const t = $("#bt").value, [W, H] = SIZES[t], acc = ACC[$("#ba").value][0];
+  c.width = W; c.height = H; const x = c.getContext("2d");
+  x.fillStyle = "#14151A"; x.fillRect(0, 0, W, H);
+  const photoH = t === "number" ? Math.round(H * 0.45) : t === "reels" ? Math.round(H * 0.62) : Math.round(H * 0.56);
+  if (BIMG) {
+    let sc = W / BIMG.width; if (BIMG.height * sc < photoH) sc = photoH / BIMG.height;   // يملأ العرض كاملًا دائمًا — بلا شرائط
+    const dw = BIMG.width * sc, dh = BIMG.height * sc, pos = +$("#bpos").value / 100;
+    x.save(); x.beginPath(); x.rect(0, 0, W, photoH); x.clip();
+    x.drawImage(BIMG, (W - dw) / 2, -(dh - photoH) * pos, dw, dh); x.restore();
+    const g = x.createLinearGradient(0, photoH * 0.55, 0, photoH + 2); g.addColorStop(0, "rgba(20,21,26,0)"); g.addColorStop(1, "rgba(20,21,26,1)");
+    x.fillStyle = g; x.fillRect(0, 0, W, photoH + 2);
+  } else { x.fillStyle = "#1E2028"; x.fillRect(0, 0, W, photoH); x.fillStyle = "#8A8C96"; x.font = "600 30px Cairo"; x.textAlign = "center"; x.fillText("ارفع صورة صحفية حقيقية", W / 2, photoH / 2); }
+  x.direction = "rtl"; x.textAlign = "right"; const R = W - 64;
+  // صندوق القسم
+  const sec = $("#bsec").value.trim() || (t === "breaking" ? "عاجل" : "");
+  let y = photoH - 20;
+  if (sec) { x.font = "800 34px Cairo"; const sw = x.measureText(sec).width + 44; x.fillStyle = acc; roundRect(x, R - sw, y - 58, sw, 58, 12); x.fill(); x.fillStyle = "#fff"; x.fillText(sec, R - 22, y - 16); }
+  y += 40;
+  if (t === "number") {
+    x.font = "900 150px Cairo"; x.fillStyle = acc; x.fillText($("#bnum").value || "0", R, y + 120); y += 170;
+    x.font = "700 44px Cairo"; wrapLines(x, $("#bh").value, W - 128).slice(0, 4).forEach(l => { y += 64; drawRich(x, l, R, y, $("#bk").value, acc); });
+  } else if (t === "quote") {
+    x.font = "900 140px Cairo"; x.fillStyle = acc; x.fillText("”", R, y + 90);
+    x.font = "700 52px Cairo"; y += 70; wrapLines(x, $("#bh").value, W - 128).slice(0, 6).forEach(l => { y += 74; drawRich(x, l, R, y, $("#bk").value, acc); });
+    if ($("#bname").value) { y += 40; x.fillStyle = acc; x.fillRect(R - 90, y, 90, 6); y += 56; x.font = "700 34px Cairo"; x.fillStyle = "#F4F1EA"; x.fillText($("#bname").value, R, y); }
+  } else {
+    const fs = t === "reels" ? 64 : 66; x.font = `800 ${fs}px Cairo`;
+    wrapLines(x, $("#bh").value, W - 128).slice(0, t === "reels" ? 6 : 5).forEach(l => { y += fs * 1.45; drawRich(x, l, R, y, $("#bk").value, acc); });
+  }
+  // المثلثان والتوقيع والشريط
+  x.strokeStyle = "#F4F1EA"; x.lineWidth = 4; [[48, 48], [88, 48]].forEach(([a, b]) => { x.beginPath(); x.moveTo(a, b); x.lineTo(a + 30, b + 26); x.lineTo(a, b + 52); x.closePath(); x.stroke(); });
+  const fy = H - 64; x.fillStyle = "#2F323C"; x.fillRect(64, fy - 62, W - 128, 2);
+  x.font = "600 28px Cairo"; x.fillStyle = "#C9C5BB"; x.textAlign = "right"; x.fillText($("#bsrc").value ? "المصدر: " + $("#bsrc").value : "", R, fy - 14);
+  x.textAlign = "left"; x.direction = "ltr"; x.font = "900 32px Cairo"; x.fillStyle = "#F4F1EA"; x.fillText("CAIRO GLOBE", 64, fy - 24);
+  x.font = "700 20px Cairo"; x.fillStyle = acc; x.fillText("صوت لمصر، وعين على العالم", 64, fy + 4);
+  x.fillStyle = "#FF4D2E"; x.fillRect(0, H - 18, W, 18);
+};
+function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+window.downloadBanner = () => { drawBanner().then(() => { const a = document.createElement("a"); a.download = `cairo-globe-${$("#bt").value}-${Date.now()}.png`; a.href = $("#bc").toDataURL("image/png"); a.click(); }); };
+
+/* ------------------------------------------------------------ المنشور فعلًا (للخريطة العامة) */
+VIEWS.published = () => {
+  const P = store.get("published", []);
+  return `<h1>المنشور على <em>الموقع</em></h1><p class="sub">سجّل هنا كل مادة نُشرت فعلًا على Cairo Globe — هذه القائمة وحدها هي ما تعرضه الخريطة العامة للجمهور.</p>
+  <div class="panel"><div class="filters"><input id="pt" placeholder="عنوان المادة المنشورة" style="min-width:320px"><input id="pu" placeholder="رابطها على موقع Cairo Globe" style="min-width:300px">
+  <select id="pc" multiple size="5">${D.countries.slice().sort((a, b) => a.ar.localeCompare(b.ar, "ar")).map(c => `<option value="${c.code}">${esc(c.ar)}</option>`).join("")}</select>
+  <select id="ptab">${getTabs().map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select>
+  <button class="btn" onclick="addPublished()">إضافة</button></div></div>
+  <div class="panel" style="margin-top:12px">${P.map((p, i) => `<div class="row"><div style="flex:1"><a href="${safeUrl(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a><div class="meta">${esc(tabName(p.tab))} · ${p.countries.map(cName).join("، ")} · ${fmtDate(p.date)}</div></div><button class="btn ghost" onclick="delPublished(${i})">حذف</button></div>`).join("") || `<div class="empty">لا مواد مسجلة بعد.</div>`}</div>
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn teal" onclick="exportPublished()">تنزيل published.json</button><a class="btn ghost" href="public-map.html" target="_blank">معاينة الخريطة العامة</a></div>
+  <div class="note">لتحديث الخريطة العامة: نزّل الملف وارفعه داخل مجلد docs/data في GitHub (مكان القديم). عند ربط النظام بنظام إدارة محتوى الموقع لاحقًا ستتم هذه الخطوة تلقائيًا.</div>`;
+};
+window.addPublished = () => { const t = $("#pt").value.trim(), u = $("#pu").value.trim(), cs = [...$("#pc").selectedOptions].map(o => o.value); if (!t || !/^https?:\/\//.test(u) || !cs.length) { toast("أدخل العنوان والرابط واختر دولة واحدة على الأقل"); return; } const P = store.get("published", []); P.unshift({ title: t, url: u, countries: cs, tab: $("#ptab").value, date: new Date().toISOString() }); store.set("published", P); route(); };
+window.delPublished = i => { const P = store.get("published", []); P.splice(i, 1); store.set("published", P); route(); };
+window.exportPublished = () => { const b = new Blob([JSON.stringify({ updated: new Date().toISOString(), items: store.get("published", []) }, null, 1)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "published.json"; a.click(); };
+
+/* ------------------------------------------------------------ إعداد التبويبات */
+function tabsSettings() {
+  const T = getTabs();
+  return `<h2>تبويبات Cairo Globe</h2><div class="note">غيّر الأسماء والترتيب، أو أخفِ تبويبًا، أو أضف تبويبًا جديدًا بكلمات مفتاحية — دون إعادة بناء النظام. (تُحفظ في هذا المتصفح.)</div>
+  <div class="panel">${T.map((t, i) => `<div class="row"><input value="${esc(t.name)}" onchange="tabEdit(${i},'name',this.value)" style="flex:1">
+   ${TAB_DEFAULT.some(d => d.id === t.id) ? "" : `<input value="${esc((t.keywords || []).join("، "))}" placeholder="كلمات مفتاحية مفصولة بفاصلة" onchange="tabEdit(${i},'keywords',this.value)" style="flex:1">`}
+   <label><input type="checkbox" ${t.hidden ? "" : "checked"} onchange="tabEdit(${i},'hidden',!this.checked)"> ظاهر</label>
+   <button class="btn ghost" onclick="tabMove(${i},-1)">▲</button><button class="btn ghost" onclick="tabMove(${i},1)">▼</button>
+   ${TAB_DEFAULT.some(d => d.id === t.id) ? "" : `<button class="btn ghost" onclick="tabDel(${i})">حذف</button>`}</div>`).join("")}
+  <div class="filters" style="margin-top:10px"><input id="ntab" placeholder="اسم تبويب جديد"><input id="nkw" placeholder="كلماته المفتاحية (عربي/إنجليزي) مفصولة بفاصلة" style="min-width:320px"><button class="btn" onclick="tabAdd()">إضافة</button>
+  <button class="btn ghost" onclick="store.set('tabs',null);localStorage.removeItem('cg_tabs');route()">استعادة الافتراضي</button></div></div>`;
+}
+window.tabEdit = (i, k, v) => { const T = getTabs(); T[i][k] = k === "keywords" ? v.split(/[،,]/).map(x => x.trim()).filter(Boolean) : v; store.set("tabs", T); };
+window.tabMove = (i, d) => { const T = getTabs(); const j = i + d; if (j < 0 || j >= T.length) return; [T[i], T[j]] = [T[j], T[i]]; store.set("tabs", T); route(); };
+window.tabDel = i => { const T = getTabs(); T.splice(i, 1); store.set("tabs", T); route(); };
+window.tabAdd = () => { const n = $("#ntab").value.trim(); if (!n) return; const T = getTabs(); T.push({ id: "c" + Date.now().toString(36), name: n, min: 0, keywords: $("#nkw").value.split(/[،,]/).map(x => x.trim()).filter(Boolean) }); store.set("tabs", T); route(); };
+
 /* ------------------------------------------------------------ أخرى */
 VIEWS.saved = () => { const ids = store.get("saved", []), snap = store.get("saved_snap", {}); return `<h1>SAVED <em>STORIES</em></h1>${cards(ids.map(i => D.byId[i] || snap[i]).filter(Boolean))}`; };
 VIEWS.media = () => `<h1>MEDIA <em>LIBRARY</em></h1><div class="warn">هذه الوحدة لم تُبنَ بعد (المرحلة الرابعة). الخطة: البحث في Wikimedia Commons وNASA Image Library وأرشيفات Public Domain مع عرض المالك ونوع الترخيص وهل الاستخدام التجاري مسموح. ظهور صورة على الإنترنت ليس إذنًا باستخدامها — الصور المصغّرة في القصص الحالية للعرض الداخلي فقط وليست مرخّصة للنشر.</div>`;
@@ -430,14 +822,14 @@ VIEWS.health = () => {
   const h = D.health; if (!h) return `<h1>صحة <em>المصادر</em></h1><div class="empty">لا يوجد تقرير بعد.</div>`;
   const bad = h.sources.filter(s => !s.ok);
   return `<h1>صحة <em>المصادر</em></h1><p class="sub">آخر فحص ${fmtDate(h.generated_at)} · مدة التشغيل ${h.run_seconds} ثانية</p>
-  <div class="kpis"><div class="kpi"><b class="ok">${h.ok}</b><span>تعمل</span></div><div class="kpi"><b class="bad">${bad.length}</b><span>متعطلة</span></div><div class="kpi"><b>${h.window_articles}</b><span>مادة في الذاكرة (48 ساعة)</span></div><div class="kpi"><b>${h.pub_countries}</b><span>دولة نشر</span></div></div>
+  <div class="kpis"><div class="kpi"><b class="ok">${h.ok}</b><span>تعمل</span></div><div class="kpi"><b class="bad">${bad.length}</b><span>متعطلة</span></div><div class="kpi"><b>${h.window_articles}</b><span>مادة في الذاكرة (72 ساعة)</span></div><div class="kpi"><b>${h.pub_countries}</b><span>دولة نشر</span></div></div>
   <div class="note">حدود التغطية بوضوح: النظام لا يصل إلى كل خبر في العالم. يغطي ما تتيحه RSS المدرجة + GDELT (آلاف المواقع المحلية بأكثر من 60 لغة، بعناوين فقط دون نص كامل) + اتجاهات Wikipedia وGoogle Trends. تدوير GDELT على كل الدول يكتمل كل بضع ساعات. منصات التواصل (X، فيسبوك، تيك توك) غير مغطاة لأن واجهاتها مدفوعة أو مغلقة.</div>
   <h2>اللغات</h2><div class="meta">${h.languages.map(([l, n]) => `<span class="tag">${LANG[l] || l || "؟"}: ${n}</span>`).join(" ")}</div>
   <h2>كل المصادر</h2><table><tr><th>المصدر</th><th>النوع</th><th>الحالة</th><th>العدد</th><th>الخطأ</th></tr>${h.sources.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.kind)}</td><td class="${s.ok ? "ok" : "bad"}">${s.ok ? "يعمل" : "متعطل"}</td><td>${s.count}</td><td style="font-size:11px">${esc(s.error || "")}</td></tr>`).join("")}</table>`;
 };
 VIEWS.settings = () => {
   const al = store.get("alerts", { minScore: 70, countries: [], cats: [] });
-  return `<h1><em>SETTINGS</em></h1>
+  return `<h1><em>SETTINGS</em></h1>${tabsSettings()}
   <h2>مفتاح Gemini (مجاني) لغرفة التحرير</h2><div class="note">يُحفظ المفتاح في هذا المتصفح فقط ولا يُرسل إلا إلى Google. احصل عليه مجانًا من Google AI Studio (راجع الدليل).</div>
   <div class="filters"><input type="password" id="gk" style="min-width:320px" placeholder="الصق المفتاح هنا" value="${esc(store.get("gemini_key", ""))}"><input type="text" id="gm" value="${esc(store.get("gemini_model", "gemini-2.5-flash"))}"><button class="btn" onclick="store.set('gemini_key',$('#gk').value.trim());store.set('gemini_model',$('#gm').value.trim());toast('حُفظ')">حفظ</button>
   <button class="btn ghost" onclick="gemini('اكتب كلمة: يعمل').then(t=>toast('Gemini: '+t.slice(0,30))).catch(e=>toast('خطأ: '+e.message))">اختبار</button></div>

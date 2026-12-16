@@ -40,7 +40,7 @@ h2:before{content:"";width:5px;height:20px;background:var(--orange);border-radiu
 .tabs button{background:var(--ink2);border:1px solid var(--line);color:var(--paper);border-radius:999px;padding:4px 14px;font-weight:700;font-size:13px}
 .tabs button.on{background:var(--paper);color:var(--ink)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-select,input[type=text],input[type=password],input[type=number],textarea{background:var(--ink2);color:var(--paper);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-family:inherit;font-size:14px}
+select,input:not([type]),input[type=text],input[type=password],input[type=number],textarea{background:var(--ink2);color:var(--paper);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-family:inherit;font-size:14px}
 textarea{width:100%;min-height:200px;line-height:1.8}
 .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px}
 .note{background:rgba(169,155,255,.1);border-right:4px solid var(--lav);padding:10px 14px;border-radius:8px;font-size:13px;margin:10px 0}

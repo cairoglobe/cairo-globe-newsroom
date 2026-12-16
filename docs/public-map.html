@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>العالم — CAIRO GLOBE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14151A;--ink-l:#2A2D37;--paper:#F4F1EA;--orange:#FF4D2E;--teal:#11A89B;--lav:#A99BFF}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Cairo",system-ui,sans-serif;line-height:1.7}
+header{background:var(--ink);color:var(--paper);padding:14px 20px;border-bottom:4px solid var(--orange)}
+header b{font-weight:900;font-size:22px;letter-spacing:1px}header small{display:block;color:var(--teal);font-weight:700}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-weight:900;font-size:30px;margin:0 0 4px}h1 em{font-style:normal;color:var(--orange)}
+.sub{color:#5b5d66;margin:0 0 14px}
+#map{width:100%;background:var(--ink);border-radius:14px;display:block;touch-action:manipulation}
+#map path{stroke:#14151A;stroke-width:.4;cursor:pointer;transition:opacity .15s}#map path:hover{opacity:.8}
+.panel{background:#fff;border:1px solid #e2ddd1;border-radius:14px;padding:16px;margin-top:16px}
+.panel h2{margin:0 0 8px;font-weight:800;font-size:20px}
+.item{padding:10px 0;border-top:1px solid #eee}.item:first-of-type{border-top:0}
+.item a{color:var(--ink);font-weight:700;text-decoration:none}.item a:hover{color:var(--orange)}
+.meta{font-size:12px;color:#6b6d76}
+.legend{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px}.legend i{display:inline-block;width:18px;height:12px;border-radius:3px}
+.empty{color:#6b6d76}
+footer{background:var(--ink);color:var(--paper);text-align:center;padding:14px;font-size:13px;border-top:4px solid var(--orange)}
+</style>
+</head>
+<body>
+<header><b>CAIRO GLOBE</b><small>صوت لمصر، وعين على العالم</small></header>
+<main>
+  <h1>العالم من <em>منظور عربي</em></h1>
+  <p class="sub">اضغط أي دولة لعرض ما نشرته Cairo Globe عنها.</p>
+  <svg id="map"></svg>
+  <div class="legend"><i style="background:#FFB3A3"></i> قليل <i style="background:#FF4D2E"></i> كثير <i style="background:#2A2D37"></i> لا توجد مواد بعد</div>
+  <div class="panel" id="list"><div class="empty">جارٍ التحميل…</div></div>
+</main>
+<footer>CAIRO GLOBE — THE WORLD THROUGH AN ARAB LENS</footer>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script>
+"use strict";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safe = u => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
+(async () => {
+  const [world, countries, pub] = await Promise.all([
+    fetch("vendor/countries-110m.json").then(r => r.json()),
+    fetch("data/countries.json").then(r => r.json()),
+    fetch("data/published.json?v=" + Date.now()).then(r => r.ok ? r.json() : { items: [] }).catch(() => ({ items: [] }))
+  ]);
+  const items = pub.items || [], by = {}, byNum = {}, cby = {};
+  countries.forEach(c => { byNum[String(+c.numeric)] = c; cby[c.code] = c; });
+  items.forEach(it => (it.countries || []).forEach(k => (by[k] = by[k] || []).push(it)));
+  const svg = document.getElementById("map"), w = svg.clientWidth || 900, h = Math.round(w * 0.5);
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.style.height = h + "px";
+  const feats = topojson.feature(world, world.objects.countries).features.filter(f => f.id !== "010");
+  const max = Math.max(1, ...Object.values(by).map(a => a.length));
+  const col = d3.scaleLinear().domain([1, max]).range(["#FFB3A3", "#FF4D2E"]);
+  const path = d3.geoPath(d3.geoNaturalEarth1().fitSize([w, h], { type: "FeatureCollection", features: feats }));
+  d3.select(svg).selectAll("path").data(feats).join("path").attr("d", path)
+    .attr("fill", f => { const c = byNum[String(+f.id)]; const n = c && by[c.code]?.length || 0; return n ? col(n) : "#2A2D37"; })
+    .on("click", (e, f) => { const c = byNum[String(+f.id)]; if (c) show(c.code); })
+    .append("title").text(f => { const c = byNum[String(+f.id)]; return c ? `${c.ar}: ${by[c.code]?.length || 0}` : ""; });
+  function show(code) {
+    const c = cby[code], a = (by[code] || []).slice().sort((x, y) => (y.date || "").localeCompare(x.date || ""));
+    document.getElementById("list").innerHTML = `<h2>${esc(c.ar)}</h2>` + (a.length ? a.map(it => `<div class="item"><a href="${safe(it.url)}">${esc(it.title)}</a><div class="meta">${it.date ? new Date(it.date).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }) : ""}</div></div>`).join("") : `<div class="empty">لم تنشر Cairo Globe موادًا عن ${esc(c.ar)} بعد.</div>`);
+    document.getElementById("list").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  const top = Object.entries(by).sort((a, b) => b[1].length - a[1].length)[0];
+  if (top) show(top[0]); else document.getElementById("list").innerHTML = `<div class="empty">لا توجد مواد منشورة بعد.</div>`;
+})();
+</script>
+</body>
+</html>
