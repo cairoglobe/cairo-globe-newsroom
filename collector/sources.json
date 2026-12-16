@@ -1,30 +1,2320 @@
 {
-  "_note": "كل مصدر هنا يُفحص تلقائيًا في كل تشغيل، ونتيجة الفحص تظهر في شاشة Sources Health. لإضافة مصدر جديد: أضف سطرًا بنفس الشكل. tier: wire=وكالة، major=مؤسسة كبرى، official=جهة رسمية/دولية، science=علمي، local=محلي",
-  "rss": [
-    {"id": "bbc-world", "name": "BBC News – World", "url": "https://feeds.bbci.co.uk/news/world/rss.xml", "lang": "en", "country": "GB", "tier": "major"},
-    {"id": "bbc-arabic", "name": "BBC عربي", "url": "https://feeds.bbci.co.uk/arabic/rss.xml", "lang": "ar", "country": "GB", "tier": "major"},
-    {"id": "aljazeera-en", "name": "Al Jazeera English", "url": "https://www.aljazeera.com/xml/rss/all.xml", "lang": "en", "country": "QA", "tier": "major"},
-    {"id": "france24-en", "name": "France 24 (EN)", "url": "https://www.france24.com/en/rss", "lang": "en", "country": "FR", "tier": "major"},
-    {"id": "france24-ar", "name": "فرانس 24 عربي", "url": "https://www.france24.com/ar/rss", "lang": "ar", "country": "FR", "tier": "major"},
-    {"id": "france24-fr", "name": "France 24 (FR)", "url": "https://www.france24.com/fr/rss", "lang": "fr", "country": "FR", "tier": "major"},
-    {"id": "france24-es", "name": "France 24 (ES)", "url": "https://www.france24.com/es/rss", "lang": "es", "country": "FR", "tier": "major"},
-    {"id": "dw-en", "name": "DW (EN)", "url": "https://rss.dw.com/rdf/rss-en-all", "lang": "en", "country": "DE", "tier": "major"},
-    {"id": "dw-ar", "name": "DW عربية", "url": "https://rss.dw.com/rdf/rss-ar-all", "lang": "ar", "country": "DE", "tier": "major"},
-    {"id": "guardian-world", "name": "The Guardian – World", "url": "https://www.theguardian.com/world/rss", "lang": "en", "country": "GB", "tier": "major"},
-    {"id": "nyt-world", "name": "New York Times – World", "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", "lang": "en", "country": "US", "tier": "major"},
-    {"id": "npr-world", "name": "NPR – World", "url": "https://feeds.npr.org/1004/rss.xml", "lang": "en", "country": "US", "tier": "major"},
-    {"id": "lemonde", "name": "Le Monde – À la une", "url": "https://www.lemonde.fr/rss/une.xml", "lang": "fr", "country": "FR", "tier": "major"},
-    {"id": "elpais", "name": "El País – Portada", "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada", "lang": "es", "country": "ES", "tier": "major"},
-    {"id": "tass", "name": "TASS (EN)", "url": "https://tass.com/rss/v2.xml", "lang": "en", "country": "RU", "tier": "wire"},
-    {"id": "un-news-en", "name": "UN News", "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml", "lang": "en", "country": "UN", "tier": "official"},
-    {"id": "un-news-ar", "name": "أخبار الأمم المتحدة", "url": "https://news.un.org/feed/subscribe/ar/news/all/rss.xml", "lang": "ar", "country": "UN", "tier": "official"},
-    {"id": "who-news", "name": "WHO – News", "url": "https://www.who.int/rss-feeds/news-english.xml", "lang": "en", "country": "UN", "tier": "official"},
-    {"id": "reliefweb", "name": "ReliefWeb – Updates", "url": "https://reliefweb.int/updates/rss.xml", "lang": "en", "country": "UN", "tier": "official"},
-    {"id": "sciencedaily", "name": "ScienceDaily – Top Science", "url": "https://www.sciencedaily.com/rss/top/science.xml", "lang": "en", "country": "US", "tier": "science"},
-    {"id": "nature", "name": "Nature", "url": "https://www.nature.com/nature.rss", "lang": "en", "country": "GB", "tier": "science"},
-    {"id": "nasa", "name": "NASA – News Releases", "url": "https://www.nasa.gov/news-release/feed/", "lang": "en", "country": "US", "tier": "official"}
+ "_note": "كل مصدر هنا يُفحص تلقائيًا في كل تشغيل، ونتيجة الفحص تظهر في شاشة Sources Health. لإضافة مصدر جديد: أضف سطرًا بنفس الشكل. tier: wire=وكالة، major=مؤسسة كبرى، official=جهة رسمية/دولية، science=علمي، local=محلي\ngoogle_news: مواقع ليس لها RSS عام (رويترز، أسوشيتد برس، الجهات الرسمية...) تُقرأ عبر بحث Google News. لإضافة موقع: أضف سطرًا داخل sites بالشكل \"domain.com\": [\"الاسم\", \"النوع\", \"رمز الدولة\"].",
+ "rss": [
+  {
+   "id": "bbc-world",
+   "name": "BBC News – World",
+   "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+   "lang": "en",
+   "country": "GB",
+   "tier": "major"
+  },
+  {
+   "id": "bbc-arabic",
+   "name": "BBC عربي",
+   "url": "https://feeds.bbci.co.uk/arabic/rss.xml",
+   "lang": "ar",
+   "country": "GB",
+   "tier": "major"
+  },
+  {
+   "id": "aljazeera-en",
+   "name": "Al Jazeera English",
+   "url": "https://www.aljazeera.com/xml/rss/all.xml",
+   "lang": "en",
+   "country": "QA",
+   "tier": "major"
+  },
+  {
+   "id": "france24-en",
+   "name": "France 24 (EN)",
+   "url": "https://www.france24.com/en/rss",
+   "lang": "en",
+   "country": "FR",
+   "tier": "major"
+  },
+  {
+   "id": "france24-ar",
+   "name": "فرانس 24 عربي",
+   "url": "https://www.france24.com/ar/rss",
+   "lang": "ar",
+   "country": "FR",
+   "tier": "major"
+  },
+  {
+   "id": "france24-fr",
+   "name": "France 24 (FR)",
+   "url": "https://www.france24.com/fr/rss",
+   "lang": "fr",
+   "country": "FR",
+   "tier": "major"
+  },
+  {
+   "id": "france24-es",
+   "name": "France 24 (ES)",
+   "url": "https://www.france24.com/es/rss",
+   "lang": "es",
+   "country": "FR",
+   "tier": "major"
+  },
+  {
+   "id": "dw-en",
+   "name": "DW (EN)",
+   "url": "https://rss.dw.com/rdf/rss-en-all",
+   "lang": "en",
+   "country": "DE",
+   "tier": "major"
+  },
+  {
+   "id": "dw-ar",
+   "name": "DW عربية",
+   "url": "https://rss.dw.com/rdf/rss-ar-all",
+   "lang": "ar",
+   "country": "DE",
+   "tier": "major"
+  },
+  {
+   "id": "guardian-world",
+   "name": "The Guardian – World",
+   "url": "https://www.theguardian.com/world/rss",
+   "lang": "en",
+   "country": "GB",
+   "tier": "major"
+  },
+  {
+   "id": "nyt-world",
+   "name": "New York Times – World",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "npr-world",
+   "name": "NPR – World",
+   "url": "https://feeds.npr.org/1004/rss.xml",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "lemonde",
+   "name": "Le Monde – À la une",
+   "url": "https://www.lemonde.fr/rss/une.xml",
+   "lang": "fr",
+   "country": "FR",
+   "tier": "major"
+  },
+  {
+   "id": "elpais",
+   "name": "El País – Portada",
+   "url": "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada",
+   "lang": "es",
+   "country": "ES",
+   "tier": "major"
+  },
+  {
+   "id": "tass",
+   "name": "TASS (EN)",
+   "url": "https://tass.com/rss/v2.xml",
+   "lang": "en",
+   "country": "RU",
+   "tier": "wire"
+  },
+  {
+   "id": "un-news-en",
+   "name": "UN News",
+   "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official"
+  },
+  {
+   "id": "un-news-ar",
+   "name": "أخبار الأمم المتحدة",
+   "url": "https://news.un.org/feed/subscribe/ar/news/all/rss.xml",
+   "lang": "ar",
+   "country": "UN",
+   "tier": "official"
+  },
+  {
+   "id": "who-news",
+   "name": "WHO – News",
+   "url": "https://www.who.int/rss-feeds/news-english.xml",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official"
+  },
+  {
+   "id": "reliefweb",
+   "name": "ReliefWeb – Updates",
+   "url": "https://reliefweb.int/updates/rss.xml",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official"
+  },
+  {
+   "id": "sciencedaily",
+   "name": "ScienceDaily – Top Science",
+   "url": "https://www.sciencedaily.com/rss/top/science.xml",
+   "lang": "en",
+   "country": "US",
+   "tier": "science"
+  },
+  {
+   "id": "nature",
+   "name": "Nature",
+   "url": "https://www.nature.com/nature.rss",
+   "lang": "en",
+   "country": "GB",
+   "tier": "science"
+  },
+  {
+   "id": "nasa",
+   "name": "NASA – News Releases",
+   "url": "https://www.nasa.gov/news-release/feed/",
+   "lang": "en",
+   "country": "US",
+   "tier": "official"
+  },
+  {
+   "id": "anadolu-en",
+   "name": "Anadolu Agency (EN)",
+   "url": "https://www.aa.com.tr/en/rss/default?cat=guncel",
+   "lang": "en",
+   "country": "TR",
+   "tier": "wire"
+  },
+  {
+   "id": "anadolu-ar",
+   "name": "وكالة الأناضول",
+   "url": "https://www.aa.com.tr/ar/rss/default?cat=guncel",
+   "lang": "ar",
+   "country": "TR",
+   "tier": "wire"
+  },
+  {
+   "id": "yonhap",
+   "name": "Yonhap (EN)",
+   "url": "https://en.yna.co.kr/RSS/news.xml",
+   "lang": "en",
+   "country": "KR",
+   "tier": "wire"
+  },
+  {
+   "id": "upi",
+   "name": "UPI – Top News",
+   "url": "https://rss.upi.com/news/top_news.rss",
+   "lang": "en",
+   "country": "US",
+   "tier": "wire"
+  },
+  {
+   "id": "ansa-en",
+   "name": "ANSA English",
+   "url": "https://www.ansa.it/english/news/english_nr_rss.xml",
+   "lang": "en",
+   "country": "IT",
+   "tier": "wire"
+  },
+  {
+   "id": "xinhua",
+   "name": "Xinhua – World",
+   "url": "http://www.xinhuanet.com/english/rss/worldrss.xml",
+   "lang": "en",
+   "country": "CN",
+   "tier": "wire"
+  },
+  {
+   "id": "aljazeera-ar",
+   "name": "الجزيرة نت",
+   "url": "https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9",
+   "lang": "ar",
+   "country": "QA",
+   "tier": "major"
+  },
+  {
+   "id": "alarabiya",
+   "name": "العربية",
+   "url": "https://www.alarabiya.net/feed/rss2/ar.xml",
+   "lang": "ar",
+   "country": "SA",
+   "tier": "major"
+  },
+  {
+   "id": "skynewsarabia",
+   "name": "سكاي نيوز عربية",
+   "url": "https://www.skynewsarabia.com/rss",
+   "lang": "ar",
+   "country": "AE",
+   "tier": "major"
+  },
+  {
+   "id": "aawsat",
+   "name": "الشرق الأوسط",
+   "url": "https://aawsat.com/feed",
+   "lang": "ar",
+   "country": "SA",
+   "tier": "major"
+  },
+  {
+   "id": "rt-ar",
+   "name": "RT عربي",
+   "url": "https://arabic.rt.com/rss/",
+   "lang": "ar",
+   "country": "RU",
+   "tier": "major"
+  },
+  {
+   "id": "cnn-ar",
+   "name": "CNN بالعربية",
+   "url": "https://arabic.cnn.com/api/v1/rss/rss.xml",
+   "lang": "ar",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "euronews-ar",
+   "name": "يورونيوز عربي",
+   "url": "https://arabic.euronews.com/rss",
+   "lang": "ar",
+   "country": "FR",
+   "tier": "major"
+  },
+  {
+   "id": "independent-ar",
+   "name": "اندبندنت عربية",
+   "url": "https://www.independentarabia.com/rss.xml",
+   "lang": "ar",
+   "country": "GB",
+   "tier": "major"
+  },
+  {
+   "id": "alquds-alarabi",
+   "name": "القدس العربي",
+   "url": "https://www.alquds.co.uk/feed/",
+   "lang": "ar",
+   "country": "GB",
+   "tier": "major"
+  },
+  {
+   "id": "arabi21",
+   "name": "عربي21",
+   "url": "https://arabi21.com/feed",
+   "lang": "ar",
+   "country": "GB",
+   "tier": "major"
+  },
+  {
+   "id": "youm7",
+   "name": "اليوم السابع",
+   "url": "https://www.youm7.com/rss/SectionRss?SectionID=65",
+   "lang": "ar",
+   "country": "EG",
+   "tier": "major"
+  },
+  {
+   "id": "cnn-world",
+   "name": "CNN – World",
+   "url": "http://rss.cnn.com/rss/edition_world.rss",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "sky-world",
+   "name": "Sky News – World",
+   "url": "https://feeds.skynews.com/feeds/rss/world.xml",
+   "lang": "en",
+   "country": "GB",
+   "tier": "major"
+  },
+  {
+   "id": "wapo-world",
+   "name": "Washington Post – World",
+   "url": "https://feeds.washingtonpost.com/rss/world",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "wsj-world",
+   "name": "Wall Street Journal – World",
+   "url": "https://feeds.a.dj.com/rss/RSSWorldNews.xml",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "ft-world",
+   "name": "Financial Times – World",
+   "url": "https://www.ft.com/world?format=rss",
+   "lang": "en",
+   "country": "GB",
+   "tier": "major"
+  },
+  {
+   "id": "economist",
+   "name": "The Economist – International",
+   "url": "https://www.economist.com/international/rss.xml",
+   "lang": "en",
+   "country": "GB",
+   "tier": "major"
+  },
+  {
+   "id": "cbs-world",
+   "name": "CBS News – World",
+   "url": "https://www.cbsnews.com/latest/rss/world",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "abc-intl",
+   "name": "ABC News – International",
+   "url": "https://abcnews.go.com/abcnews/internationalheadlines",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "euronews-en",
+   "name": "Euronews",
+   "url": "https://www.euronews.com/rss",
+   "lang": "en",
+   "country": "FR",
+   "tier": "major"
+  },
+  {
+   "id": "politico-eu",
+   "name": "POLITICO Europe",
+   "url": "https://www.politico.eu/feed/",
+   "lang": "en",
+   "country": "BE",
+   "tier": "major"
+  },
+  {
+   "id": "scmp",
+   "name": "South China Morning Post – World",
+   "url": "https://www.scmp.com/rss/91/feed",
+   "lang": "en",
+   "country": "HK",
+   "tier": "major"
+  },
+  {
+   "id": "japantimes",
+   "name": "The Japan Times",
+   "url": "https://www.japantimes.co.jp/feed/",
+   "lang": "en",
+   "country": "JP",
+   "tier": "major"
+  },
+  {
+   "id": "globaltimes",
+   "name": "Global Times",
+   "url": "https://www.globaltimes.cn/rss/outbrain.xml",
+   "lang": "en",
+   "country": "CN",
+   "tier": "major"
+  },
+  {
+   "id": "toi-world",
+   "name": "Times of India – World",
+   "url": "https://timesofindia.indiatimes.com/rssfeeds/296589292.cms",
+   "lang": "en",
+   "country": "IN",
+   "tier": "major"
+  },
+  {
+   "id": "mee",
+   "name": "Middle East Eye",
+   "url": "https://www.middleeasteye.net/rss",
+   "lang": "en",
+   "country": "GB",
+   "tier": "major"
+  },
+  {
+   "id": "timesofisrael",
+   "name": "Times of Israel",
+   "url": "https://www.timesofisrael.com/feed/",
+   "lang": "en",
+   "country": "IL",
+   "tier": "major"
+  },
+  {
+   "id": "spiegel-intl",
+   "name": "DER SPIEGEL International",
+   "url": "https://www.spiegel.de/international/index.rss",
+   "lang": "en",
+   "country": "DE",
+   "tier": "major"
+  },
+  {
+   "id": "lefigaro-intl",
+   "name": "Le Figaro – International",
+   "url": "https://www.lefigaro.fr/rss/figaro_international.xml",
+   "lang": "fr",
+   "country": "FR",
+   "tier": "major"
+  },
+  {
+   "id": "elmundo-intl",
+   "name": "El Mundo – Internacional",
+   "url": "https://e00-elmundo.uecdn.es/elmundo/rss/internacional.xml",
+   "lang": "es",
+   "country": "ES",
+   "tier": "major"
+  },
+  {
+   "id": "rfi-fr",
+   "name": "RFI – Monde",
+   "url": "https://www.rfi.fr/fr/monde/rss",
+   "lang": "fr",
+   "country": "FR",
+   "tier": "major"
+  },
+  {
+   "id": "bbc-mundo",
+   "name": "BBC Mundo",
+   "url": "https://feeds.bbci.co.uk/mundo/rss.xml",
+   "lang": "es",
+   "country": "GB",
+   "tier": "major"
+  },
+  {
+   "id": "bellingcat",
+   "name": "Bellingcat (OSINT)",
+   "url": "https://www.bellingcat.com/feed/",
+   "lang": "en",
+   "country": "NL",
+   "tier": "major"
+  },
+  {
+   "id": "foreignpolicy",
+   "name": "Foreign Policy",
+   "url": "https://foreignpolicy.com/feed/",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "foreignaffairs",
+   "name": "Foreign Affairs",
+   "url": "https://www.foreignaffairs.com/rss.xml",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "warontherocks",
+   "name": "War on the Rocks",
+   "url": "https://warontherocks.com/feed/",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "longwarjournal",
+   "name": "FDD's Long War Journal",
+   "url": "https://www.longwarjournal.org/feed",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "atlanticcouncil",
+   "name": "Atlantic Council",
+   "url": "https://www.atlanticcouncil.org/feed/",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "brookings",
+   "name": "Brookings",
+   "url": "https://www.brookings.edu/feed/",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "rand",
+   "name": "RAND",
+   "url": "https://www.rand.org/news/press.xml",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "thediplomat",
+   "name": "The Diplomat",
+   "url": "https://thediplomat.com/feed/",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "defensenews",
+   "name": "Defense News",
+   "url": "https://www.defensenews.com/arc/outboundfeeds/rss/",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "breakingdefense",
+   "name": "Breaking Defense",
+   "url": "https://breakingdefense.com/feed/",
+   "lang": "en",
+   "country": "US",
+   "tier": "major"
+  },
+  {
+   "id": "whitehouse",
+   "name": "The White House",
+   "url": "https://www.whitehouse.gov/news/feed/",
+   "lang": "en",
+   "country": "US",
+   "tier": "official"
+  },
+  {
+   "id": "govuk",
+   "name": "GOV.UK – News",
+   "url": "https://www.gov.uk/search/news-and-communications.atom",
+   "lang": "en",
+   "country": "GB",
+   "tier": "official"
+  },
+  {
+   "id": "kremlin",
+   "name": "Kremlin – President News",
+   "url": "http://en.kremlin.ru/events/president/news/feed",
+   "lang": "en",
+   "country": "RU",
+   "tier": "official"
+  },
+  {
+   "id": "imf",
+   "name": "IMF – News",
+   "url": "https://www.imf.org/en/News/rss?language=eng",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official"
+  },
+  {
+   "id": "un-news-fr",
+   "name": "ONU Info",
+   "url": "https://news.un.org/feed/subscribe/fr/news/all/rss.xml",
+   "lang": "fr",
+   "country": "UN",
+   "tier": "official"
+  },
+  {
+   "id": "un-news-es",
+   "name": "Noticias ONU",
+   "url": "https://news.un.org/feed/subscribe/es/news/all/rss.xml",
+   "lang": "es",
+   "country": "UN",
+   "tier": "official"
+  },
+  {
+   "id": "reddit-worldnews",
+   "name": "Reddit r/worldnews (الأكثر تفاعلًا اليوم)",
+   "url": "https://www.reddit.com/r/worldnews/top/.rss?t=day",
+   "lang": "en",
+   "country": "US",
+   "tier": "local"
+  }
+ ],
+ "gdelt_languages": [
+  "arabic",
+  "english",
+  "french",
+  "spanish",
+  "russian",
+  "chinese",
+  "portuguese",
+  "turkish",
+  "persian",
+  "hindi",
+  "german",
+  "italian",
+  "japanese",
+  "korean",
+  "indonesian",
+  "swahili",
+  "urdu",
+  "hebrew"
+ ],
+ "google_trends_geos": [
+  "EG",
+  "SA",
+  "AE",
+  "MA",
+  "DZ",
+  "IQ",
+  "JO",
+  "US",
+  "GB",
+  "FR",
+  "DE",
+  "TR",
+  "IN",
+  "BR",
+  "NG",
+  "ZA",
+  "KE",
+  "JP",
+  "ID",
+  "MX"
+ ],
+ "wikipedia_langs": [
+  "ar",
+  "en",
+  "fr",
+  "es",
+  "ru",
+  "zh",
+  "de",
+  "pt",
+  "tr",
+  "fa"
+ ],
+ "google_news": [
+  {
+   "id": "gn-eg1",
+   "name": "مصر: الصحف الكبرى",
+   "lang": "ar",
+   "sites": {
+    "ahram.org.eg": [
+     "الأهرام",
+     "major",
+     "EG"
+    ],
+    "almasryalyoum.com": [
+     "المصري اليوم",
+     "major",
+     "EG"
+    ],
+    "shorouknews.com": [
+     "الشروق",
+     "major",
+     "EG"
+    ],
+    "youm7.com": [
+     "اليوم السابع",
+     "major",
+     "EG"
+    ],
+    "akhbarelyom.com": [
+     "أخبار اليوم",
+     "major",
+     "EG"
+    ],
+    "elwatannews.com": [
+     "الوطن",
+     "major",
+     "EG"
+    ]
+   }
+  },
+  {
+   "id": "gn-eg2",
+   "name": "مصر: مواقع إخبارية",
+   "lang": "ar",
+   "sites": {
+    "masrawy.com": [
+     "مصراوي",
+     "major",
+     "EG"
+    ],
+    "cairo24.com": [
+     "القاهرة 24",
+     "major",
+     "EG"
+    ],
+    "dostor.org": [
+     "الدستور",
+     "major",
+     "EG"
+    ],
+    "alwafd.news": [
+     "الوفد",
+     "major",
+     "EG"
+    ],
+    "vetogate.com": [
+     "فيتو",
+     "major",
+     "EG"
+    ],
+    "mena.org.eg": [
+     "وكالة أنباء الشرق الأوسط",
+     "wire",
+     "EG"
+    ]
+   }
+  },
+  {
+   "id": "gn-eg-off",
+   "name": "مصر: الجهات الرسمية",
+   "lang": "ar",
+   "sites": {
+    "presidency.eg": [
+     "رئاسة الجمهورية",
+     "official",
+     "EG"
+    ],
+    "cabinet.gov.eg": [
+     "مجلس الوزراء",
+     "official",
+     "EG"
+    ],
+    "mfa.gov.eg": [
+     "وزارة الخارجية",
+     "official",
+     "EG"
+    ],
+    "sis.gov.eg": [
+     "الهيئة العامة للاستعلامات",
+     "official",
+     "EG"
+    ],
+    "mohe.gov.eg": [
+     "وزارة التعليم العالي",
+     "official",
+     "EG"
+    ],
+    "cbe.org.eg": [
+     "البنك المركزي المصري",
+     "official",
+     "EG"
+    ]
+   }
+  },
+  {
+   "id": "gn-eg-en",
+   "name": "Egypt: English-language media",
+   "lang": "en",
+   "sites": {
+    "egyptindependent.com": [
+     "Egypt Independent",
+     "major",
+     "EG"
+    ],
+    "dailynewsegypt.com": [
+     "Daily News Egypt",
+     "major",
+     "EG"
+    ],
+    "madamasr.com": [
+     "Mada Masr",
+     "major",
+     "EG"
+    ],
+    "egypttoday.com": [
+     "Egypt Today",
+     "major",
+     "EG"
+    ],
+    "ahram.org.eg": [
+     "Ahram Online",
+     "major",
+     "EG"
+    ]
+   }
+  },
+  {
+   "id": "gn-sa",
+   "name": "السعودية",
+   "lang": "ar",
+   "sites": {
+    "spa.gov.sa": [
+     "واس",
+     "wire",
+     "SA"
+    ],
+    "okaz.com.sa": [
+     "عكاظ",
+     "major",
+     "SA"
+    ],
+    "alriyadh.com": [
+     "الرياض",
+     "major",
+     "SA"
+    ],
+    "aleqt.com": [
+     "الاقتصادية",
+     "major",
+     "SA"
+    ],
+    "sabq.org": [
+     "سبق",
+     "major",
+     "SA"
+    ],
+    "alwatan.com.sa": [
+     "الوطن السعودية",
+     "major",
+     "SA"
+    ]
+   }
+  },
+  {
+   "id": "gn-ae",
+   "name": "الإمارات",
+   "lang": "ar",
+   "sites": {
+    "wam.ae": [
+     "وام",
+     "wire",
+     "AE"
+    ],
+    "alkhaleej.ae": [
+     "الخليج",
+     "major",
+     "AE"
+    ],
+    "albayan.ae": [
+     "البيان",
+     "major",
+     "AE"
+    ],
+    "emaratalyoum.com": [
+     "الإمارات اليوم",
+     "major",
+     "AE"
+    ],
+    "alittihad.ae": [
+     "الاتحاد",
+     "major",
+     "AE"
+    ]
+   }
+  },
+  {
+   "id": "gn-gulf-en",
+   "name": "Gulf: English-language media",
+   "lang": "en",
+   "sites": {
+    "thenationalnews.com": [
+     "The National",
+     "major",
+     "AE"
+    ],
+    "gulfnews.com": [
+     "Gulf News",
+     "major",
+     "AE"
+    ],
+    "khaleejtimes.com": [
+     "Khaleej Times",
+     "major",
+     "AE"
+    ],
+    "arabnews.com": [
+     "Arab News",
+     "major",
+     "AE"
+    ],
+    "thepeninsulaqatar.com": [
+     "The Peninsula",
+     "major",
+     "AE"
+    ],
+    "timesofoman.com": [
+     "Times of Oman",
+     "major",
+     "AE"
+    ]
+   }
+  },
+  {
+   "id": "gn-qa",
+   "name": "قطر",
+   "lang": "ar",
+   "sites": {
+    "qna.org.qa": [
+     "قنا",
+     "wire",
+     "QA"
+    ],
+    "al-sharq.com": [
+     "الشرق القطرية",
+     "major",
+     "QA"
+    ],
+    "raya.com": [
+     "الراية",
+     "major",
+     "QA"
+    ],
+    "alarab.qa": [
+     "العرب",
+     "major",
+     "QA"
+    ]
+   }
+  },
+  {
+   "id": "gn-kw",
+   "name": "الكويت",
+   "lang": "ar",
+   "sites": {
+    "kuna.net.kw": [
+     "كونا",
+     "wire",
+     "KW"
+    ],
+    "alqabas.com": [
+     "القبس",
+     "major",
+     "KW"
+    ],
+    "alraimedia.com": [
+     "الراي",
+     "major",
+     "KW"
+    ],
+    "aljarida.com": [
+     "الجريدة",
+     "major",
+     "KW"
+    ]
+   }
+  },
+  {
+   "id": "gn-bh",
+   "name": "البحرين",
+   "lang": "ar",
+   "sites": {
+    "bna.bh": [
+     "وكالة أنباء البحرين",
+     "wire",
+     "BH"
+    ],
+    "alayam.com": [
+     "الأيام",
+     "major",
+     "BH"
+    ],
+    "alwatannews.net": [
+     "الوطن البحرينية",
+     "major",
+     "BH"
+    ],
+    "akhbar-alkhaleej.com": [
+     "أخبار الخليج",
+     "major",
+     "BH"
+    ]
+   }
+  },
+  {
+   "id": "gn-om",
+   "name": "عُمان",
+   "lang": "ar",
+   "sites": {
+    "omannews.gov.om": [
+     "وكالة الأنباء العمانية",
+     "wire",
+     "OM"
+    ],
+    "omandaily.om": [
+     "عمان",
+     "major",
+     "OM"
+    ],
+    "alwatan.com": [
+     "الوطن العمانية",
+     "major",
+     "OM"
+    ]
+   }
+  },
+  {
+   "id": "gn-jo",
+   "name": "الأردن",
+   "lang": "ar",
+   "sites": {
+    "petra.gov.jo": [
+     "بترا",
+     "wire",
+     "JO"
+    ],
+    "alghad.com": [
+     "الغد",
+     "major",
+     "JO"
+    ],
+    "alrai.com": [
+     "الرأي",
+     "major",
+     "JO"
+    ],
+    "addustour.com": [
+     "الدستور الأردنية",
+     "major",
+     "JO"
+    ],
+    "royanews.tv": [
+     "رؤيا",
+     "major",
+     "JO"
+    ]
+   }
+  },
+  {
+   "id": "gn-lb",
+   "name": "لبنان",
+   "lang": "ar",
+   "sites": {
+    "nna-leb.gov.lb": [
+     "الوكالة الوطنية للإعلام",
+     "wire",
+     "LB"
+    ],
+    "annahar.com": [
+     "النهار",
+     "major",
+     "LB"
+    ],
+    "al-akhbar.com": [
+     "الأخبار",
+     "major",
+     "LB"
+    ],
+    "lbcgroup.tv": [
+     "LBCI",
+     "major",
+     "LB"
+    ],
+    "aljadeed.tv": [
+     "الجديد",
+     "major",
+     "LB"
+    ]
+   }
+  },
+  {
+   "id": "gn-sy",
+   "name": "سوريا",
+   "lang": "ar",
+   "sites": {
+    "sana.sy": [
+     "سانا",
+     "wire",
+     "SY"
+    ],
+    "enabbaladi.net": [
+     "عنب بلدي",
+     "major",
+     "SY"
+    ],
+    "syria.tv": [
+     "تلفزيون سوريا",
+     "major",
+     "SY"
+    ]
+   }
+  },
+  {
+   "id": "gn-iq",
+   "name": "العراق",
+   "lang": "ar",
+   "sites": {
+    "ina.iq": [
+     "وكالة الأنباء العراقية",
+     "wire",
+     "IQ"
+    ],
+    "alsumaria.tv": [
+     "السومرية",
+     "major",
+     "IQ"
+    ],
+    "shafaq.com": [
+     "شفق نيوز",
+     "major",
+     "IQ"
+    ],
+    "rudaw.net": [
+     "رووداو",
+     "major",
+     "IQ"
+    ],
+    "alsabaah.iq": [
+     "الصباح",
+     "major",
+     "IQ"
+    ]
+   }
+  },
+  {
+   "id": "gn-ps",
+   "name": "فلسطين",
+   "lang": "ar",
+   "sites": {
+    "wafa.ps": [
+     "وفا",
+     "wire",
+     "PS"
+    ],
+    "alquds.com": [
+     "القدس",
+     "major",
+     "PS"
+    ],
+    "maannews.net": [
+     "معا",
+     "major",
+     "PS"
+    ],
+    "alayyam.ps": [
+     "الأيام الفلسطينية",
+     "major",
+     "PS"
+    ]
+   }
+  },
+  {
+   "id": "gn-ye",
+   "name": "اليمن",
+   "lang": "ar",
+   "sites": {
+    "sabanew.net": [
+     "سبأ",
+     "wire",
+     "YE"
+    ],
+    "almasdaronline.com": [
+     "المصدر أونلاين",
+     "major",
+     "YE"
+    ],
+    "al-ayyam.info": [
+     "الأيام عدن",
+     "major",
+     "YE"
+    ]
+   }
+  },
+  {
+   "id": "gn-ly",
+   "name": "ليبيا",
+   "lang": "ar",
+   "sites": {
+    "lana.gov.ly": [
+     "وكالة الأنباء الليبية",
+     "wire",
+     "LY"
+    ],
+    "alwasat.ly": [
+     "بوابة الوسط",
+     "major",
+     "LY"
+    ],
+    "libyaobserver.ly": [
+     "Libya Observer",
+     "major",
+     "LY"
+    ]
+   }
+  },
+  {
+   "id": "gn-tn",
+   "name": "تونس",
+   "lang": "ar",
+   "sites": {
+    "tap.info.tn": [
+     "وكالة تونس أفريقيا للأنباء",
+     "wire",
+     "TN"
+    ],
+    "alchourouk.com": [
+     "الشروق التونسية",
+     "major",
+     "TN"
+    ],
+    "babnet.net": [
+     "باب نات",
+     "major",
+     "TN"
+    ],
+    "businessnews.com.tn": [
+     "Business News",
+     "major",
+     "TN"
+    ]
+   }
+  },
+  {
+   "id": "gn-dz",
+   "name": "الجزائر",
+   "lang": "ar",
+   "sites": {
+    "aps.dz": [
+     "وكالة الأنباء الجزائرية",
+     "wire",
+     "DZ"
+    ],
+    "echoroukonline.com": [
+     "الشروق الجزائرية",
+     "major",
+     "DZ"
+    ],
+    "elkhabar.com": [
+     "الخبر",
+     "major",
+     "DZ"
+    ],
+    "ennaharonline.com": [
+     "النهار الجزائرية",
+     "major",
+     "DZ"
+    ]
+   }
+  },
+  {
+   "id": "gn-ma",
+   "name": "المغرب",
+   "lang": "ar",
+   "sites": {
+    "mapexpress.ma": [
+     "وكالة المغرب العربي للأنباء",
+     "wire",
+     "MA"
+    ],
+    "hespress.com": [
+     "هسبريس",
+     "major",
+     "MA"
+    ],
+    "le360.ma": [
+     "Le360",
+     "major",
+     "MA"
+    ],
+    "alyaoum24.com": [
+     "اليوم 24",
+     "major",
+     "MA"
+    ]
+   }
+  },
+  {
+   "id": "gn-sd",
+   "name": "السودان",
+   "lang": "ar",
+   "sites": {
+    "suna-sd.net": [
+     "سونا",
+     "wire",
+     "SD"
+    ],
+    "alrakoba.net": [
+     "الراكوبة",
+     "major",
+     "SD"
+    ],
+    "sudantribune.net": [
+     "سودان تربيون",
+     "major",
+     "SD"
+    ],
+    "dabangasudan.org": [
+     "راديو دبنقا",
+     "major",
+     "SD"
+    ]
+   }
+  },
+  {
+   "id": "gn-mr-so-dj-km",
+   "name": "موريتانيا والصومال وجيبوتي وجزر القمر",
+   "lang": "ar",
+   "sites": {
+    "ami.mr": [
+     "الوكالة الموريتانية للأنباء",
+     "wire",
+     "MR"
+    ],
+    "alakhbar.info": [
+     "الأخبار الموريتانية",
+     "major",
+     "MR"
+    ],
+    "sonna.so": [
+     "وكالة الأنباء الصومالية",
+     "wire",
+     "SO"
+    ],
+    "hiiraan.com": [
+     "Hiiraan Online",
+     "major",
+     "SO"
+    ],
+    "adi.dj": [
+     "وكالة جيبوتي للأنباء",
+     "wire",
+     "DJ"
+    ],
+    "alwatwan.net": [
+     "Al-Watwan",
+     "major",
+     "KM"
+    ]
+   }
+  },
+  {
+   "id": "gn-wires-en",
+   "name": "وكالات عالمية: رويترز، أسوشيتد برس، فرانس برس، بلومبرغ",
+   "lang": "en",
+   "sites": {
+    "reuters.com": [
+     "Reuters",
+     "wire",
+     "GB"
+    ],
+    "apnews.com": [
+     "Associated Press",
+     "wire",
+     "US"
+    ],
+    "afp.com": [
+     "AFP",
+     "wire",
+     "FR"
+    ],
+    "france24.com": [
+     "France 24",
+     "major",
+     "FR"
+    ],
+    "bloomberg.com": [
+     "Bloomberg",
+     "wire",
+     "US"
+    ],
+    "aljazeera.com": [
+     "Al Jazeera English",
+     "major",
+     "QA"
+    ]
+   }
+  },
+  {
+   "id": "gn-official-intl",
+   "name": "جهات رسمية دولية: الخارجية الأمريكية، البنتاغون، الناتو، الاتحاد الأوروبي، البنك الدولي",
+   "lang": "en",
+   "sites": {
+    "state.gov": [
+     "U.S. Department of State",
+     "official",
+     "US"
+    ],
+    "defense.gov": [
+     "U.S. Department of Defense",
+     "official",
+     "US"
+    ],
+    "nato.int": [
+     "NATO",
+     "official",
+     "BE"
+    ],
+    "europa.eu": [
+     "European Union",
+     "official",
+     "BE"
+    ],
+    "worldbank.org": [
+     "World Bank",
+     "official",
+     "UN"
+    ],
+    "iaea.org": [
+     "IAEA",
+     "official",
+     "UN"
+    ],
+    "unhcr.org": [
+     "UNHCR",
+     "official",
+     "UN"
+    ],
+    "icc-cpi.int": [
+     "International Criminal Court",
+     "official",
+     "NL"
+    ]
+   }
+  },
+  {
+   "id": "gn-thinktanks",
+   "name": "مراكز تحليل استراتيجي وأمني: ISW، مجموعة الأزمات، CSIS، تشاتام هاوس، كارنيغي، معهد واشنطن",
+   "lang": "en",
+   "sites": {
+    "understandingwar.org": [
+     "Institute for the Study of War (ISW)",
+     "major",
+     "US"
+    ],
+    "crisisgroup.org": [
+     "International Crisis Group",
+     "major",
+     "BE"
+    ],
+    "csis.org": [
+     "CSIS",
+     "major",
+     "US"
+    ],
+    "chathamhouse.org": [
+     "Chatham House",
+     "major",
+     "GB"
+    ],
+    "carnegieendowment.org": [
+     "Carnegie Endowment",
+     "major",
+     "US"
+    ],
+    "washingtoninstitute.org": [
+     "The Washington Institute",
+     "major",
+     "US"
+    ],
+    "sipri.org": [
+     "SIPRI",
+     "major",
+     "SE"
+    ],
+    "iiss.org": [
+     "IISS",
+     "major",
+     "GB"
+    ]
+   }
+  },
+  {
+   "id": "gn-business",
+   "name": "اقتصاد وأسواق: CNBC، فوربس، الإيكونوميست، ماركت ووتش",
+   "lang": "en",
+   "sites": {
+    "cnbc.com": [
+     "CNBC",
+     "major",
+     "US"
+    ],
+    "forbes.com": [
+     "Forbes",
+     "major",
+     "US"
+    ],
+    "marketwatch.com": [
+     "MarketWatch",
+     "major",
+     "US"
+    ],
+    "axios.com": [
+     "Axios",
+     "major",
+     "US"
+    ]
+   }
+  },
+  {
+   "id": "gn-tech-science",
+   "name": "علوم وتكنولوجيا: ساينس، ذا فيرج، وايرد، تك كرانش، MIT",
+   "lang": "en",
+   "sites": {
+    "science.org": [
+     "Science",
+     "science",
+     "US"
+    ],
+    "theverge.com": [
+     "The Verge",
+     "major",
+     "US"
+    ],
+    "wired.com": [
+     "WIRED",
+     "major",
+     "US"
+    ],
+    "techcrunch.com": [
+     "TechCrunch",
+     "major",
+     "US"
+    ],
+    "technologyreview.com": [
+     "MIT Technology Review",
+     "science",
+     "US"
+    ],
+    "newscientist.com": [
+     "New Scientist",
+     "science",
+     "GB"
+    ]
+   }
+  },
+  {
+   "id": "gn-africa",
+   "name": "أفريقيا: أهم المواقع",
+   "lang": "en",
+   "sites": {
+    "allafrica.com": [
+     "AllAfrica",
+     "major",
+     "ZA"
+    ],
+    "news24.com": [
+     "News24",
+     "major",
+     "ZA"
+    ],
+    "premiumtimesng.com": [
+     "Premium Times",
+     "major",
+     "NG"
+    ],
+    "nation.africa": [
+     "Nation",
+     "major",
+     "KE"
+    ],
+    "theafricareport.com": [
+     "The Africa Report",
+     "major",
+     "FR"
+    ],
+    "africanews.com": [
+     "Africanews",
+     "major",
+     "CG"
+    ]
+   }
+  },
+  {
+   "id": "gn-asia",
+   "name": "آسيا: أهم المواقع",
+   "lang": "en",
+   "sites": {
+    "aljazeera.com": [
+     "Al Jazeera English",
+     "major",
+     "QA"
+    ],
+    "dawn.com": [
+     "Dawn",
+     "major",
+     "PK"
+    ],
+    "thehindu.com": [
+     "The Hindu",
+     "major",
+     "IN"
+    ],
+    "straitstimes.com": [
+     "The Straits Times",
+     "major",
+     "SG"
+    ],
+    "nikkei.com": [
+     "Nikkei Asia",
+     "major",
+     "JP"
+    ],
+    "koreaherald.com": [
+     "The Korea Herald",
+     "major",
+     "KR"
+    ]
+   }
+  },
+  {
+   "id": "gn-iran-turkey",
+   "name": "إيران وتركيا: المواقع الرسمية والكبرى",
+   "lang": "en",
+   "sites": {
+    "irna.ir": [
+     "IRNA",
+     "wire",
+     "IR"
+    ],
+    "presstv.ir": [
+     "Press TV",
+     "major",
+     "IR"
+    ],
+    "tehrantimes.com": [
+     "Tehran Times",
+     "major",
+     "IR"
+    ],
+    "dailysabah.com": [
+     "Daily Sabah",
+     "major",
+     "TR"
+    ],
+    "hurriyetdailynews.com": [
+     "Hürriyet Daily News",
+     "major",
+     "TR"
+    ],
+    "trtworld.com": [
+     "TRT World",
+     "major",
+     "TR"
+    ]
+   }
+  },
+  {
+   "id": "gn-latam",
+   "name": "أمريكا اللاتينية",
+   "lang": "es",
+   "sites": {
+    "infobae.com": [
+     "Infobae",
+     "major",
+     "AR"
+    ],
+    "clarin.com": [
+     "Clarín",
+     "major",
+     "AR"
+    ],
+    "eluniversal.com.mx": [
+     "El Universal",
+     "major",
+     "MX"
+    ],
+    "eltiempo.com": [
+     "El Tiempo",
+     "major",
+     "CO"
+    ],
+    "folha.uol.com.br": [
+     "Folha de S.Paulo",
+     "major",
+     "BR"
+    ],
+    "efe.com": [
+     "Agencia EFE",
+     "wire",
+     "ES"
+    ]
+   }
+  },
+  {
+   "id": "gn-europe",
+   "name": "أوروبا: وكالات ومواقع كبرى",
+   "lang": "en",
+   "sites": {
+    "dpa-international.com": [
+     "dpa",
+     "wire",
+     "DE"
+    ],
+    "europapress.es": [
+     "Europa Press",
+     "wire",
+     "ES"
+    ],
+    "ansa.it": [
+     "ANSA",
+     "wire",
+     "IT"
+    ],
+    "irishtimes.com": [
+     "The Irish Times",
+     "major",
+     "IE"
+    ],
+    "kyivindependent.com": [
+     "The Kyiv Independent",
+     "major",
+     "UA"
+    ],
+    "themoscowtimes.com": [
+     "The Moscow Times",
+     "major",
+     "RU"
+    ]
+   }
+  }
+ ],
+ "google_news_editions": [
+  [
+   "ar",
+   "EG",
+   "EG:ar",
+   "ar"
   ],
-  "gdelt_languages": ["arabic", "english", "french", "spanish", "russian", "chinese", "portuguese", "turkish", "persian", "hindi", "german", "italian", "japanese", "korean", "indonesian", "swahili", "urdu", "hebrew"],
-  "google_trends_geos": ["EG", "SA", "AE", "MA", "DZ", "IQ", "JO", "US", "GB", "FR", "DE", "TR", "IN", "BR", "NG", "ZA", "KE", "JP", "ID", "MX"],
-  "wikipedia_langs": ["ar", "en", "fr", "es", "ru", "zh", "de", "pt", "tr", "fa"]
+  [
+   "ar",
+   "SA",
+   "SA:ar",
+   "ar"
+  ],
+  [
+   "ar",
+   "AE",
+   "AE:ar",
+   "ar"
+  ],
+  [
+   "ar",
+   "LB",
+   "LB:ar",
+   "ar"
+  ],
+  [
+   "fr",
+   "MA",
+   "MA:fr",
+   "fr"
+  ],
+  [
+   "en-US",
+   "US",
+   "US:en-US",
+   "en"
+  ],
+  [
+   "en-GB",
+   "GB",
+   "GB:en-GB",
+   "en"
+  ],
+  [
+   "en",
+   "CA",
+   "CA:en",
+   "en"
+  ],
+  [
+   "en",
+   "AU",
+   "AU:en",
+   "en"
+  ],
+  [
+   "en",
+   "IN",
+   "IN:en",
+   "en"
+  ],
+  [
+   "en",
+   "IE",
+   "IE:en",
+   "en"
+  ],
+  [
+   "en",
+   "NZ",
+   "NZ:en",
+   "en"
+  ],
+  [
+   "en",
+   "ZA",
+   "ZA:en",
+   "en"
+  ],
+  [
+   "en",
+   "NG",
+   "NG:en",
+   "en"
+  ],
+  [
+   "en",
+   "KE",
+   "KE:en",
+   "en"
+  ],
+  [
+   "en",
+   "GH",
+   "GH:en",
+   "en"
+  ],
+  [
+   "en",
+   "UG",
+   "UG:en",
+   "en"
+  ],
+  [
+   "en",
+   "TZ",
+   "TZ:en",
+   "en"
+  ],
+  [
+   "en",
+   "ZW",
+   "ZW:en",
+   "en"
+  ],
+  [
+   "en",
+   "NA",
+   "NA:en",
+   "en"
+  ],
+  [
+   "en",
+   "BW",
+   "BW:en",
+   "en"
+  ],
+  [
+   "en",
+   "ET",
+   "ET:en",
+   "en"
+  ],
+  [
+   "en",
+   "PK",
+   "PK:en",
+   "en"
+  ],
+  [
+   "bn",
+   "BD",
+   "BD:bn",
+   "bn"
+  ],
+  [
+   "en",
+   "SG",
+   "SG:en",
+   "en"
+  ],
+  [
+   "en",
+   "MY",
+   "MY:en",
+   "en"
+  ],
+  [
+   "en",
+   "PH",
+   "PH:en",
+   "en"
+  ],
+  [
+   "th",
+   "TH",
+   "TH:th",
+   "th"
+  ],
+  [
+   "vi",
+   "VN",
+   "VN:vi",
+   "vi"
+  ],
+  [
+   "id",
+   "ID",
+   "ID:id",
+   "id"
+  ],
+  [
+   "ja",
+   "JP",
+   "JP:ja",
+   "ja"
+  ],
+  [
+   "ko",
+   "KR",
+   "KR:ko",
+   "ko"
+  ],
+  [
+   "zh-Hant",
+   "TW",
+   "TW:zh-Hant",
+   "zh"
+  ],
+  [
+   "zh-Hant",
+   "HK",
+   "HK:zh-Hant",
+   "zh"
+  ],
+  [
+   "zh-Hans",
+   "CN",
+   "CN:zh-Hans",
+   "zh"
+  ],
+  [
+   "fr",
+   "FR",
+   "FR:fr",
+   "fr"
+  ],
+  [
+   "fr",
+   "BE",
+   "BE:fr",
+   "fr"
+  ],
+  [
+   "fr",
+   "SN",
+   "SN:fr",
+   "fr"
+  ],
+  [
+   "de",
+   "DE",
+   "DE:de",
+   "de"
+  ],
+  [
+   "de",
+   "CH",
+   "CH:de",
+   "de"
+  ],
+  [
+   "de",
+   "AT",
+   "AT:de",
+   "de"
+  ],
+  [
+   "it",
+   "IT",
+   "IT:it",
+   "it"
+  ],
+  [
+   "es",
+   "ES",
+   "ES:es",
+   "es"
+  ],
+  [
+   "pt-150",
+   "PT",
+   "PT:pt-150",
+   "pt"
+  ],
+  [
+   "pt-419",
+   "BR",
+   "BR:pt-419",
+   "pt"
+  ],
+  [
+   "es-419",
+   "MX",
+   "MX:es-419",
+   "es"
+  ],
+  [
+   "es-419",
+   "AR",
+   "AR:es-419",
+   "es"
+  ],
+  [
+   "es-419",
+   "CL",
+   "CL:es-419",
+   "es"
+  ],
+  [
+   "es-419",
+   "CO",
+   "CO:es-419",
+   "es"
+  ],
+  [
+   "es-419",
+   "PE",
+   "PE:es-419",
+   "es"
+  ],
+  [
+   "es-419",
+   "VE",
+   "VE:es-419",
+   "es"
+  ],
+  [
+   "es-419",
+   "CU",
+   "CU:es-419",
+   "es"
+  ],
+  [
+   "nl",
+   "NL",
+   "NL:nl",
+   "nl"
+  ],
+  [
+   "sv",
+   "SE",
+   "SE:sv",
+   "sv"
+  ],
+  [
+   "no",
+   "NO",
+   "NO:no",
+   "no"
+  ],
+  [
+   "pl",
+   "PL",
+   "PL:pl",
+   "pl"
+  ],
+  [
+   "cs",
+   "CZ",
+   "CZ:cs",
+   "cs"
+  ],
+  [
+   "sk",
+   "SK",
+   "SK:sk",
+   "sk"
+  ],
+  [
+   "hu",
+   "HU",
+   "HU:hu",
+   "hu"
+  ],
+  [
+   "ro",
+   "RO",
+   "RO:ro",
+   "ro"
+  ],
+  [
+   "bg",
+   "BG",
+   "BG:bg",
+   "bg"
+  ],
+  [
+   "el",
+   "GR",
+   "GR:el",
+   "el"
+  ],
+  [
+   "sr",
+   "RS",
+   "RS:sr",
+   "sr"
+  ],
+  [
+   "sl",
+   "SI",
+   "SI:sl",
+   "sl"
+  ],
+  [
+   "lt",
+   "LT",
+   "LT:lt",
+   "lt"
+  ],
+  [
+   "lv",
+   "LV",
+   "LV:lv",
+   "lv"
+  ],
+  [
+   "uk",
+   "UA",
+   "UA:uk",
+   "uk"
+  ],
+  [
+   "ru",
+   "RU",
+   "RU:ru",
+   "ru"
+  ],
+  [
+   "tr",
+   "TR",
+   "TR:tr",
+   "tr"
+  ],
+  [
+   "he",
+   "IL",
+   "IL:he",
+   "he"
+  ]
+ ],
+ "google_news_every_run": [
+  "EG",
+  "SA",
+  "AE",
+  "LB",
+  "MA",
+  "US",
+  "GB"
+ ],
+ "google_news_topics": [
+  {
+   "id": "topic-egypt-ar",
+   "name": "تبويب مصر: أخبار مصر",
+   "q": "مصر OR القاهرة OR الحكومة المصرية",
+   "lang": "ar",
+   "tab": "egypt",
+   "country": "EG"
+  },
+  {
+   "id": "topic-egypt-en",
+   "name": "تبويب مصر: مصر في الإعلام الدولي",
+   "q": "Egypt OR Cairo OR Egyptian",
+   "lang": "en",
+   "tab": "egypt",
+   "country": ""
+  },
+  {
+   "id": "topic-culture-ar",
+   "name": "تبويب ثقافة (عربي)",
+   "q": "ثقافة OR مهرجان OR معرض الكتاب OR فيلم OR آثار OR متحف",
+   "lang": "ar",
+   "tab": "culture",
+   "country": ""
+  },
+  {
+   "id": "topic-culture-en",
+   "name": "تبويب ثقافة (دولي)",
+   "q": "culture OR film festival OR museum OR literature prize OR archaeology",
+   "lang": "en",
+   "tab": "culture",
+   "country": ""
+  },
+  {
+   "id": "topic-sports-ar",
+   "name": "تبويب رياضة (عربي)",
+   "q": "الدوري OR المنتخب OR كأس OR مباراة OR الأهلي OR الزمالك",
+   "lang": "ar",
+   "tab": "sports",
+   "country": ""
+  },
+  {
+   "id": "topic-sports-en",
+   "name": "تبويب رياضة (دولي)",
+   "q": "football OR Champions League OR Olympics OR FIFA OR NBA",
+   "lang": "en",
+   "tab": "sports",
+   "country": ""
+  },
+  {
+   "id": "topic-science-ar",
+   "name": "تبويب علوم وتكنولوجيا (عربي)",
+   "q": "علماء OR اكتشاف علمي OR الذكاء الاصطناعي OR الفضاء OR دراسة حديثة",
+   "lang": "ar",
+   "tab": "science",
+   "country": ""
+  },
+  {
+   "id": "topic-ai-en",
+   "name": "تبويب علوم: الذكاء الاصطناعي",
+   "q": "artificial intelligence OR OpenAI OR Anthropic OR Google DeepMind OR AI model",
+   "lang": "en",
+   "tab": "science",
+   "country": ""
+  },
+  {
+   "id": "topic-science-en",
+   "name": "تبويب علوم (دولي)",
+   "q": "scientists discover OR study finds OR NASA OR breakthrough research",
+   "lang": "en",
+   "tab": "science",
+   "country": ""
+  },
+  {
+   "id": "topic-startups-ar",
+   "name": "فرعي: ريادة الأعمال (عربي)",
+   "q": "شركة ناشئة OR الشركات الناشئة OR جولة تمويل OR ريادة الأعمال",
+   "lang": "ar",
+   "tab": "science",
+   "country": ""
+  },
+  {
+   "id": "topic-startups-en",
+   "name": "فرعي: ريادة الأعمال (دولي)",
+   "q": "startup funding OR raises Series OR venture capital MENA OR Egypt startup",
+   "lang": "en",
+   "tab": "science",
+   "country": ""
+  },
+  {
+   "id": "topic-univ-ar",
+   "name": "فرعي: الجامعات (عربي)",
+   "q": "جامعة OR الجامعات المصرية OR التعليم العالي OR منحة دراسية OR تنسيق",
+   "lang": "ar",
+   "tab": "science",
+   "country": "EG"
+  },
+  {
+   "id": "topic-univ-en",
+   "name": "فرعي: الجامعات (دولي)",
+   "q": "university ranking OR universities OR higher education OR scholarship",
+   "lang": "en",
+   "tab": "science",
+   "country": ""
+  },
+  {
+   "id": "topic-economy-ar",
+   "name": "تبويب اقتصاد (عربي)",
+   "q": "الاقتصاد OR البورصة OR الدولار OR البنك المركزي OR التضخم",
+   "lang": "ar",
+   "tab": "economy",
+   "country": ""
+  },
+  {
+   "id": "topic-oceania-en",
+   "name": "العالم: أوقيانوسيا",
+   "q": "Australia OR New Zealand OR Pacific Islands",
+   "lang": "en",
+   "tab": "world",
+   "country": "AU"
+  },
+  {
+   "id": "topic-africa-fr",
+   "name": "العالم: أفريقيا الفرنكوفونية",
+   "q": "Afrique OR Sénégal OR Mali OR Côte d'Ivoire OR Sahel",
+   "lang": "fr",
+   "tab": "world",
+   "country": "SN"
+  },
+  {
+   "id": "topic-latam-es",
+   "name": "العالم: أمريكا اللاتينية",
+   "q": "América Latina OR México OR Argentina OR Brasil OR Venezuela",
+   "lang": "es",
+   "tab": "world",
+   "country": "MX"
+  }
+ ]
 }
