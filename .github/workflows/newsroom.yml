@@ -10,7 +10,7 @@ on:
         required: false
         default: "0"
 
-permissions:
+permissions: 
   contents: write
   pages: write
   id-token: write
@@ -46,6 +46,7 @@ jobs:
       - name: Collect, analyse, build
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           FORCE_BRIEFING: ${{ github.event.inputs.force_briefing }}
         run: |
