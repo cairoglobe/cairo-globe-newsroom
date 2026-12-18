@@ -85,3 +85,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;b
 .cg-article p{font-size:17px;margin:10px 0}.cg-article h3{font-size:20px;font-weight:900;margin:18px 0 6px}
 .cg-article .pull{margin:18px 0;padding:6px 18px 6px 0;border-right:6px solid #FF4D2E;font-size:22px;font-weight:900;line-height:1.6;color:#14151A}
 .cg-article .tags span{display:inline-block;background:#14151A;color:#F4F1EA;border-radius:999px;padding:1px 10px;font-size:12px;margin:3px}
+/* عيش الخبر */
+.lvcard{display:flex;gap:16px;align-items:center;background:#14151A;color:#F4F1EA;border-radius:16px;padding:16px 18px;margin:16px 0;cursor:pointer;border:1px solid #2F323C}
+.lvcard:hover{border-color:#FF4D2E}.lvcard b{font-size:20px}.lvcard small{color:#B8B4AA}
+.lvplay{width:58px;height:58px;border-radius:50%;background:#FF4D2E;color:#14151A;display:grid;place-items:center;font-size:24px;flex:none}
+.lvmodal{position:fixed;inset:0;background:rgba(10,10,14,.82);z-index:999;display:grid;place-items:center;padding:16px}
+.lvbox{background:#14151A;color:#F4F1EA;border-radius:18px;padding:14px;max-width:420px;width:100%;position:relative;max-height:96vh;overflow:auto}
+.lvbox video{width:100%;border-radius:12px;background:#000;max-height:74vh}.lvhead{font-weight:900;font-size:20px;margin:4px 0 10px}.lvhead span{font-size:13px;color:#B8B4AA;margin-inline-start:8px}
+.lvbox details{font-size:12px;color:#B8B4AA;margin-top:8px}.lvx{position:absolute;left:12px;top:10px}
