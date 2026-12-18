@@ -700,7 +700,7 @@ async function geminiFull(prompt, { search = false } = {}) {
 
 /* ------------------------------------------------------------ مصمم البنر (Canvas) */
 const ACC = { orange: ["#FF4D2E", "عاجل وصراعات"], teal: ["#11A89B", "إنجازات وعلوم"], lav: ["#A99BFF", "تحليل"] };
-const SIZES = { banner: [1080, 1350, "البنر الإخباري 1080×1350"], breaking: [1080, 1350, "كارت العاجل 1080×1350"], number: [1080, 1080, "إنفو الرقم 1080×1080"], quote: [1080, 1350, "كارت الاقتباس 1080×1350"], reels: [1080, 1920, "غلاف ريلز 1080×1920"] };
+const SIZES = { banner: [1080, 1350, "البنر الإخباري 1080×1350"], points: [1080, 1350, "إنفو النقاط 1080×1350 (أكثر من نقطة)"], breaking: [1080, 1350, "كارت العاجل 1080×1350"], number: [1080, 1080, "إنفو الرقم 1080×1080"], quote: [1080, 1350, "كارت الاقتباس 1080×1350"], reels: [1080, 1920, "غلاف ريلز 1080×1920"] };
 VIEWS.banner = (arg) => {
   const pre = arg?.startsWith("num:") ? decodeURIComponent(arg.slice(4)) : "";
   return `<h1>مصمم <em>البنر</em></h1><p class="sub">بهوية Cairo Globe: خط Cairo، أرضية الحبر، لون إشارة واحد، المصدر يمينًا والشعار يسارًا والشريط تحت.</p>
@@ -712,14 +712,28 @@ VIEWS.banner = (arg) => {
    <input id="bsec" placeholder="القسم/الجهة في الصندوق (مثال: مصر · عاجل)" style="width:100%;margin:6px 0">
    ${pre ? `<input id="bnum" value="${esc(pre)}" style="width:100%;margin:6px 0" placeholder="الرقم">` : `<input id="bnum" placeholder="الرقم (لإنفو الرقم فقط)" style="width:100%;margin:6px 0">`}
    <textarea id="bh" style="min-height:90px" placeholder="العنوان أو النص أو الاقتباس"></textarea>
-   <input id="bk" placeholder="الكلمة/العبارة المفتاحية الملوّنة (يجب أن تكون جزءًا من العنوان)" style="width:100%;margin:6px 0">
+   <div id="bpoints" style="display:none;margin:6px 0"><b>النقاط</b> <span class="meta">(حتى 10 نقاط — كل نقطة في خانة)</span><div id="bplist"></div>
+    <button class="btn ghost" type="button" onclick="addPoint()">+ إضافة نقطة</button></div>
+   <input id="bk" placeholder="الكلمات المفتاحية الملوّنة — افصل بينها بفاصلة (تتلوّن في العنوان والنقاط)" style="width:100%;margin:6px 0">
    <input id="bname" placeholder="اسم صاحب الاقتباس ولقبه (للاقتباس فقط)" style="width:100%;margin:6px 0">
    <input id="bsrc" placeholder="المصدر (يظهر يمين التوقيع)" style="width:100%;margin:6px 0">
    <div style="display:flex;gap:8px"><button class="btn" onclick="drawBanner()">معاينة</button><button class="btn teal" onclick="downloadBanner()">تحميل PNG</button></div>
    <div class="note">الصورة تُعرض بعرض البنر كاملًا (بلا شرائط سوداء ولا خلفية مموهة). حرّك «موضع الصورة» ليظهر الجسم لا الوجه فقط. لا تستخدم صورة عليها نص محروق.</div>
   </div><div><canvas id="bc" style="width:100%;max-width:520px;border-radius:12px;background:#14151A"></canvas></div></div>`;
 };
-AFTER.banner = () => { ["bt", "ba", "bpos", "bsec", "bnum", "bh", "bk", "bname", "bsrc"].forEach(id => $("#" + id)?.addEventListener("input", () => drawBanner())); $("#bimg").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { BIMG = im; drawBanner(); }; im.src = URL.createObjectURL(f); }); drawBanner(); };
+let BPOINTS = ["", "", ""];
+function renderPoints() {
+  const box = $("#bplist"); if (!box) return;
+  box.innerHTML = BPOINTS.map((p, i) => `<div style="display:flex;gap:6px;margin:6px 0;align-items:center"><span style="color:var(--orange);font-weight:800">${i + 1}</span>
+    <input value="${esc(p)}" placeholder="النقطة ${i + 1}" style="flex:1" oninput="BPOINTS[${i}]=this.value;drawBanner()">
+    <button class="btn ghost" type="button" title="أعلى" onclick="movePoint(${i},-1)">▲</button><button class="btn ghost" type="button" title="أسفل" onclick="movePoint(${i},1)">▼</button>
+    <button class="btn ghost" type="button" title="حذف" onclick="delPoint(${i})">✕</button></div>`).join("");
+}
+window.addPoint = () => { if (BPOINTS.length >= 10) { toast("الحد الأقصى 10 نقاط"); return; } BPOINTS.push(""); renderPoints(); $("#bplist").lastElementChild?.querySelector("input")?.focus(); };
+window.delPoint = i => { BPOINTS.splice(i, 1); if (!BPOINTS.length) BPOINTS.push(""); renderPoints(); drawBanner(); };
+window.movePoint = (i, d) => { const j = i + d; if (j < 0 || j >= BPOINTS.length) return; [BPOINTS[i], BPOINTS[j]] = [BPOINTS[j], BPOINTS[i]]; renderPoints(); drawBanner(); };
+function togglePointsUI() { const on = $("#bt").value === "points"; $("#bpoints").style.display = on ? "block" : "none"; $("#bh").placeholder = on ? "العنوان (سطران بحد أقصى)" : "العنوان أو النص أو الاقتباس"; }
+AFTER.banner = () => { renderPoints(); togglePointsUI(); $("#bt").addEventListener("change", togglePointsUI); ["bt", "ba", "bpos", "bsec", "bnum", "bh", "bk", "bname", "bsrc"].forEach(id => $("#" + id)?.addEventListener("input", () => drawBanner())); $("#bimg").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { BIMG = im; drawBanner(); }; im.src = URL.createObjectURL(f); }); drawBanner(); };
 let BIMG = null;
 function wrapLines(ctx, text, maxW) {
   const out = []; (text || "").split("\n").forEach(par => { let line = ""; par.split(/\s+/).forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); if (line) out.push(line); });
@@ -727,7 +741,7 @@ function wrapLines(ctx, text, maxW) {
 }
 function drawRich(ctx, line, xRight, y, key, accent) {
   // تلوين كلمات العبارة المفتاحية حتى لو انقسمت على سطرين
-  const kw = new Set((key || "").split(/\s+/).filter(Boolean));
+  const kw = new Set((key || "").split(/[\s،,]+/).filter(Boolean));
   ctx.direction = "rtl"; ctx.textAlign = "right"; let x = xRight; const sp = ctx.measureText(" ").width;
   line.split(" ").forEach(w => { ctx.fillStyle = kw.has(w) ? accent : "#F4F1EA"; ctx.fillText(w, x, y); x -= ctx.measureText(w).width + sp; });
 }
@@ -737,7 +751,7 @@ window.drawBanner = async () => {
   const t = $("#bt").value, [W, H] = SIZES[t], acc = ACC[$("#ba").value][0];
   c.width = W; c.height = H; const x = c.getContext("2d");
   x.fillStyle = "#14151A"; x.fillRect(0, 0, W, H);
-  const photoH = t === "number" ? Math.round(H * 0.45) : t === "reels" ? Math.round(H * 0.62) : Math.round(H * 0.56);
+  const photoH = t === "points" ? Math.round(H * 0.42) : t === "number" ? Math.round(H * 0.45) : t === "reels" ? Math.round(H * 0.62) : Math.round(H * 0.56);
   if (BIMG) {
     let sc = W / BIMG.width; if (BIMG.height * sc < photoH) sc = photoH / BIMG.height;   // يملأ العرض كاملًا دائمًا — بلا شرائط
     const dw = BIMG.width * sc, dh = BIMG.height * sc, pos = +$("#bpos").value / 100;
@@ -752,7 +766,23 @@ window.drawBanner = async () => {
   let y = photoH - 20;
   if (sec) { x.font = "800 34px Cairo"; const sw = x.measureText(sec).width + 44; x.fillStyle = acc; roundRect(x, R - sw, y - 58, sw, 58, 12); x.fill(); x.fillStyle = "#fff"; x.fillText(sec, R - 22, y - 16); }
   y += 40;
-  if (t === "number") {
+  if (t === "points") {
+    // العنوان (سطران) ثم عمود النقاط — يصغر الخط تلقائيًا حتى تتسع كل النقاط فوق التوقيع
+    const pts = BPOINTS.map(p => p.trim()).filter(Boolean).slice(0, 10), maxY = H - 150, key = $("#bk").value;
+    x.font = "800 60px Cairo"; wrapLines(x, $("#bh").value, W - 128).slice(0, 2).forEach(l => { y += 84; drawRich(x, l, R, y, key, acc); });
+    y += 26; x.fillStyle = acc; x.fillRect(R - 90, y, 90, 6); y += 14;
+    let fs = 36, lines;
+    for (; fs >= 22; fs -= 2) {
+      x.font = `600 ${fs}px Cairo`;
+      lines = pts.map(p => wrapLines(x, p, W - 128 - fs * 1.4));
+      const h = lines.reduce((a, l) => a + l.length * fs * 1.6 + fs * 0.55, 0);
+      if (y + h <= maxY) break;
+    }
+    lines.forEach(ls => {
+      y += fs * 0.55;
+      ls.forEach((l, k) => { y += fs * 1.6; if (k === 0) { x.fillStyle = acc; x.fillRect(R - fs * 0.55, y - fs * 0.62, fs * 0.5, fs * 0.5); } drawRich(x, l, R - fs * 1.1, y, key, acc); });
+    });
+  } else if (t === "number") {
     x.font = "900 150px Cairo"; x.fillStyle = acc; x.fillText($("#bnum").value || "0", R, y + 120); y += 170;
     x.font = "700 44px Cairo"; wrapLines(x, $("#bh").value, W - 128).slice(0, 4).forEach(l => { y += 64; drawRich(x, l, R, y, $("#bk").value, acc); });
   } else if (t === "quote") {
