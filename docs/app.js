@@ -1,7 +1,7 @@
 /* CAIRO GLOBE — لوحة غرفة الأخبار
    تقرأ ملفات data/*.json التي يكتبها محرك الجمع كل 30 دقيقة. لا توجد أي بيانات مدمجة أو وهمية. */
 "use strict";
-const D = { studio: null, stories: [], byId: {}, trends: null, events: [], countries: [], cby: {}, cidx: {}, health: null, brief: null, archive: { days: [], briefings: [] } };
+const D = { videos: null, studio: null, stories: [], byId: {}, trends: null, events: [], countries: [], cby: {}, cidx: {}, health: null, brief: null, archive: { days: [], briefings: [] } };
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeUrl = u => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
@@ -15,6 +15,8 @@ const TRUST = { high: "ثقة مرتفعة", medium: "ثقة متوسطة", low:
 const CONT = { africa: "أفريقيا", middle_east: "الشرق الأوسط", europe: "أوروبا", asia: "آسيا", americas: "الأمريكتان", oceania: "أوقيانوسيا", other: "أخرى" };
 const LANG = { ar: "العربية", en: "الإنجليزية", fr: "الفرنسية", es: "الإسبانية", ru: "الروسية", zh: "الصينية", pt: "البرتغالية", tr: "التركية", fa: "الفارسية", de: "الألمانية", hi: "الهندية", it: "الإيطالية", ja: "اليابانية", ko: "الكورية", id: "الإندونيسية", sw: "السواحيلية", ur: "الأردية", he: "العبرية" };
 
+// روابط نص الذكاء الاصطناعي: نسمح فقط بـ http/https ونفتحها في نافذة منفصلة (حماية من حقن الروابط عبر عناوين الأخبار)
+const safeMd = html => html.replace(/<a\s+href="([^"]*)"/gi, (m, u) => /^https?:\/\//i.test(u.replace(/&amp;/g, "&")) ? `<a target="_blank" rel="noopener noreferrer" href="${u}"` : `<a href="#"`).replace(/<img\b[^>]*>/gi, "");
 const fmtAgo = iso => { if (!iso) return ""; const m = (Date.now() - new Date(iso)) / 6e4; if (m < 1) return "الآن"; if (m < 60) return `قبل ${Math.round(m)} دقيقة`; if (m < 1440) return `قبل ${Math.round(m / 60)} ساعة`; return `قبل ${Math.round(m / 1440)} يوم`; };
 const fmtDate = (iso, time = true) => { if (!iso) return ""; const d = new Date(iso); if (isNaN(d)) return esc(iso); return d.toLocaleString("ar-EG", { timeZone: "Africa/Cairo", weekday: "short", day: "numeric", month: "short", ...(time && iso.length > 10 ? { hour: "2-digit", minute: "2-digit" } : {}) }); };
 const cName = code => D.cby[code]?.ar || code || "";
@@ -22,20 +24,20 @@ function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = fals
 
 async function load(path) { const r = await fetch(path + "?v=" + Math.floor(Date.now() / 6e4)); if (!r.ok) throw new Error(path + " " + r.status); return r.json(); }
 async function boot() {
-  const res = await Promise.allSettled(["data/stories.json", "data/trends.json", "data/events.json", "data/countries.json", "data/countries_index.json", "data/health.json", "data/briefing.json", "data/archive_index.json", "data/studio.json"].map(load));
+  const res = await Promise.allSettled(["data/stories.json", "data/trends.json", "data/events.json", "data/countries.json", "data/countries_index.json", "data/health.json", "data/briefing.json", "data/archive_index.json", "data/studio.json", "data/videos.json"].map(load));
   const v = i => res[i].status === "fulfilled" ? res[i].value : null;
   D.stories = v(0)?.stories || []; D.generated = v(0)?.generated_at;
   D.stories.forEach(s => D.byId[s.id] = s);
   D.trends = v(1); D.events = v(2)?.events || []; D.countries = v(3) || [];
   D.countries.forEach(c => D.cby[c.code] = c); D.cidx = v(4)?.countries || {}; D.health = v(5); D.brief = v(6);
-  D.archive = v(7) || D.archive; D.archive.studio = D.archive.studio || []; D.studio = v(8);
+  D.archive = v(7) || D.archive; D.archive.studio = D.archive.studio || []; D.studio = v(8); D.videos = v(9);
   $("#status").innerHTML = D.generated ? `آخر تحديث: ${fmtAgo(D.generated)} · ${D.stories.length} قصة` : `<span class="bad">لا توجد بيانات بعد</span>`;
   renderNav(); route(); checkAlerts();
 }
 
 /* ------------------------------------------------------------ التنقل */
 const NAV = [
-  ["grp", "الأهم"], ["top", "غرفة الأخبار (التقسيمة)"], ["briefing", "EDITOR'S MORNING BRIEFING"], ["studio", "استوديو المحتوى"],
+  ["grp", "الأهم"], ["top", "غرفة الأخبار (التقسيمة)"], ["briefing", "EDITOR'S MORNING BRIEFING"], ["studio", "استوديو المحتوى"], ["videos", "الفيديوهات الأكثر انتشارًا"],
   ["grp", "الإنتاج"], ["write", "اكتب المادة"], ["banner", "مصمم البنر"], ["published", "المنشور على الموقع"],
   ["grp", "اليوم"], ["dashboard", "لوحة التحكم"],
   ["grp", "الرصد"], ["world", "World News"], ["breaking", "Breaking News"], ["trends", "Global Trends"], ["next", "What's Next"], ["events", "Future Events"], ["map", "خريطة العالم والدول"],
@@ -68,7 +70,7 @@ function route() {
   const [v, arg] = location.hash.slice(2).split("/");
   const view = v || defaultView(); window.scrollTo(0, 0); resetTabCache();
   const m = $("#main");
-  if (!D.generated && !["settings", "health", "write", "banner", "published"].includes(view)) { m.innerHTML = noData(); return; }
+  if (!D.generated && !["settings", "health", "write", "write-all", "banner", "published", "social", "visual", "special"].includes(view)) { m.innerHTML = noData(); return; }
   const fn = VIEWS[view] || (VIEWS_FILTER[view] ? () => sectionView(view) : VIEWS.dashboard);
   m.innerHTML = fn(arg) || ""; (AFTER[view] || (() => { }))(arg);
 }
@@ -116,7 +118,7 @@ function briefHTML(b) {
   const pastList = D.archive.briefings.slice(-14).reverse().map(d => `<a href="#/briefing/${d}">${d}</a>`).join(" · ");
   return `<h1>EDITOR'S MORNING <em>BRIEFING</em></h1><p class="sub">إيجاز ${esc(b.date)} — كُتب ${fmtDate(b.generated_at)}</p>
   <div class="brief-q">«${esc(b.question)}»</div>
-  ${b.ai_text ? `<h2>الإيجاز التحريري</h2><div class="panel md">${window.marked ? marked.parse(esc(b.ai_text)) : esc(b.ai_text)}</div><div class="note">${esc(b.ai_note)}</div>` : `<div class="note">${esc(b.ai_note || "")} — القائمة أدناه مبنية على بيانات الرصد مباشرة.</div>`}
+  ${b.ai_text ? `<h2>الإيجاز التحريري</h2><div class="panel md">${window.marked ? safeMd(marked.parse(esc(b.ai_text))) : esc(b.ai_text)}</div><div class="note">${esc(b.ai_note)}</div>` : `<div class="note">${esc(b.ai_note || "")} — القائمة أدناه مبنية على بيانات الرصد مباشرة.</div>`}
   <h2>أهم 10 قصص اليوم ولماذا</h2><div class="list">${b.stories.map(s => `<article class="card"><div class="rank">${s.rank}</div><div class="body">
    <h3 onclick="openStory('${s.id}')">${esc(s.title_ar || s.title)}${s.title_ar ? `<span class="orig">${esc(s.title)}</span>` : ""}</h3>
    <div class="meta"><span class="tag o">${esc(s.tab ? tabName(s.tab) : CAT[s.category] || "")}</span><span class="trust-${s.trust}">● ${TRUST[s.trust]}</span><span>${s.countries.slice(0, 3).map(cName).join("، ")}</span></div>
@@ -263,6 +265,7 @@ function countryView(code) {
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ${follow.includes(code) ? "ghost" : ""}" onclick="toggleFollow('${code}')">${follow.includes(code) ? "إلغاء المتابعة" : "متابعة هذه الدولة دائمًا (مع تنبيهات)"}</button>
   <a class="btn teal" href="${gnLocal}" target="_blank" rel="noopener">ابحث الآن عن أحدث أخبارها من مصادرها المحلية</a>
   <button class="btn ghost" id="entBtn" onclick="countryEntities('${code}')">استخرج أبرز الشخصيات والمؤسسات</button></div><div id="ents"></div>
+  ${(D.videos?.by_region?.[code] || []).length ? `<h2>الأكثر رواجًا على يوتيوب في ${esc(c.ar)}</h2><div class="list">${D.videos.by_region[code].slice(0, 5).map(id => D.videos.videos.find(x => x.id === id)).filter(Boolean).map(videoCard).join("")}</div>` : ""}
   ${sec || `<div class="empty" style="margin-top:14px">لا توجد قصص مرصودة عن هذه الدولة في آخر 36 ساعة. تغطية GDELT تدور على كل الدول كل بضع ساعات.</div>`}
   <h2>الأحداث القادمة داخل الدولة</h2><div class="panel">${evs.length ? evs.map(eventRow).join("") : `<div class="empty">لا أحداث مسجلة.</div>`}</div>
 `;
@@ -372,12 +375,31 @@ const DESK_PROMPT = `أنت محرر دولي في منصة CAIRO GLOBE (الع�
 ## 12. سيناريو فيديو تفسيري (إن كان الموضوع مناسبًا)
 ## ما يحتاج تحققًا قبل النشر
 المواد:`;
-async function gemini(prompt) {
-  const key = store.get("gemini_key", ""), model = store.get("gemini_model", "gemini-2.5-flash");
+/* نماذج Gemini تتغير: نجرب النموذج المحفوظ ثم البدائل الحديثة، ونحفظ أول نموذج يعمل */
+const GEMINI_DEFAULT = "gemini-3.5-flash-lite";
+const GEMINI_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3-flash-preview"];
+async function geminiRaw(prompt, { search = false } = {}) {
+  const key = store.get("gemini_key", "");
   if (!key) throw new Error("لم تضف مفتاح Gemini بعد — من صفحة Settings");
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3 } }) });
-  const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
-  return j.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "";
+  let saved = store.get("gemini_model", GEMINI_DEFAULT);
+  if (/^gemini-(1|2)\./.test(saved)) saved = GEMINI_DEFAULT;          // نماذج قديمة لم تعد متاحة للمستخدمين الجدد
+  const models = [...new Set([saved, ...GEMINI_FALLBACKS])];
+  const body = { contents: [{ parts: [{ text: prompt }] }] };
+  if (search) body.tools = [{ google_search: {} }];
+  let lastErr;
+  for (const model of models) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { if (model !== store.get("gemini_model", "")) store.set("gemini_model", model); return j; }
+    lastErr = new Error(j.error?.message || r.status);
+    const msg = (j.error?.message || "").toLowerCase();
+    if (!(r.status === 404 || msg.includes("no longer available") || msg.includes("not found") || msg.includes("not supported"))) throw lastErr;  // خطأ غير متعلق بالنموذج (مفتاح/حصة)
+  }
+  throw lastErr;
+}
+async function gemini(prompt) {
+  const j = await geminiRaw(prompt);
+  return j.candidates?.[0]?.content?.parts?.map(p => p.text).filter(Boolean).join("") || "";
 }
 VIEWS.desk = (id) => {
   const drafts = store.get("drafts", {});
@@ -687,15 +709,10 @@ window.saveWrite = (draftId, storyId) => {
   toast("حُفظت في هذا المتصفح"); if (!draftId) location.hash = "#/write/draft:" + id;
 };
 async function geminiFull(prompt, { search = false } = {}) {
-  const key = store.get("gemini_key", ""), model = store.get("gemini_model", "gemini-2.5-flash");
-  if (!key) throw new Error("لم تضف مفتاح Gemini بعد — من صفحة Settings");
-  const body = { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3 } };
-  if (search) body.tools = [{ google_search: {} }];
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
+  const j = await geminiRaw(prompt, { search });
   const c = j.candidates?.[0] || {};
   const sources = (c.groundingMetadata?.groundingChunks || []).map(g => g.web).filter(Boolean);
-  return { text: c.content?.parts?.map(p => p.text).join("") || "", sources };
+  return { text: c.content?.parts?.map(p => p.text).filter(Boolean).join("") || "", sources };
 }
 
 /* ------------------------------------------------------------ مصمم البنر (Canvas) */
@@ -794,15 +811,81 @@ window.drawBanner = async () => {
     wrapLines(x, $("#bh").value, W - 128).slice(0, t === "reels" ? 6 : 5).forEach(l => { y += fs * 1.45; drawRich(x, l, R, y, $("#bk").value, acc); });
   }
   // المثلثان والتوقيع والشريط
-  x.strokeStyle = "#F4F1EA"; x.lineWidth = 4; [[48, 48], [88, 48]].forEach(([a, b]) => { x.beginPath(); x.moveTo(a, b); x.lineTo(a + 30, b + 26); x.lineTo(a, b + 52); x.closePath(); x.stroke(); });
-  const fy = H - 64; x.fillStyle = "#2F323C"; x.fillRect(64, fy - 62, W - 128, 2);
-  x.font = "600 28px Cairo"; x.fillStyle = "#C9C5BB"; x.textAlign = "right"; x.fillText($("#bsrc").value ? "المصدر: " + $("#bsrc").value : "", R, fy - 14);
-  x.textAlign = "left"; x.direction = "ltr"; x.font = "900 32px Cairo"; x.fillStyle = "#F4F1EA"; x.fillText("CAIRO GLOBE", 64, fy - 24);
-  x.font = "700 20px Cairo"; x.fillStyle = acc; x.fillText("صوت لمصر، وعين على العالم", 64, fy + 4);
-  x.fillStyle = "#FF4D2E"; x.fillRect(0, H - 18, W, 18);
+  // الشعار الثابت أعلى اليسار، والتذييل الموحّد: المصدر + cairoglobe.com يمينًا والشعار يسارًا
+  if (typeof cgMark === "function") { cgMark(x, 52, 44, 60); x.fillStyle = "#2F323C"; x.fillRect(64, H - 140, W - 128, 2); cgFooter(x, W, H, { source: $("#bsrc").value }); }
 };
 function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 window.downloadBanner = () => { drawBanner().then(() => { const a = document.createElement("a"); a.download = `cairo-globe-${$("#bt").value}-${Date.now()}.png`; a.href = $("#bc").toDataURL("image/png"); a.click(); }); };
+
+/* ------------------------------------------------------------ الفيديوهات الأكثر انتشارًا */
+const nfmt = n => n >= 1e9 ? (n / 1e9).toFixed(1) + " مليار" : n >= 1e6 ? (n / 1e6).toFixed(1) + " مليون" : n >= 1e3 ? Math.round(n / 1e3) + " ألف" : String(n || 0);
+const dfmt = s => s == null ? "" : s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+VIEW_STATE.videos = { scope: "global", region: "", sort: "spread", news: false, shorts: "all" };
+const VSORT = { spread: "الأوسع انتشارًا (عدد الدول)", vph: "الأسرع صعودًا (مشاهدات/ساعة)", views: "الأكثر مشاهدة", recent: "الأحدث" };
+function videoList() {
+  const v = VIEW_STATE.videos; let L = (D.videos?.videos || []).slice();
+  if (v.scope === "egypt") L = L.filter(x => x.regions.some(r => r.code === "EG"));
+  if (v.scope === "arab") L = L.filter(x => x.arab);
+  if (v.scope === "world") L = L.filter(x => x.regions.some(r => !D.cby[r.code]?.arab));
+  if (v.scope === "region" && v.region) L = L.filter(x => x.regions.some(r => r.code === v.region)).sort((a, b) => a.regions.find(r => r.code === v.region).rank - b.regions.find(r => r.code === v.region).rank);
+  if (v.news) L = L.filter(x => x.news);
+  if (v.shorts === "short") L = L.filter(x => x.duration != null && x.duration <= 180);
+  if (v.shorts === "long") L = L.filter(x => x.duration == null || x.duration > 180);
+  if (!(v.scope === "region" && v.region)) {
+    const k = { spread: (a, b) => b.spread - a.spread || b.score - a.score, vph: (a, b) => b.views_per_hour - a.views_per_hour, views: (a, b) => b.views - a.views, recent: (a, b) => new Date(b.published) - new Date(a.published) }[v.sort];
+    L.sort(k);
+  }
+  return L.slice(0, 80);
+}
+function videoCard(x, i) {
+  const tr = TR.get()["yt:" + x.id];
+  const t = isAr(x.title) ? x.title : tr?.t;
+  return `<article class="card"><div class="rank">${i + 1}</div><div class="body">
+  <h3><a href="${safeUrl(x.url)}" target="_blank" rel="noopener"><bdi>${esc(t || x.title)}</bdi></a>${t && t !== x.title ? `<span class="orig" dir="auto">${esc(x.title)}</span>` : ""}</h3>
+  <div class="meta"><span>${esc(x.channel || "")}</span><span>· ${fmtAgo(x.published)}</span>${x.duration != null ? `<span>· ${dfmt(x.duration)}${x.duration <= 180 ? " (قصير)" : ""}</span>` : ""}${x.news ? `<span class="tag o">أخبار وسياسة</span>` : ""}</div>
+  <div class="meta"><b style="color:var(--orange)">${nfmt(x.views)} مشاهدة</b><span>· ${nfmt(x.views_per_hour)} مشاهدة/ساعة${x.vph_estimated ? " (تقدير)" : ""}</span><span>· ${nfmt(x.likes)} إعجاب</span><span>· ${nfmt(x.comments)} تعليق</span></div>
+  <div class="meta">رائج في ${x.spread} ${x.spread > 10 ? "دولة" : x.spread > 2 ? "دول" : x.spread === 2 ? "دولتين" : "دولة"}: ${x.regions.slice(0, 8).map(r => `${esc(cName(r.code))} (#${r.rank})`).join("، ")}${x.regions.length > 8 ? "…" : ""}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+   <a class="btn" href="${safeUrl(x.url)}" target="_blank" rel="noopener">شاهد على يوتيوب</a>
+   ${!t ? `<button class="btn ghost" onclick="translateVideo('${x.id}', this)">ترجم العنوان</button>` : ""}
+   <button class="btn ghost" onclick='ideaToDraft(${jsq("فيديو منتشر: " + (t || x.title))}, ${jsq(`فيديو منتشر على يوتيوب\nالعنوان: ${x.title}\nالقناة: ${x.channel}\nالرابط: ${x.url}\nالمشاهدات: ${x.views} — رائج في: ${x.regions.map(r => r.code).join(", ")}\nنُشر: ${x.published}`)}, "")'>اكتب عنه</button>
+  </div></div>${x.thumb ? `<a href="${safeUrl(x.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${safeUrl(x.thumb)}" alt="" referrerpolicy="no-referrer"></a>` : ""}</article>`;
+}
+window.translateVideo = async (id, btn) => {
+  const x = (D.videos?.videos || []).find(v => v.id === id); if (!x) return;
+  if (!store.get("gemini_key", "")) { window.open(gtText(x.title), "_blank", "noopener"); return; }
+  btn.disabled = true; btn.textContent = "جارٍ الترجمة…";
+  try { await translateBatch([{ id: "yt:" + id, title: x.title, summary: "" }]); route(); } catch (e) { toast("خطأ: " + e.message); btn.disabled = false; btn.textContent = "ترجم العنوان"; }
+};
+VIEWS.videos = () => {
+  const V = D.videos, v = VIEW_STATE.videos;
+  const head = `<h1>الفيديوهات <em>الأكثر انتشارًا</em></h1><p class="sub">الأكثر رواجًا على يوتيوب عالميًا وفي ${(V?.regions || []).length} دولة، مع قسم «أخبار وسياسة» · ${nfmt(V?.total_seen || 0)} فيديو مرصود · آخر تحديث ${fmtAgo(V?.generated_at)}</p>`;
+  if (!V || !V.enabled) return head + `<div class="warn">هذه الشاشة تحتاج مفتاح YouTube المجاني (YOUTUBE_API_KEY) في GitHub Secrets، وسطرًا واحدًا في ملف التشغيل. بعد إضافته تظهر الفيديوهات في التشغيل التالي.</div>
+    <div class="note">لا تتوفر بيانات انتشار مجانية لتيك توك وفيسبوك وX — واجهاتها مغلقة أو مدفوعة.</div>`;
+  const b = (on, js, t) => `<button class="btn ${on ? "" : "ghost"}" onclick="${js};route()">${t}</button>`;
+  const regs = (V.regions || []).slice().sort((a, b) => cName(a).localeCompare(cName(b), "ar")).map(k => `<option value="${k}" ${v.region === k ? "selected" : ""}>${esc(cName(k))}</option>`).join("");
+  const L = v.scope === "countries" ? [] : videoList();
+  const scopes = `<div class="filters">${b(v.scope === "global", "VIEW_STATE.videos.scope='global'", "عالمي")}${b(v.scope === "egypt", "VIEW_STATE.videos.scope='egypt'", "مصر")}${b(v.scope === "arab", "VIEW_STATE.videos.scope='arab'", "العالم العربي")}${b(v.scope === "world", "VIEW_STATE.videos.scope='world'", "خارج المنطقة العربية")}${b(v.scope === "countries", "VIEW_STATE.videos.scope='countries'", "كل دولة على حدة")}
+    <select onchange="VIEW_STATE.videos.scope=this.value?'region':'global';VIEW_STATE.videos.region=this.value;route()"><option value="">دولة معيّنة…</option>${regs}</select></div>`;
+  const note = `<div class="note">الفيديوهات للرصد والمرجعية فقط: لا تُعاد نشرها أو تُقتطع منها لقطات دون إذن صاحبها. «مشاهدات/ساعة» تُحسب من الفرق بين تشغيلين؛ وفي أول ظهور للفيديو تكون تقديرًا من متوسط ما منذ نشره.</div>`;
+  if (v.scope === "countries") return head + scopes + note + countriesGrid();
+  return head + scopes + `${v.scope === "region" ? `<div class="sub">الترتيب كما في قائمة «الرائج» في ${esc(cName(v.region))}</div>` : `<div class="filters">${Object.entries(VSORT).map(([k, t]) => b(v.sort === k, `VIEW_STATE.videos.sort='${k}'`, t)).join("")}</div>`}
+  <div class="filters">${b(v.news, "VIEW_STATE.videos.news=!VIEW_STATE.videos.news", "أخبار وسياسة فقط")}${b(v.shorts === "all", "VIEW_STATE.videos.shorts='all'", "كل الأطوال")}${b(v.shorts === "short", "VIEW_STATE.videos.shorts='short'", "قصيرة (3 دقائق أو أقل)")}${b(v.shorts === "long", "VIEW_STATE.videos.shorts='long'", "طويلة")}</div>
+  ${note}<div class="list">${L.map(videoCard).join("") || `<div class="empty">لا فيديوهات بهذه التصفية.</div>`}</div>`;
+};
+function countriesGrid() {
+  const V = D.videos, byId = Object.fromEntries((V.videos || []).map(x => [x.id, x])), q = (VIEW_STATE.videos.q || "").trim();
+  const order = k => k === "EG" ? 0 : D.cby[k]?.arab ? 1 : 2;
+  const codes = Object.keys(V.by_region || {}).filter(k => !q || cName(k).includes(q) || (D.cby[k]?.en || "").toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => order(a) - order(b) || cName(a).localeCompare(cName(b), "ar"));
+  const mini = (x, i) => { const t = isAr(x.title) ? x.title : TR.get()["yt:" + x.id]?.t || x.title;
+    return `<div class="row"><b style="color:var(--orange);min-width:18px">${i + 1}</b>${x.thumb ? `<img src="${safeUrl(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:96px;height:54px;object-fit:cover;border-radius:6px">` : ""}
+    <div style="flex:1;min-width:0"><a href="${safeUrl(x.url)}" target="_blank" rel="noopener" dir="auto" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t)}</a><div class="meta">${esc(x.channel || "")} · ${nfmt(x.views)} مشاهدة</div></div></div>`; };
+  return `<div class="filters"><input id="vq" placeholder="ابحث عن دولة…" value="${esc(q)}" style="min-width:260px" oninput="VIEW_STATE.videos.q=this.value;clearTimeout(window._vq);window._vq=setTimeout(()=>{route();const e=$('#vq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},350)"></div>
+  <div class="grid g2">${codes.map(k => `<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(cName(k))}</h3>
+   <a href="javascript:VIEW_STATE.videos.scope='region';VIEW_STATE.videos.region='${k}';route()">الأول حتى العاشر ←</a></div>
+   ${(V.by_region[k] || []).slice(0, 3).map(id => byId[id]).filter(Boolean).map(mini).join("")}</div>`).join("") || `<div class="empty">لا دول مطابقة.</div>`}</div>`;
+}
 
 /* ------------------------------------------------------------ المنشور فعلًا (للخريطة العامة) */
 VIEWS.published = () => {
@@ -861,7 +944,7 @@ VIEWS.settings = () => {
   const al = store.get("alerts", { minScore: 70, countries: [], cats: [] });
   return `<h1><em>SETTINGS</em></h1>${tabsSettings()}
   <h2>مفتاح Gemini (مجاني) لغرفة التحرير</h2><div class="note">يُحفظ المفتاح في هذا المتصفح فقط ولا يُرسل إلا إلى Google. احصل عليه مجانًا من Google AI Studio (راجع الدليل).</div>
-  <div class="filters"><input type="password" id="gk" style="min-width:320px" placeholder="الصق المفتاح هنا" value="${esc(store.get("gemini_key", ""))}"><input type="text" id="gm" value="${esc(store.get("gemini_model", "gemini-2.5-flash"))}"><button class="btn" onclick="store.set('gemini_key',$('#gk').value.trim());store.set('gemini_model',$('#gm').value.trim());toast('حُفظ')">حفظ</button>
+  <div class="filters"><input type="password" id="gk" style="min-width:320px" placeholder="الصق المفتاح هنا" value="${esc(store.get("gemini_key", ""))}"><input type="text" id="gm" value="${esc(store.get("gemini_model", GEMINI_DEFAULT))}"><button class="btn" onclick="store.set('gemini_key',$('#gk').value.trim());store.set('gemini_model',$('#gm').value.trim());toast('حُفظ')">حفظ</button>
   <button class="btn ghost" onclick="gemini('اكتب كلمة: يعمل').then(t=>toast('Gemini: '+t.slice(0,30))).catch(e=>toast('خطأ: '+e.message))">اختبار</button></div>
   <h2>التنبيهات</h2><div class="note">تظهر التنبيهات عند فتح اللوحة أو تحديثها (وكإشعار من المتصفح إن سمحت). التنبيهات خارج المتصفح (بريد/تليجرام) = المرحلة الرابعة.</div>
   <div class="filters"><label>الحد الأدنى للأهمية <input type="number" id="ams" value="${al.minScore}" min="0" max="100" style="width:80px"></label>
@@ -879,4 +962,4 @@ function checkAlerts() {
   store.set("alerted", [...seen, ...hits.map(s => s.id)].slice(-2000));
 }
 
-boot().catch(e => { $("#main").innerHTML = `<div class="warn">خطأ في التحميل: ${esc(e.message)}</div>`; });
+window.addEventListener("DOMContentLoaded", () => boot().catch(e => { $("#main").innerHTML = `<div class="warn">خطأ في التحميل: ${esc(e.message)}</div>`; }));

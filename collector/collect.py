@@ -822,19 +822,32 @@ PREP = {
 }
 
 
+GEMINI_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3-flash-preview"]
+
+
 def gemini(prompt):
+    """يجرب النموذج المحدد (GEMINI_MODEL إن وُجد) ثم بدائل حديثة، لأن جوجل توقف النماذج القديمة للمستخدمين الجدد."""
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         return None, "لم يُضبط مفتاح GEMINI_API_KEY — الإيجاز التحريري المكتوب بالذكاء الاصطناعي غير مفعّل"
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-    try:
-        r = HTTP.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                      params={"key": key}, timeout=120,
-                      json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.3}})
-        r.raise_for_status()
-        return r.json()["candidates"][0]["content"]["parts"][0]["text"], None
-    except Exception as ex:
-        return None, f"فشل الاتصال بـ Gemini: {str(ex)[:150]}"
+    want = (os.environ.get("GEMINI_MODEL") or "").strip()
+    models = list(dict.fromkeys(([want] if want and not re.match(r"gemini-(1|2)\.", want) else []) + GEMINI_FALLBACKS))
+    last = None
+    for model in models:
+        try:
+            r = HTTP.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                          params={"key": key}, timeout=180, json={"contents": [{"parts": [{"text": prompt}]}]})
+            if r.status_code != 200:
+                msg = ((r.json() if r.headers.get("content-type", "").startswith("application/json") else {}).get("error") or {}).get("message", str(r.status_code))
+                last = f"{model}: {msg[:150]}"
+                if r.status_code == 404 or any(k in msg.lower() for k in ("no longer available", "not found", "not supported")):
+                    continue
+                return None, f"فشل الاتصال بـ Gemini: {last}"
+            parts = r.json()["candidates"][0]["content"]["parts"]
+            return "".join(p.get("text", "") for p in parts), None
+        except Exception as ex:
+            last = f"{model}: {str(ex)[:150]}"
+    return None, f"فشل الاتصال بـ Gemini: {last}"
 
 
 BRIEF_PROMPT = """أنت رئيس تحرير منصة CAIRO GLOBE («صوت لمصر، وعين على العالم» — العالم من منظور عربي). اكتب «الإيجاز الصباحي للمحرر» بالعربية الصحفية الفصيحة، إجابةً عن سؤال واحد: لو كنت رئيس تحرير Cairo Globe اليوم، ما أهم 10 قصص يجب أن أتابعها، ولماذا، وما الذي ينبغي أن أجهز له خلال الـ24 ساعة المقبلة؟
@@ -887,6 +900,104 @@ def morning_briefing(clusters, upcoming, trends_rising, out, archive):
     path.parent.mkdir(parents=True, exist_ok=True)
     json.dump(brief, open(path, "w", encoding="utf-8"), ensure_ascii=False)
     return brief
+
+
+# ---------------------------------------------------------------- الفيديوهات الأكثر انتشارًا (YouTube Data API — مجاني)
+YT_API = "https://www.googleapis.com/youtube/v3/videos"
+YT_FALLBACK_REGIONS = ["EG", "SA", "AE", "MA", "DZ", "IQ", "JO", "KW", "QA", "US", "GB", "FR", "DE", "ES", "TR", "IN", "ID", "JP", "KR", "BR", "MX", "NG"]
+YT_NEWS_REGIONS = ["EG", "SA", "AE", "US", "GB", "FR", "IN"]   # قسم «أخبار وسياسة» (videoCategoryId=25)
+YT_PER_REGION = 10            # نحتفظ بأول 10 فيديوهات من كل دولة
+
+
+def iso_dur(d):
+    m = re.match(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", d or "")
+    if not m:
+        return None
+    dd, h, mi, se = (int(x or 0) for x in m.groups())
+    return dd * 86400 + h * 3600 + mi * 60 + se
+
+
+def yt_regions(key, state):
+    """كل الدول التي يتيح يوتيوب قائمة «الرائج» فيها (حوالي 110 دولة) — تُحدَّث مرة يوميًا."""
+    c = state.get("yt_regions")
+    if c and c.get("day") == f"{CAIRO_NOW:%Y-%m-%d}" and c.get("list"):
+        return c["list"]
+    try:
+        r = requests.get("https://www.googleapis.com/youtube/v3/i18nRegions", params={"part": "snippet", "hl": "en", "key": key}, timeout=20)
+        lst = [it["snippet"]["gl"] for it in r.json().get("items", []) if it.get("snippet", {}).get("gl")]
+        if lst:
+            state["yt_regions"] = {"day": f"{CAIRO_NOW:%Y-%m-%d}", "list": lst}
+            return lst
+    except Exception:
+        pass
+    return (c or {}).get("list") or YT_FALLBACK_REGIONS
+
+
+def collect_videos(state):
+    """أكثر فيديوهات يوتيوب رواجًا عالميًا وفي كل دولة متاحة + قسم الأخبار.
+    يحتاج YOUTUBE_API_KEY (مجاني). الاستهلاك: حوالي 120 وحدة لكل تشغيل ≈ 5,800 من حصة 10,000 يوميًا."""
+    key = os.environ.get("YOUTUBE_API_KEY")
+    if not key:
+        record("youtube", "YouTube — الأكثر رواجًا", "youtube", False, 0, "لم يُضبط مفتاح YOUTUBE_API_KEY في GitHub Secrets", None)
+        return {"generated_at": NOW.isoformat(), "enabled": False, "videos": [], "regions": [], "by_region": {}}
+    regions = yt_regions(key, state)
+    vids, prev, by_region, failed = {}, state.get("yt_prev", {}), {}, []
+    jobs = [(r, None) for r in regions] + [(r, "25") for r in YT_NEWS_REGIONS if r in regions]
+    for region, cat in jobs:
+        params = {"part": "snippet,statistics,contentDetails", "chart": "mostPopular", "regionCode": region, "maxResults": 50 if not cat else 25, "key": key}
+        if cat:
+            params["videoCategoryId"] = cat
+        try:
+            r = requests.get(YT_API, params=params, timeout=20)
+            j = r.json()
+            if r.status_code != 200:
+                raise RuntimeError((j.get("error") or {}).get("message", r.status_code))
+            items = j.get("items", [])
+        except Exception as ex:
+            failed.append(f"{region}{'/أخبار' if cat else ''}: {str(ex)[:60]}")
+            if "quota" in str(ex).lower():
+                break
+            continue
+        if not cat:
+            by_region[region] = [v["id"] for v in items[:YT_PER_REGION]]
+        for rank, v in enumerate(items, 1):
+            sn, st = v.get("snippet", {}), v.get("statistics", {})
+            d = vids.setdefault(v["id"], {
+                "id": v["id"], "title": clean(sn.get("title")), "channel": sn.get("channelTitle"), "channel_id": sn.get("channelId"),
+                "published": sn.get("publishedAt"), "lang": (sn.get("defaultAudioLanguage") or sn.get("defaultLanguage") or "")[:2],
+                "thumb": ((sn.get("thumbnails") or {}).get("medium") or {}).get("url"), "duration": iso_dur((v.get("contentDetails") or {}).get("duration")),
+                "views": int(st.get("viewCount", 0) or 0), "likes": int(st.get("likeCount", 0) or 0), "comments": int(st.get("commentCount", 0) or 0),
+                "regions": {}, "news": False, "url": f"https://www.youtube.com/watch?v={v['id']}"})
+            if cat:
+                d["news"] = True
+            else:
+                d["regions"][region] = min(rank, d["regions"].get(region, 999))
+    ok = len(by_region)
+    record("youtube", f"YouTube — الأكثر رواجًا ({ok} من {len(regions)} دولة)", "youtube", ok > 0, len(vids),
+           ("تعذّر: " + "؛ ".join(failed[:8])) if failed else None, None)
+    now = NOW.timestamp()
+    new_prev = {}
+    for d in vids.values():
+        p = prev.get(d["id"])
+        if p and now - p[1] > 600 and d["views"] >= p[0]:
+            d["views_per_hour"] = round((d["views"] - p[0]) / ((now - p[1]) / 3600))
+        else:
+            age_h = max((NOW - (parse_dt(d["published"]) or NOW)).total_seconds() / 3600, 1)
+            d["views_per_hour"] = round(d["views"] / age_h)   # تقدير أولي: متوسط منذ النشر
+            d["vph_estimated"] = True
+        new_prev[d["id"]] = [d["views"], now]
+        n = len(d["regions"])
+        best = min(d["regions"].values()) if d["regions"] else 99
+        d["spread"] = n
+        d["score"] = round(n * 6 + max(0, 51 - best) * 0.5 + math.log10(d["views"] + 10) * 4 + math.log10(d["views_per_hour"] + 10) * 6, 1)
+        d["arab"] = any(CBY.get(k, {}).get("arab") for k in d["regions"])
+        d["regions"] = [{"code": k, "rank": v} for k, v in sorted(d["regions"].items(), key=lambda kv: kv[1])]
+    state["yt_prev"] = new_prev
+    ranked = sorted(vids.values(), key=lambda d: -d["score"])
+    keep = {i for ids in by_region.values() for i in ids} | {d["id"] for d in ranked[:300]} | {d["id"] for d in ranked if d["news"]}
+    out = [d for d in ranked if d["id"] in keep]
+    return {"generated_at": NOW.isoformat(), "enabled": True, "videos": out, "regions": sorted(by_region), "by_region": by_region,
+            "news_regions": YT_NEWS_REGIONS, "total_seen": len(vids)}
 
 
 # ---------------------------------------------------------------- استوديو المحتوى
@@ -1093,6 +1204,7 @@ def main():
     if brief:
         W("briefing.json", brief)
     W("studio.json", studio)
+    W("videos.json", collect_videos(state))
     W("archive_index.json", {"studio": sorted(p.stem for p in (archive / "studio").glob("*.json")) if (archive / "studio").exists() else [],
                              "days": sorted(p.stem for p in (archive / "days").glob("*.json")) if (archive / "days").exists() else [],
                              "briefings": sorted(p.stem for p in (archive / "briefings").glob("*.json")) if (archive / "briefings").exists() else []})
