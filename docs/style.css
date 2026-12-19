@@ -93,3 +93,19 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;b
 .lvbox{background:#14151A;color:#F4F1EA;border-radius:18px;padding:14px;max-width:420px;width:100%;position:relative;max-height:96vh;overflow:auto}
 .lvbox video{width:100%;border-radius:12px;background:#000;max-height:74vh}.lvhead{font-weight:900;font-size:20px;margin:4px 0 10px}.lvhead span{font-size:13px;color:#B8B4AA;margin-inline-start:8px}
 .lvbox details{font-size:12px;color:#B8B4AA;margin-top:8px}.lvx{position:absolute;left:12px;top:10px}
+/* المونتاج */
+.veslot{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px dashed #3A3D47;border-radius:12px;margin:6px 0}
+.veslot.on{border-style:solid;border-color:#11A89B}.veslot b{min-width:150px}.veslot span{flex:1;font-size:13px;color:#B8B4AA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* استوديو الفيديو */
+.svtpl .chip{text-align:right;padding:10px 14px;line-height:1.4}.svtpl .chip small{color:#B8B4AA;font-weight:400}
+.svm{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:13px}.svm span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svm input[type=number]{width:56px}
+.svtl{position:relative;margin:10px 0;user-select:none;direction:rtl}
+.svruler{position:relative;height:22px;border-bottom:1px solid #3A3D47;cursor:pointer;margin-right:70px}.svruler span{position:absolute;top:2px;font-size:11px;color:#8A8C96;transform:translateX(50%)}
+.svlane{position:relative;height:36px;margin:4px 0 4px 0;margin-right:70px;background:rgba(244,241,234,.04);border-radius:8px}
+.svlane em{position:absolute;right:-70px;width:64px;top:9px;font-size:12px;color:#B8B4AA;font-style:normal}
+.svb{position:absolute;top:3px;height:30px;border-radius:7px;font-size:12px;color:#14151A;padding:6px 8px 0;overflow:hidden;white-space:nowrap;box-sizing:border-box;font-weight:700}
+.svmedia .svb{background:#3A3D47;color:#F4F1EA;border-left:1px solid #14151A}.svmedia .svb.card,.svmedia .svb.intro,.svmedia .svb.outro{background:#5B45D6}
+.svb.it{cursor:grab}.svb.sel{outline:3px solid #F4F1EA}.svh{position:absolute;left:0;top:0;width:10px;height:100%;cursor:ew-resize;background:rgba(20,21,26,.35)}
+.svph{position:absolute;top:0;bottom:0;width:2px;background:#FF4D2E;pointer-events:none}
+.sved{border:1px solid #3A3D47;border-radius:12px;padding:12px;margin-top:8px}
+#svtime{direction:ltr}

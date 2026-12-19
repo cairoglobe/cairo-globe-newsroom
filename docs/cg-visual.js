@@ -108,10 +108,10 @@ VIEW_STATE.visual = { tab: "motion" };
 VIEWS.visual = () => {
   const v = VIEW_STATE.visual, tb = (k, n) => `<button class="${v.tab === k ? "on" : ""}" onclick="VIEW_STATE.visual.tab='${k}';route()">${n}</button>`;
   return `<h1>المحتوى <em>المرئي</em></h1><p class="sub">جرافيك القناة المتحرك، ومحرر الفيديو بهوية كايرو جلوب، والريلز، والفيديوهات الأكثر انتشارًا. كل شيء يتصدّر فيديو من المتصفح مباشرة.</p>
-  <div class="tabs">${tb("motion", "جرافيك القناة (حركة)")}${tb("editor", "محرر الفيديو بالهوية")}${tb("trend", "الفيديوهات الأكثر انتشارًا")}</div>
-  ${v.tab === "motion" ? motionUI() : v.tab === "editor" ? editorUI() : `<div class="note">صفحة الفيديوهات الأكثر انتشارًا عالميًا وفي كل دولة.</div><a class="btn" href="#/videos">افتح الفيديوهات الأكثر انتشارًا ←</a>`}`;
+  <div class="tabs">${tb("motion", "جرافيك القناة (حركة)")}${tb("studio", "استوديو الفيديو ★")}${tb("editor", "المونتاج والترجمة")}${tb("trend", "الفيديوهات الأكثر انتشارًا")}</div>
+  ${v.tab === "motion" ? motionUI() : v.tab === "studio" ? studioUI() : v.tab === "editor" ? editorUI() : `<div class="note">صفحة الفيديوهات الأكثر انتشارًا عالميًا وفي كل دولة.</div><a class="btn" href="#/videos">افتح الفيديوهات الأكثر انتشارًا ←</a>`}`;
 };
-AFTER.visual = () => { if (VIEW_STATE.visual.tab === "motion") motionAfter(); if (VIEW_STATE.visual.tab === "editor") editorAfter(); };
+AFTER.visual = () => { if (VIEW_STATE.visual.tab === "motion") motionAfter(); if (VIEW_STATE.visual.tab === "editor") editorAfter(); if (VIEW_STATE.visual.tab === "studio") studioAfter(); };
 
 function motionUI() {
   const T = MOT[MO.tpl], fld = k => { const [lbl, ty] = F[k] || [k, "text"]; const v = MO.d[k]; return ty === "list" ? `<label class="fl">${k === "points" && MO.tpl === "lineup" ? "الضيوف (كل سطر: الاسم | الصفة)" : lbl}<textarea data-m="${k}" style="min-height:110px" oninput="moEdit(this)">${esc((v || []).join("\n"))}</textarea></label>` : `<label class="fl">${lbl}<input data-m="${k}" value="${esc(v || "")}" oninput="moEdit(this)"></label>`; };
@@ -137,8 +137,8 @@ function moFrame() { const c = $("#moc"); if (!c) return; const T = MOT[MO.tpl];
 window.moPlay = (onEnd) => { moStop(); const T = MOT[MO.tpl]; MO.playing = true; const start = performance.now(); MO.t = 0;
   const loop = now => { MO.t = (now - start) / 1000; if (MO.t >= T.dur) { MO.t = T.dur; moFrame(); MO.playing = false; if (typeof onEnd === "function") onEnd(); return; } moFrame(); MO.raf = requestAnimationFrame(loop); }; MO.raf = requestAnimationFrame(loop); };
 window.moStop = () => { cancelAnimationFrame(MO.raf); MO.playing = false; };
-function recorderFor(stream) {
-  const types = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm;codecs=vp9", "video/webm"]; const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+function recorderFor(stream, preferMp4 = false) {
+  const types = [...(preferMp4 ? ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1,mp4a"] : []), "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm;codecs=vp9", "video/webm"]; const mime = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!mime) throw new Error("المتصفح لا يدعم تسجيل الفيديو — استخدم Chrome أو Edge على الكمبيوتر");
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6 }), chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data); return { rec, chunks, mime };
 }
@@ -148,55 +148,180 @@ window.moRecord = () => {
     rec.start(); moPlay(() => setTimeout(() => rec.stop(), 300)); } catch (e) { toast(e.message); }
 };
 
-/* ---------- محرر الفيديو بالهوية ---------- */
-const VE = { file: null, aspect: "9:16", hook: "", key: "", name: "", role: "", lowerAt: 4, subs: "", source: "", end: true, logo: true, verify: false };
+/* ---------- المونتاج بالهوية: مقدمة + فيديو + نهاية ← فيديو واحد، مع الخط والكلام والترجمة ---------- */
+const VE = { aspect: "9:16", fit: "cover", hook: "", key: "", name: "", role: "", lowerAt: 4, subs: "", subs2: "", subMode: "ar", texts: "", textPos: "top", source: "",
+  end: true, logo: true, logoAll: false, font: "Cairo", size: 100, subColor: "#F4F1EA", subBg: true, mp4: true,
+  el: { intro: null, main: null, outro: null }, names: { intro: "", main: "", outro: "" }, files: {}, src: {}, actx: null, dest: null, playing: false, t: 0 };
 const ASP = { "9:16": [1080, 1920, "ريلز/ستوري 9:16"], "1:1": [1080, 1080, "مربع 1:1"], "16:9": [1920, 1080, "يوتيوب/القناة 16:9"], "4:5": [1080, 1350, "فيسبوك 4:5"] };
+const VE_FONTS = { "Cairo": "Cairo", "Tajawal": "Tajawal", "Almarai": "Almarai", "Noto Kufi Arabic": "Noto Kufi Arabic", "IBM Plex Sans Arabic": "IBM Plex Sans Arabic", "Readex Pro": "Readex Pro" };
+const VE_SLOTS = { intro: "1) المقدمة (اختياري)", main: "2) الفيديو الأساسي", outro: "3) النهاية (اختياري)" };
+const VE_END = 2.4;
+(function veLoadFonts() { if (document.getElementById("vefonts")) return; const l = document.createElement("link"); l.id = "vefonts"; l.rel = "stylesheet";
+  l.href = "https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&family=Almarai:wght@700;800&family=Noto+Kufi+Arabic:wght@600;800&family=IBM+Plex+Sans+Arabic:wght@600;700&family=Readex+Pro:wght@600;700&display=swap"; document.head.appendChild(l); })();
+const vf = (w, px) => `${w} ${Math.round(px * VE.size / 100)}px "${VE.font}", Cairo`;
+
 function editorUI() {
   const inp = (k, ph) => `<label class="fl">${ph}<input value="${esc(VE[k])}" oninput="VE['${k}']=this.value;veFrame()"></label>`;
+  const slot = k => `<div class="veslot ${VE.el[k] ? "on" : ""}"><b>${VE_SLOTS[k]}</b><span>${VE.el[k] ? esc(VE.names[k]) + " · " + fmtT(VE.el[k].duration) : "لم يُرفع"}</span>
+    <label class="btn ghost">${VE.el[k] ? "تغيير" : "ارفع"}<input type="file" accept="video/*" hidden onchange="veLoad('${k}',this)"></label>${VE.el[k] ? `<button class="btn ghost" onclick="veClear('${k}')">✕</button>` : ""}</div>`;
   return `<div class="grid g2"><div class="panel">
-  <label class="fl">الفيديو (لقطات حقيقية) <input type="file" accept="video/*" id="vefile"></label>
+  <h3>الملفات</h3>${slot("intro")}${slot("main")}${slot("outro")}
+  <div class="note">الثلاثة بيتجمعوا بالترتيب في فيديو واحد. لو ما رفعتش نهاية، يتحط كارت نهاية كايرو جلوب (لو متعلّم).</div>
   <div class="filters"><label>المقاس <select onchange="VE.aspect=this.value;veSize();veFrame()">${Object.entries(ASP).map(([k, v]) => `<option value="${k}" ${VE.aspect === k ? "selected" : ""}>${v[2]}</option>`).join("")}</select></label>
-  <label><input type="checkbox" ${VE.logo ? "checked" : ""} onchange="VE.logo=this.checked;veFrame()"> الشعار في الركن</label><label><input type="checkbox" ${VE.end ? "checked" : ""} onchange="VE.end=this.checked"> كارت النهاية (ثانيتين)</label></div>
-  ${inp("hook", "جملة الخطّاف (أول 3 ثوانٍ)")}${inp("key", "الكلمة الملوّنة في الخطّاف")}${inp("name", "اسم المتحدث (يظهر أسفل الشاشة)")}${inp("role", "صفة المتحدث")}
+   <label>العرض <select onchange="VE.fit=this.value;veFrame()"><option value="cover" ${VE.fit === "cover" ? "selected" : ""}>يملأ الشاشة (قص)</option><option value="contain" ${VE.fit === "contain" ? "selected" : ""}>الفيديو كامل</option></select></label></div>
+  <div class="filters"><label><input type="checkbox" ${VE.logo ? "checked" : ""} onchange="VE.logo=this.checked;veFrame()"> الشعار في الركن</label>
+   <label><input type="checkbox" ${VE.logoAll ? "checked" : ""} onchange="VE.logoAll=this.checked;veFrame()"> الشعار على المقدمة والنهاية كمان</label>
+   <label><input type="checkbox" ${VE.end ? "checked" : ""} onchange="VE.end=this.checked;veDur()"> كارت نهاية كايرو جلوب لو مفيش نهاية</label></div>
+
+  <h3>الخط والكلام</h3>
+  <div class="filters"><label>الخط <select onchange="VE.font=this.value;document.fonts.load('800 40px &quot;'+this.value+'&quot;','عربي').then(veFrame)">${Object.keys(VE_FONTS).map(f => `<option ${VE.font === f ? "selected" : ""}>${f}</option>`).join("")}</select></label>
+   <label>الحجم <input type="range" min="70" max="150" value="${VE.size}" oninput="VE.size=+this.value;veFrame()"></label>
+   <label>لون الترجمة <input type="color" value="${VE.subColor}" oninput="VE.subColor=this.value;veFrame()"></label>
+   <label><input type="checkbox" ${VE.subBg ? "checked" : ""} onchange="VE.subBg=this.checked;veFrame()"> خلفية ورا الترجمة</label></div>
+  ${inp("hook", "جملة الخطّاف (أول 3 ثوانٍ من الفيديو الأساسي)")}${inp("key", "الكلمة الملوّنة في الخطّاف")}
+  ${inp("name", "اسم المتحدث (يظهر أسفل الشاشة)")}${inp("role", "صفة المتحدث")}
   <label class="fl">ظهور الاسم عند الثانية <input type="number" min="0" value="${VE.lowerAt}" oninput="VE.lowerAt=+this.value;veFrame()"></label>
-  <label class="fl">الترجمة المحروقة — كل سطر: البداية-النهاية | النص (مثال: 0:03-0:06 | قال الوزير…)<textarea style="min-height:140px" oninput="VE.subs=this.value;veFrame()">${esc(VE.subs)}</textarea></label>
+  <label class="fl">نصوص على الشاشة — كل سطر: البداية-النهاية | النص | كلمة ملوّنة (اختياري)<textarea style="min-height:80px" placeholder="0:05-0:09 | 233 طفلًا في أكبر تجربة | 233" oninput="VE.texts=this.value;veFrame()">${esc(VE.texts)}</textarea></label>
+  <div class="filters"><label>مكان النصوص <select onchange="VE.textPos=this.value;veFrame()">${[["top", "فوق"], ["middle", "النص"], ["bottom", "تحت"]].map(([k, n]) => `<option value="${k}" ${VE.textPos === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
+
+  <h3>الترجمة</h3>
+  <div class="filters"><label class="btn ghost">ارفع ملف ترجمة (SRT / VTT)<input type="file" accept=".srt,.vtt,text/plain" hidden onchange="veSrt(this)"></label>
+   <button class="btn ghost" id="vetr" onclick="veTranscribe()">تفريغ الكلام تلقائيًا (Gemini)</button>
+   <button class="btn ghost" id="vetl" onclick="veTranslate()">ترجم للغة التانية (Gemini)</button>
+   <button class="btn ghost" onclick="veSaveSrt()">تنزيل SRT</button></div>
+  <label class="fl">الترجمة — كل سطر: البداية-النهاية | النص (الوقت من بداية الفيديو الأساسي)<textarea id="vesubs" style="min-height:130px" placeholder="0:03-0:06 | قال الوزير…" oninput="VE.subs=this.value;veFrame()">${esc(VE.subs)}</textarea></label>
+  <label class="fl">الترجمة باللغة التانية (اختياري)<textarea id="vesubs2" style="min-height:90px" placeholder="0:03-0:06 | The minister said…" oninput="VE.subs2=this.value;veFrame()">${esc(VE.subs2)}</textarea></label>
+  <div class="filters"><label>يظهر على الفيديو <select onchange="VE.subMode=this.value;veFrame()">${[["ar", "الترجمة الأولى"], ["en", "الترجمة التانية"], ["both", "الاتنين"], ["none", "بدون ترجمة"]].map(([k, n]) => `<option value="${k}" ${VE.subMode === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
   ${inp("source", "المصدر (في كارت النهاية)")}
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="vePlay()">▶ معاينة</button><button class="btn ghost" onclick="$('#vev').pause()">■</button><button class="btn teal" id="verec" onclick="veExport()">تصدير الفيديو بالهوية (WebM)</button></div>
-  <div class="note">الترجمة بخط Cairo أبيض على الحبر، والخطّاف أول 3 ثوانٍ، والشعار ثابت، وكارت النهاية بالشعار و«صوت لمصر، وعين على العالم». التصدير بيشغّل الفيديو للآخر — سيب الصفحة مفتوحة.</div>
-  </div><div><canvas id="vec" style="width:100%;max-width:${VE.aspect === "16:9" ? 720 : 420}px;border-radius:12px;background:#14151A"></canvas><video id="vev" playsinline style="display:none"></video></div></div>`;
+  <div class="filters"><label><input type="checkbox" ${VE.mp4 ? "checked" : ""} onchange="VE.mp4=this.checked"> صدّر MP4 لو المتصفح يدعمه (أنسب لفيسبوك)</label></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="vePlay()">▶ معاينة</button><button class="btn ghost" onclick="veStop()">■</button><button class="btn teal" id="verec" onclick="veExport()">ادمج وصدّر الفيديو</button></div>
+  <div class="note">التصدير بيشغّل الفيديو كله من أوله لآخره بالصوت — سيب الصفحة مفتوحة وما تقفلش التبويب. استخدم Chrome أو Edge على الكمبيوتر.</div>
+  </div><div style="position:sticky;top:10px;align-self:start"><canvas id="vec" style="width:100%;max-width:${VE.aspect === "16:9" ? 720 : 420}px;border-radius:12px;background:#14151A"></canvas>
+   <input type="range" id="vescrub" min="0" max="1000" value="0" style="width:100%;max-width:420px" oninput="veSeek(this.value)"><div class="meta" id="vetime"></div><div id="veclips" style="display:none"></div></div></div>`;
 }
-const tsec = s => { const p = String(s).trim().split(":").map(Number); return p.length === 2 ? p[0] * 60 + p[1] : +p[0] || 0; };
-const parseSubs = () => VE.subs.split("\n").map(l => { const m = l.match(/^\s*([\d:.]+)\s*-\s*([\d:.]+)\s*\|\s*(.+)$/); return m ? [tsec(m[1]), tsec(m[2]), m[3].trim()] : null; }).filter(Boolean);
+const fmtT = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "—";
+const tsec = s => { const p = String(s).trim().replace(",", ".").split(":").map(Number); return p.reduce((a, v) => a * 60 + v, 0) || 0; };
+const fmtS = s => { const m = Math.floor(s / 60), r = (s % 60).toFixed(1); return `${m}:${r.padStart(4, "0")}`; };
+const parseLines = txt => String(txt || "").split("\n").map(l => { const m = l.match(/^\s*([\d:.,]+)\s*-\s*([\d:.,]+)\s*\|\s*([^|]+?)\s*(?:\|\s*(.+))?$/); return m ? [tsec(m[1]), tsec(m[2]), m[3].trim(), (m[4] || "").trim()] : null; }).filter(Boolean);
+const parseSubs = () => parseLines(VE.subs);
 function veSize() { const c = $("#vec"); if (!c) return; const [W, H] = ASP[VE.aspect]; c.width = W; c.height = H; }
-function editorAfter() { veSize(); cgFonts().then(veFrame); $("#vefile").addEventListener("change", e => { const f = e.target.files[0]; if (!f) return; const v = $("#vev"); v.src = URL.createObjectURL(f); v.onloadeddata = () => { v.currentTime = 0.1; }; v.onseeked = veFrame; v.ontimeupdate = () => { if (v.paused) veFrame(); }; }); }
-function veFrame(tOverride) {
-  const c = $("#vec"); if (!c) return; const x = c.getContext("2d"), [W, H] = ASP[VE.aspect], v = $("#vev"), t = tOverride ?? (v?.currentTime || 0);
+function editorAfter() { veSize(); Object.entries(VE.el).forEach(([k, v]) => v && $("#veclips").appendChild(v)); veDur(); cgFonts().then(() => veFrame()); }
+
+/* الملفات والصوت */
+window.veLoad = (k, inp) => { const f = inp.files[0]; if (!f) return; const v = document.createElement("video"); v.playsInline = true; v.preload = "auto"; v.src = URL.createObjectURL(f);
+  v.onloadedmetadata = () => { VE.el[k] = v; VE.names[k] = f.name; VE.files[k] = f; delete VE.src[k]; route(); toast("اترفع: " + VE_SLOTS[k].replace(/^\d\) /, "")); };
+  v.onerror = () => toast("الملف ده مش فيديو يقدر المتصفح يقراه — جرّب MP4"); };
+window.veClear = k => { VE.el[k] = null; VE.names[k] = ""; delete VE.files[k]; delete VE.src[k]; route(); };
+function veAudio() {
+  VE.actx = VE.actx || new (window.AudioContext || window.webkitAudioContext)(); VE.dest = VE.dest || VE.actx.createMediaStreamDestination();
+  Object.entries(VE.el).forEach(([k, v]) => { if (v && !VE.src[k]) { const s = VE.actx.createMediaElementSource(v); s.connect(VE.actx.destination); s.connect(VE.dest); VE.src[k] = s; } });
+  return VE.actx.resume();
+}
+function veSegs() { const L = []; let t = 0; for (const k of ["intro", "main", "outro"]) { const v = VE.el[k]; if (v) { L.push({ k, v, a: t, d: v.duration }); t += v.duration; } }
+  if (!VE.el.outro && VE.end && VE.el.main) { L.push({ k: "card", a: t, d: VE_END }); t += VE_END; } return { L, T: t }; }
+function veDur() { const { T } = veSegs(); const el = $("#vetime"); if (el) el.textContent = T ? `المدة الكلية: ${fmtT(T)}` : ""; return T; }
+const veAt = t => { const { L } = veSegs(); return L.find(s => t >= s.a && t < s.a + s.d) || L[L.length - 1]; };
+
+/* الرسم */
+function veDraw(x, v, W, H) {
+  if (!v || v.readyState < 2) return false; const r = VE.fit === "cover" ? Math.max(W / v.videoWidth, H / v.videoHeight) : Math.min(W / v.videoWidth, H / v.videoHeight);
+  const dw = v.videoWidth * r, dh = v.videoHeight * r; x.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); return true;
+}
+function veBox(x, lines, W, yTop, px, color, bg) {
+  const lh = px * 1.45, bh = lines.length * lh + 26, bw = Math.max(...lines.map(l => x.measureText(l).width)) + 56;
+  if (bg) { x.fillStyle = "rgba(20,21,26,.82)"; cgRound(x, (W - bw) / 2, yTop, bw, bh, 14); x.fill(); }
+  x.fillStyle = color; x.textAlign = "center"; x.direction = /[\u0600-\u06FF]/.test(lines.join("")) ? "rtl" : "ltr"; if (!bg) { x.shadowColor = "rgba(0,0,0,.85)"; x.shadowBlur = 10; }
+  lines.forEach((l, i) => x.fillText(l, W / 2, yTop + 13 + (i + .78) * lh)); x.shadowBlur = 0; return bh;
+}
+function veFrame(tOv) {
+  const c = $("#vec"); if (!c) return; const x = c.getContext("2d"), [W, H] = ASP[VE.aspect], t = tOv ?? VE.t, s = veAt(t), safeT = H > W ? 250 : 60, safeB = H > W ? 300 : 80, P = H > W;
   x.fillStyle = CG.ink; x.fillRect(0, 0, W, H);
-  if (v && v.readyState >= 2) { const s = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s; x.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); }
-  else { x.fillStyle = "#8A8C96"; x.font = "600 34px Cairo"; x.textAlign = "center"; x.fillText("ارفع الفيديو", W / 2, H / 2); }
-  const safeT = H > W ? 250 : 60, safeB = H > W ? 300 : 80;
-  if (VE.logo) cgLogo(x, 48, safeT + 10, H > W ? 22 : 26, "dark");
-  if (VE.hook && t < 3.2) { const k = Math.min(ease(seg(t, 0, .35)), 1 - ease(seg(t, 2.8, 3.2))); x.globalAlpha = k; x.font = `900 ${H > W ? 76 : 64}px Cairo`; const lines = cgWrap(x, VE.hook, W - 160).slice(0, 3); let y = safeT + 80;
-    lines.forEach(l => { const lw = x.measureText(l).width; x.fillStyle = CG.ink; x.fillRect(W - 64 - lw - 40, y, lw + 40, (H > W ? 76 : 64) * 1.35); cgRich(x, l, W - 84, y + (H > W ? 76 : 64) * 1.05, VE.key, CG.orange, CG.paper); y += (H > W ? 76 : 64) * 1.35; }); x.globalAlpha = 1; }
-  if (VE.name && t >= VE.lowerAt && t < VE.lowerAt + 6) lowerThirdSmall(x, W, H, t - VE.lowerAt, safeB);
-  const sub = parseSubs().find(([a, b]) => t >= a && t < b); if (sub) { x.font = `700 ${H > W ? 50 : 44}px Cairo`; const ls = cgWrap(x, sub[2], W - 200).slice(0, 2), lh = (H > W ? 50 : 44) * 1.45, bh = ls.length * lh + 30;
-    x.fillStyle = "rgba(20,21,26,.82)"; const bw = Math.max(...ls.map(l => x.measureText(l).width)) + 60; cgRound(x, (W - bw) / 2, H - safeB - bh - 40, bw, bh, 14); x.fill(); x.fillStyle = CG.paper; x.textAlign = "center"; x.direction = "rtl"; ls.forEach((l, i) => x.fillText(l, W / 2, H - safeB - bh - 40 + 15 + (i + .78) * lh)); }
+  if (!s) { x.fillStyle = "#8A8C96"; x.font = "600 34px Cairo"; x.textAlign = "center"; x.direction = "rtl"; x.fillText("ارفع الفيديو الأساسي", W / 2, H / 2); return; }
+  if (s.k === "card") { veEnd(x, W, H, t - s.a); return; }
+  veDraw(x, s.v, W, H);
+  if (VE.logo && (s.k === "main" || VE.logoAll)) cgLogo(x, 48, safeT + 10, P ? 22 : 26, "dark");
+  if (s.k !== "main") { x.fillStyle = CG.orange; x.fillRect(0, H - 12, W, 12); return; }
+  const lt = t - s.a;
+  if (VE.hook && lt < 3.2) { const fs = Math.round((P ? 76 : 64) * VE.size / 100), k = Math.min(ease(seg(lt, 0, .35)), 1 - ease(seg(lt, 2.8, 3.2))); x.globalAlpha = k; x.font = vf(900, P ? 76 : 64); x.direction = "rtl";
+    const lines = cgWrap(x, VE.hook, W - 160).slice(0, 3); let y = safeT + 80;
+    lines.forEach(l => { const lw = x.measureText(l).width; x.fillStyle = CG.ink; x.fillRect(W - 64 - lw - 40, y, lw + 40, fs * 1.35); x.font = vf(900, P ? 76 : 64); cgRich(x, l, W - 84, y + fs * 1.05, VE.key, CG.orange, CG.paper); y += fs * 1.35; }); x.globalAlpha = 1; }
+  if (VE.name && lt >= VE.lowerAt && lt < VE.lowerAt + 6) lowerThirdSmall(x, W, H, lt - VE.lowerAt, safeB);
+  // نصوص على الشاشة
+  parseLines(VE.texts).filter(([a, b]) => lt >= a && lt < b).slice(0, 1).forEach(([a, b, txt, key]) => {
+    const fs = Math.round((P ? 64 : 56) * VE.size / 100), k = Math.min(ease(seg(lt, a, a + .3)), 1 - ease(seg(lt, b - .3, b))); x.globalAlpha = k; x.font = vf(900, P ? 64 : 56); x.direction = "rtl";
+    const lines = cgWrap(x, txt, W - 200).slice(0, 3), bh = lines.length * fs * 1.4 + 40, y0 = VE.textPos === "top" ? safeT + 90 : VE.textPos === "middle" ? (H - bh) / 2 : H - safeB - bh - 260;
+    const bw = Math.max(...lines.map(l => x.measureText(l).width)) + 80; x.fillStyle = "rgba(20,21,26,.88)"; cgRound(x, (W - bw) / 2, y0, bw, bh, 18); x.fill(); x.fillStyle = CG.orange; x.fillRect((W + bw) / 2 - 10, y0, 10, bh);
+    lines.forEach((l, i) => { x.font = vf(900, P ? 64 : 56); x.textAlign = "right"; const lw = x.measureText(l).width; cgRich(x, l, W / 2 + lw / 2, y0 + 20 + (i + .8) * fs * 1.4, key, CG.orange, CG.paper); }); x.globalAlpha = 1; });
+  // الترجمة
+  if (VE.subMode !== "none") {
+    const s1 = (VE.subMode === "ar" || VE.subMode === "both") ? parseLines(VE.subs).find(([a, b]) => lt >= a && lt < b) : null;
+    const s2 = (VE.subMode === "en" || VE.subMode === "both") ? parseLines(VE.subs2).find(([a, b]) => lt >= a && lt < b) : null;
+    let y = H - safeB - 20;
+    if (s2) { x.font = vf(700, VE.subMode === "both" ? (P ? 36 : 32) : (P ? 50 : 44)); const px = Math.round((VE.subMode === "both" ? (P ? 36 : 32) : (P ? 50 : 44)) * VE.size / 100); const ls = cgWrap(x, s2[2], W - 200).slice(0, 2); y -= ls.length * px * 1.45 + 26; veBox(x, ls, W, y, px, VE.subMode === "both" ? CG.muted : VE.subColor, VE.subBg); y -= 10; }
+    if (s1) { x.font = vf(700, P ? 50 : 44); const px = Math.round((P ? 50 : 44) * VE.size / 100); const ls = cgWrap(x, s1[2], W - 200).slice(0, 2); y -= ls.length * px * 1.45 + 26; veBox(x, ls, W, y, px, VE.subColor, VE.subBg); }
+  }
   x.fillStyle = CG.orange; x.fillRect(0, H - 12, W, 12);
 }
-function lowerThirdSmall(x, W, H, t, safeB) { const k = inOut(t, 6, 0, .5), s = H > W ? .8 : .7; x.save(); x.translate(W, H - safeB - 210 * s); x.scale(s, s); x.translate(-W, 0); lowerThird(x, W, 210, Math.min(t, 5.99), 6, { name: VE.name, role: VE.role, acc: CG.orange, bottom: 40 }); x.restore(); }
+function lowerThirdSmall(x, W, H, t, safeB) { const s = H > W ? .8 : .7; x.save(); x.translate(W, H - safeB - 210 * s); x.scale(s, s); x.translate(-W, 0); lowerThird(x, W, 210, Math.min(t, 5.99), 6, { name: VE.name, role: VE.role, acc: CG.orange, bottom: 40 }); x.restore(); }
 function veEnd(x, W, H, t) { x.fillStyle = CG.ink; x.fillRect(0, 0, W, H); const k = ease(seg(t, 0, .5)); x.globalAlpha = k; cgMark(x, W / 2 - 90, H / 2 - 230, 180); x.textAlign = "center"; x.direction = "ltr"; x.fillStyle = CG.paper; x.font = `700 ${W > H ? 90 : 76}px ${CG_SERIF}`; x.fillText("Cairo Globe", W / 2, H / 2 + 50);
   x.direction = "rtl"; x.font = "700 40px Cairo"; x.fillStyle = CG.muted; x.fillText("صوت لمصر، وعين على العالم", W / 2, H / 2 + 120); x.fillStyle = CG.orange; x.font = "900 44px Cairo"; x.direction = "ltr"; x.fillText("cairoglobe.com", W / 2, H / 2 + 200);
   if (VE.source) { x.direction = "rtl"; x.font = "600 30px Cairo"; x.fillStyle = CG.muted; x.fillText("المصدر: " + VE.source, W / 2, H / 2 + 260); } x.globalAlpha = 1; x.fillStyle = CG.orange; x.fillRect(0, H - 12, W, 12); }
-window.vePlay = () => { const v = $("#vev"); if (!v.src) { toast("ارفع الفيديو"); return; } v.currentTime = 0; v.play(); const loop = () => { veFrame(); if (!v.paused && !v.ended) requestAnimationFrame(loop); }; requestAnimationFrame(loop); };
+
+/* التشغيل المتتابع */
+window.veSeek = async v => { veStop(); const { T } = veSegs(); VE.t = v / 1000 * T; const s = veAt(VE.t); if (s?.v) { s.v.currentTime = Math.min(VE.t - s.a, s.v.duration - .05); await new Promise(r => { s.v.onseeked = r; setTimeout(r, 400); }); } veFrame(); };
+window.veStop = () => { VE.playing = false; Object.values(VE.el).forEach(v => v && v.pause()); };
+async function veRun(onDone) {
+  const { L, T } = veSegs(); if (!VE.el.main) { toast("ارفع الفيديو الأساسي"); return false; }
+  await veAudio(); VE.playing = true; const sl = $("#vescrub");
+  for (const s of L) {
+    if (!VE.playing) return false;
+    if (s.k === "card") { const st = performance.now(); await new Promise(r => { const f = () => { VE.t = s.a + (performance.now() - st) / 1000; veFrame(); if (sl) sl.value = VE.t / T * 1000; if (VE.t < s.a + s.d && VE.playing) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); }); continue; }
+    s.v.currentTime = 0; await new Promise(r => { s.v.onseeked = r; setTimeout(r, 600); });
+    await s.v.play().catch(e => toast(e.message));
+    await new Promise(r => { const f = () => { VE.t = s.a + s.v.currentTime; veFrame(); if (sl) sl.value = VE.t / T * 1000; if (!s.v.ended && !s.v.paused && VE.playing) requestAnimationFrame(f); else r(); }; requestAnimationFrame(f); });
+  }
+  VE.playing = false; onDone && onDone(); return true;
+}
+window.vePlay = () => veRun();
 window.veExport = async () => {
-  const v = $("#vev"), c = $("#vec"); if (!v.src) { toast("ارفع الفيديو"); return; }
-  try { const stream = c.captureStream(30); let aud = null; try { aud = (v.captureStream || v.mozCaptureStream).call(v); aud.getAudioTracks().forEach(tr => stream.addTrack(tr)); } catch { }
-    const { rec, chunks } = recorderFor(stream), b = $("#verec"); b.disabled = true; b.textContent = "جارٍ التصدير…";
-    rec.onstop = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(chunks, { type: "video/webm" })); a.download = `cairo-globe-video-${Date.now()}.webm`; a.click(); b.disabled = false; b.textContent = "تصدير الفيديو بالهوية (WebM)"; toast("نزل الفيديو"); };
-    v.currentTime = 0; await new Promise(r => v.onseeked = r); v.onseeked = veFrame; rec.start(); await v.play();
-    const [W, H] = ASP[VE.aspect];
-    const loop = () => { if (!v.ended) { veFrame(); requestAnimationFrame(loop); return; }
-      if (!VE.end) { rec.stop(); return; } const st = performance.now(), x = c.getContext("2d"); const end = () => { const t = (performance.now() - st) / 1000; veEnd(x, W, H, t); if (t < 2.4) requestAnimationFrame(end); else rec.stop(); }; requestAnimationFrame(end); };
-    requestAnimationFrame(loop);
-  } catch (e) { toast(e.message); }
+  if (!VE.el.main) return toast("ارفع الفيديو الأساسي"); const c = $("#vec"), b = $("#verec");
+  try { await veAudio(); const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...VE.dest.stream.getAudioTracks()]);
+    const { rec, chunks, mime } = recorderFor(stream, VE.mp4); b.disabled = true; b.textContent = "بيدمج… سيب الصفحة مفتوحة";
+    rec.onstop = () => { const ext = mime.includes("mp4") ? "mp4" : "webm", a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(chunks, { type: mime.split(";")[0] })); a.download = `cairo-globe-video-${Date.now()}.${ext}`; a.click(); b.disabled = false; b.textContent = "ادمج وصدّر الفيديو"; toast(`نزل الفيديو (${ext.toUpperCase()})`); };
+    rec.start(); const ok = await veRun(); setTimeout(() => rec.stop(), 300); if (!ok) toast("اتوقف قبل ما يخلص — الملف هينزل لحد اللي اتسجّل");
+  } catch (e) { b.disabled = false; b.textContent = "ادمج وصدّر الفيديو"; toast(e.message); }
 };
+
+/* الترجمة: ملف SRT، تفريغ تلقائي، ترجمة، تنزيل */
+window.veSrt = inp => { const f = inp.files[0]; if (!f) return; f.text().then(txt => {
+  const out = []; txt.replace(/\r/g, "").split(/\n\s*\n/).forEach(b => { const m = b.match(/(\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}|\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}|\d{1,2}:\d{2}[.,]\d{1,3})[^\n]*\n([\s\S]+)/); if (m) out.push(`${fmtS(tsec(m[1]))}-${fmtS(tsec(m[2]))} | ${m[3].replace(/<[^>]+>/g, "").replace(/\n/g, " ").trim()}`); });
+  if (!out.length) return toast("الملف مش بصيغة SRT أو VTT"); VE.subs = out.join("\n"); $("#vesubs").value = VE.subs; veFrame(); toast(`${out.length} سطر ترجمة`); }); };
+async function veGemini(parts) {
+  const key = store.get("gemini_key", ""); if (!key) throw new Error("أضف مفتاح Gemini من Settings");
+  let last; for (const m of [...new Set([store.get("gemini_model", GEMINI_DEFAULT), ...GEMINI_FALLBACKS])]) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts }] }) });
+    const j = await r.json().catch(() => ({})); if (r.ok) return j.candidates?.[0]?.content?.parts?.map(p => p.text).filter(Boolean).join("") || "";
+    last = new Error(j.error?.message || r.status); if (!(r.status === 404 || /not found|not supported|no longer/i.test(j.error?.message || ""))) throw last; }
+  throw last;
+}
+const toLines = arr => arr.filter(x => x && x.text).map(x => `${fmtS(+x.start)}-${fmtS(+x.end)} | ${String(x.text).trim()}`).join("\n");
+window.veTranscribe = async () => {
+  const f = VE.files.main; if (!f) return toast("ارفع الفيديو الأساسي"); if (f.size > 18e6) return toast("الفيديو أكبر من 18 ميجا — Gemini المجاني مش هيقبله مباشرة. قصّ الجزء المهم، أو ارفع ملف SRT، أو اكتب الترجمة.");
+  const b = $("#vetr"); b.disabled = true; b.textContent = "بيسمع الفيديو…";
+  try { const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(f); });
+    const txt = await veGemini([{ inline_data: { mime_type: f.type || "video/mp4", data } }, { text: `فرّغ الكلام المنطوق في هذا الفيديو كما قيل بالضبط وبنفس لغته، مقسّمًا إلى سطور ترجمة قصيرة (من 3 إلى 9 كلمات) مع توقيت كل سطر بالثواني من بداية الفيديو. لا تضف أي كلمة لم تُنطق، ولا تصف الأصوات. إن لم يكن هناك كلام أعد []. أعد JSON فقط: [{"start":0.0,"end":2.4,"text":"..."}]` }]);
+    const arr = parseJSON(txt); if (!Array.isArray(arr) || !arr.length) throw new Error("ما لقاش كلام منطوق");
+    VE.subs = toLines(arr); $("#vesubs").value = VE.subs; veFrame(); toast(`${arr.length} سطر — راجعهم قبل التصدير`);
+  } catch (e) { toast("التفريغ: " + e.message); } b.disabled = false; b.textContent = "تفريغ الكلام تلقائيًا (Gemini)";
+};
+window.veTranslate = async () => {
+  const L = parseLines(VE.subs); if (!L.length) return toast("اكتب أو فرّغ الترجمة الأولى الأول"); const b = $("#vetl"); b.disabled = true; b.textContent = "بيترجم…";
+  try { const ar = /[\u0600-\u06FF]/.test(L.map(x => x[2]).join(" ")), target = ar ? "الإنجليزية" : "العربية الفصحى المبسطة";
+    const txt = await veGemini([{ text: `ترجم سطور الترجمة التالية إلى ${target} ترجمة صحفية دقيقة وقصيرة تصلح كترجمة على الشاشة. احتفظ بنفس عدد السطور ونفس الترتيب، ولا تضف معلومات. أعد JSON فقط: ["سطر 1","سطر 2",...]\n\n${JSON.stringify(L.map(x => x[2]))}` }]);
+    const arr = parseJSON(txt); if (!Array.isArray(arr)) throw new Error("رد غير مفهوم");
+    VE.subs2 = L.map((x, i) => `${fmtS(x[0])}-${fmtS(x[1])} | ${arr[i] || ""}`).join("\n"); $("#vesubs2").value = VE.subs2; if (VE.subMode === "ar") VE.subMode = "both"; route(); toast("الترجمة التانية جاهزة — راجعها");
+  } catch (e) { toast("الترجمة: " + e.message); } b.disabled = false; b.textContent = "ترجم للغة التانية (Gemini)";
+};
+window.veSaveSrt = () => { const L = parseLines(VE.subMode === "en" ? VE.subs2 : VE.subs); if (!L.length) return toast("مفيش ترجمة");
+  const off = VE.el.intro ? VE.el.intro.duration : 0, ts = s => { s += off; const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = Math.floor(s % 60), ms = Math.round((s % 1) * 1000); return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")},${String(ms).padStart(3, "0")}`; };
+  const srt = L.map((x, i) => `${i + 1}\n${ts(x[0])} --> ${ts(x[1])}\n${x[2]}\n`).join("\n"), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([srt], { type: "text/plain" })); a.download = "cairo-globe-subtitles.srt"; a.click(); };
