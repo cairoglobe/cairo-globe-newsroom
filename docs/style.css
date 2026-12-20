@@ -109,3 +109,30 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;b
 .svph{position:absolute;top:0;bottom:0;width:2px;background:#FF4D2E;pointer-events:none}
 .sved{border:1px solid #3A3D47;border-radius:12px;padding:12px;margin-top:8px}
 #svtime{direction:ltr}
+/* عين على العالم — الدخول والفريق */
+html.ph-locked body>*:not(#phgate){display:none!important}
+#phgate{position:fixed;inset:0;z-index:9999;background:#14151A;color:#F4F1EA;font-family:Cairo,sans-serif;overflow:auto}
+.ph-wrap{display:flex;min-height:100%}
+.ph-hero{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:40px 8vw;background:radial-gradient(circle at 30% 30%,#FF4D2E22,transparent 55%),radial-gradient(circle at 80% 85%,#11A89B22,transparent 50%),#14151A}
+.ph-beam{position:absolute;top:-20%;left:-30%;width:120%;height:140%;background:conic-gradient(from 200deg at 50% 50%,transparent 0deg,#FF4D2E14 20deg,transparent 40deg);animation:phspin 14s linear infinite;pointer-events:none}
+@keyframes phspin{to{transform:rotate(360deg)}}
+.ph-logo{display:flex;align-items:center;gap:18px;position:relative}.ph-name{font-size:clamp(40px,4.6vw,64px);font-weight:900;line-height:1.05}.ph-en{font-family:'Libre Baskerville',serif;font-size:20px;color:#B8B4AA;margin-top:6px;letter-spacing:1px}
+.ph-tag{font-size:clamp(20px,2.2vw,30px);font-weight:800;margin-top:36px;line-height:1.5;position:relative}.ph-tag span{color:#FF4D2E}
+.ph-desc{font-size:16px;color:#B8B4AA;margin-top:16px;max-width:520px;line-height:1.8;position:relative}.ph-cg{position:absolute;bottom:28px;right:8vw;font-weight:800;color:#B8B4AA}
+.ph-card{width:min(520px,100%);flex:none;background:#1B1C22;border-right:1px solid #2F323C;display:flex;flex-direction:column;justify-content:center;padding:40px 56px;box-sizing:border-box}
+.ph-card h2{font-size:32px;font-weight:900;margin:0}.ph-sub{color:#B8B4AA;margin:4px 0 22px}
+.ph-card label{display:block;font-size:14px;color:#B8B4AA;font-weight:700;margin-top:14px}
+.ph-card input[type=email],.ph-card input[type=password],.ph-card input[type=text]{width:100%;box-sizing:border-box;height:54px;margin-top:8px;border:1px solid #3A3D47;border-radius:12px;background:#14151A;color:#F4F1EA;font-size:17px;padding:0 14px;font-family:inherit}
+.ph-card input:focus{outline:none;border:2px solid #FF4D2E}
+.ph-pw{position:relative;display:block}.ph-pw button{position:absolute;left:10px;top:20px;background:none;border:0;color:#B8B4AA;font-family:inherit;cursor:pointer}
+.ph-row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:14px}.ph-row a{color:#11A89B;font-weight:700}.ph-chk{display:flex!important;gap:8px;align-items:center;margin:0!important;color:#F4F1EA!important}
+.ph-go{margin-top:24px;height:56px;border:0;border-radius:12px;background:#FF4D2E;color:#14151A;font-size:19px;font-weight:900;font-family:inherit;cursor:pointer;width:100%}.ph-go:disabled{opacity:.6}
+.ph-note{margin-top:18px;background:#14151A;border-radius:12px;padding:12px 14px;font-size:14px;color:#B8B4AA;line-height:1.7;border-right:4px solid #A99BFF}.ph-note.err{border-color:#FF4D2E;color:#F4F1EA}.ph-note.ok{border-color:#11A89B;color:#F4F1EA}
+@media(max-width:860px){.ph-wrap{flex-direction:column}.ph-hero{padding:40px 24px 60px}.ph-card{width:100%;padding:30px 24px}.ph-cg{right:24px}}
+.ph-user{display:flex;align-items:center;gap:8px;margin-inline-start:12px}.ph-av{width:34px;height:34px;border-radius:50%;color:#14151A;font-weight:900;display:flex;align-items:center;justify-content:center}
+.ph-who{display:flex;flex-direction:column;line-height:1.15;font-size:13px}.ph-who small{color:#B8B4AA}.ph-user button{background:none;border:1px solid #3A3D47;color:inherit;border-radius:8px;padding:4px 10px;font-family:inherit;cursor:pointer}
+.ph-mark{flex:none}
+.ph-table{width:100%;border-collapse:collapse;font-size:15px}.ph-table th{text-align:right;color:#B8B4AA;font-weight:700;padding:8px;border-bottom:1px solid #2F323C}.ph-table td{padding:10px 8px;border-bottom:1px solid #2F323C}.ph-table tr.off{opacity:.5}
+.ph-addbox{border:1px solid #FF4D2E}
+@media(max-width:700px){.ph-who{display:none}}
+.fl input[type=email],.ph-addbox input{width:100%;box-sizing:border-box;background:#14151A;color:#F4F1EA;border:1px solid #3A3D47;border-radius:10px;padding:10px 12px;font-family:inherit;font-size:15px}

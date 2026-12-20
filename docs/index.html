@@ -2,11 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://commons.wikimedia.org https://api.openverse.org https://cairoglobe.com https://*.cairoglobe.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://generativelanguage.googleapis.com https://commons.wikimedia.org https://api.openverse.org https://cairoglobe.com https://*.cairoglobe.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>CAIRO GLOBE — غرفة الأخبار</title>
+<title>عين على العالم — غرفة أخبار كايرو جلوب</title>
+<script>document.documentElement.classList.add("ph-locked")</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Libre+Baskerville:wght@700&display=swap" rel="stylesheet">
@@ -16,8 +17,8 @@
 <header class="topbar">
   <button class="menu-btn" id="menuBtn" aria-label="القائمة">☰</button>
   <div class="brand">
-    <span class="globe">◐</span>
-    <div><b>CAIRO GLOBE</b><small>العالم من منظور عربي</small></div>
+    <svg class="ph-mark" viewBox="0 0 48 48" width="38" height="38" aria-hidden="true"><path d="M3 24 Q24 5 45 24 Q24 43 3 24 Z" fill="none" stroke="#F4F1EA" stroke-width="3.6" stroke-linejoin="round"/><circle cx="24" cy="24" r="9.5" fill="#FF4D2E"/><ellipse cx="24" cy="24" rx="4.2" ry="9.5" fill="none" stroke="#14151A" stroke-width="1.6"/><path d="M14.5 24 H33.5" stroke="#14151A" stroke-width="1.6"/><circle cx="27.5" cy="20.5" r="2" fill="#F4F1EA"/></svg>
+    <div><b>عين على العالم</b><small>غرفة أخبار كايرو جلوب</small></div>
   </div>
   <div class="search"><input id="q" type="search" placeholder="ابحث في القصص الحالية… (اسم، دولة، كلمة)"></div>
   <div class="status" id="status">جارٍ التحميل…</div>
@@ -31,6 +32,10 @@
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
 <script src="vendor/marked.min.js"></script>
+<script src="vendor/firebase/firebase-app-compat.js"></script>
+<script src="vendor/firebase/firebase-auth-compat.js"></script>
+<script src="vendor/firebase/firebase-firestore-compat.js"></script>
+<script src="pharos-config.js"></script>
 <script src="app.js"></script>
 <script src="cg-render.js"></script>
 <script src="cg-studio.js"></script>
@@ -38,5 +43,6 @@
 <script src="cg-vstudio.js"></script>
 <script src="cg-special.js"></script>
 <script src="cg-live.js"></script>
+<script src="pharos.js"></script>
 </body>
 </html>
