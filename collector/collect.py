@@ -1394,6 +1394,14 @@ def main():
     W("countries_index.json", {"generated_at": NOW.isoformat(),
                                "countries": {k: {"count": v["count"], "stories": dict(v["stories"]), "events": v.get("events", [])} for k, v in cidx.items()}})
     ok = sum(1 for h in health if h["ok"])
+    try:
+        off = [h for h in health if str(h.get("id", "")).startswith(("gov-", "def-", "gn-"))]
+        log(f"المصادر الرسمية: {sum(1 for h in off if h.get('ok'))}/{len(off)} شغالة")
+        for h in off:
+            if not h.get("ok"): log(f"  ✗ {h.get('name')} — {str(h.get('error'))[:80]}")
+        log(f"كل المصادر: {ok}/{len(health)} شغالة")
+    except Exception:
+        pass
     W("health.json", {"generated_at": NOW.isoformat(), "ok": ok, "total": len(health), "sources": health,
                       "window_articles": len(window), "languages": Counter(a["lang"] for a in window).most_common(),
                       "pub_countries": len({a.get("pub_country") for a in window if a.get("pub_country")}),
