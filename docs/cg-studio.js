@@ -5,7 +5,8 @@
 /* ---------- التنقل: صفحات الإنتاج الجديدة ---------- */
 (() => {
   const i = NAV.findIndex(n => n[0] === "write");
-  NAV.splice(i, 3, ["write", "اكتب المادة (التحرير)"], ["social", "نفّذ السوشيال"], ["visual", "المحتوى المرئي"], ["special", "خاص كايرو جلوب"], ["banner", "مصمم البنر الكلاسيكي"], ["published", "المنشور على الموقع"]);
+  const j0 = NAV.findIndex(n => n[0] === "published");
+  NAV.splice(i, j0 - i + 1, ["write", "اكتب المادة (التحرير)"], ["social", "نفّذ السوشيال"], ["visual", "المحتوى المرئي"], ["special", "خاص كايرو جلوب"], ["editor", "محرر البنرات (فوتوشوب)"], ["banner", "مصمم البنر الكلاسيكي"], ["published", "المنشور على الموقع"]);
   const j = NAV.findIndex(n => n[0] === "publish"); NAV.splice(j + 1, 0, ["write-all", "القالب الشامل (القديم)"]);
 })();
 VIEWS["write-all"] = VIEWS.write;            // الشاشة القديمة كما هي
