@@ -38,7 +38,7 @@ async function boot() {
 /* ------------------------------------------------------------ التنقل */
 const NAV = [
   ["grp", "الأهم"], ["top", "غرفة الأخبار (التقسيمة)"], ["briefing", "EDITOR'S MORNING BRIEFING"], ["studio", "استوديو المحتوى"], ["videos", "الفيديوهات الأكثر انتشارًا"],
-  ["grp", "الإنتاج"], ["write", "اكتب المادة"], ["banner", "مصمم البنر"], ["@editor.html", "محرر البنرات (فوتوشوب)"], ["published", "المنشور على الموقع"],
+  ["grp", "الإنتاج"], ["write", "اكتب المادة"], ["banner", "مصمم البنر"], ["editor", "محرر البنرات (فوتوشوب)"], ["published", "المنشور على الموقع"],
   ["grp", "اليوم"], ["dashboard", "لوحة التحكم"],
   ["grp", "الرصد"], ["world", "World News"], ["breaking", "Breaking News"], ["trends", "Global Trends"], ["next", "What's Next"], ["events", "Future Events"], ["map", "خريطة العالم والدول"],
   ["grp", "الأقسام"], ["achievements", "Human Achievements"], ["politics", "Politics & Diplomacy"], ["conflicts", "Conflicts & Crises"], ["economy", "Economy & Business"], ["science", "Science & Technology"], ["culture", "Culture & Arts"], ["sports", "Sports"], ["arab", "Arab World"],
@@ -70,7 +70,7 @@ function route() {
   const [v, arg] = location.hash.slice(2).split("/");
   const view = v || defaultView(); window.scrollTo(0, 0); resetTabCache();
   const m = $("#main");
-  if (!D.generated && !["settings", "health", "write", "write-all", "banner", "published", "social", "visual", "special", "live"].includes(view)) { m.innerHTML = noData(); return; }
+  if (!D.generated && !["settings", "health", "write", "write-all", "banner", "editor", "published", "social", "visual", "special", "live"].includes(view)) { m.innerHTML = noData(); return; }
   const fn = VIEWS[view] || (VIEWS_FILTER[view] ? () => sectionView(view) : VIEWS.dashboard);
   m.innerHTML = fn(arg) || ""; (AFTER[view] || (() => { }))(arg);
 }
@@ -312,8 +312,8 @@ window.openStory = id => {
   ${s.summary ? `<p>${esc(s.summary)}</p>` : ""}
   <div class="meta">${storyTabs(s).map((t, i) => `<span class="tag ${i ? "" : "o"}">${esc(tabName(t))}</span>`).join("")}${s.region ? `<span class="tag t">${REGIONS[s.region]}</span>` : ""}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" onclick="toWrite('${id}')">اكتب المادة (قالب Cairo Globe)</button><button class="btn ghost" onclick="toDesk('${id}')">GENERATE CAIRO GLOBE STORY</button><button class="btn ghost" onclick="toggleSave('${id}')">${saved ? "إزالة من المحفوظات" : "حفظ القصة"}</button></div>
-  <h2>لماذا هذا الخبر مهم؟</h2><ul class="why">${s.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
-  <h2>لماذا يستحق اهتمام الجمهور العربي؟</h2><p>${s.why_arab ? esc(s.why_arab) : "لا توجد صلة عربية مباشرة في البيانات — يمكن لغرفة التحرير اقتراح زاوية عربية (Editorial Desk)."}</p>
+  <h2>مؤشرات الانتشار</h2><ul class="why">${s.why.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
+  <h2>الصلة العربية</h2><p>${s.why_arab ? esc(s.why_arab) : "لا توجد صلة عربية مباشرة في البيانات — يمكن لغرفة التحرير اقتراح زاوية عربية (Editorial Desk)."}</p>
   <h2>مؤشر الثقة: <span class="trust-${s.trust}">${TRUST[s.trust]}</span></h2><ul class="why">${s.trust_reasons.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
   <div class="note">المؤشر يقيس تعدد المصادر واستقلالها ونوعها، ولا يُغني عن التحقق التحريري من المصدر الأصلي.</div>
   <h2>تفاصيل التقييم (${Math.round(s.score)}/100)</h2><table>${Object.entries({ sources: "تعدد المصادر المستقلة", spread: "الانتشار الجغرافي واللغوي", tier: "نوع المصدر", recency: "الحداثة", velocity: "سرعة التصاعد", category: "وزن المجال", arab: "الصلة العربية" }).map(([k, t]) => `<tr><td>${t}</td><td>${s.score_parts[k]}</td></tr>`).join("")}</table>
@@ -643,7 +643,7 @@ const CG_RULES = `أنت محرر في Cairo Globe (كايرو جلوب) — «�
 - إن نقص شيء (صورة، مصدر، تاريخ) فاكتبه سؤالًا في النهاية بدل التخمين.
 - لا ينشر شيء إلا بموافقة المحرر.
 
-■ الخبر للموقع: فصحى صحفية مبسطة، هرم مقلوب، من 250 إلى 450 كلمة. عنوان من 8 إلى 14 كلمة يبدأ بالفعل أو الفاعل الأهم + عنوان فرعي. المقدمة: من؟ ماذا؟ متى؟ أين؟ ثم فقرة «لماذا يهم؟» للقارئ العربي في جملتين. في النهاية: القسم، و5 وسوم، ووصف SEO في 155 حرفًا.
+■ الخبر للموقع: فصحى صحفية مبسطة، هرم مقلوب، لا يقل عن 400 كلمة (المستهدف 450–600) مع 3–4 عناوين فرعية. اجمع المعلومات المؤكدة من كل المصادر المذكورة وادمجها في خبر واحد بالنسب الصحيح. عنوان من 8 إلى 14 كلمة يبدأ بالفعل أو الفاعل الأهم + عنوان فرعي. المقدمة: من؟ ماذا؟ متى؟ أين؟ ثم التفاصيل والخلفية. ممنوع فقرة «لماذا يهم». اكتب «الكلمة المفتاحية» في أول سطر، وتظهر في العنوان وأول جملة وعنوانين فرعيين وتتكرر 5–7 مرات. في النهاية: القسم، و5 وسوم، ووصف SEO في 155 حرفًا.
 ■ بوست فيسبوك:
 - سريع (أسلوب رويترز): جملة واحدة فيها الخبر كله، بلا إيموجي.
 - مفصّل (أسلوب العربية): سطر عنوان، ثم #كايرو_جلوب + هاشتاج للموضوع، ثم 3 إلى 4 فقرات قبل كل منها 🟠: الخبر ← الخلفية ← التفاصيل ← الخطوة التالية.
@@ -718,6 +718,8 @@ async function geminiFull(prompt, { search = false } = {}) {
 /* ------------------------------------------------------------ مصمم البنر (Canvas) */
 const ACC = { orange: ["#FF4D2E", "عاجل وصراعات"], teal: ["#11A89B", "إنجازات وعلوم"], lav: ["#A99BFF", "تحليل"] };
 const SIZES = { banner: [1080, 1350, "البنر الإخباري 1080×1350"], points: [1080, 1350, "إنفو النقاط 1080×1350 (أكثر من نقطة)"], breaking: [1080, 1350, "كارت العاجل 1080×1350"], number: [1080, 1080, "إنفو الرقم 1080×1080"], quote: [1080, 1350, "كارت الاقتباس 1080×1350"], reels: [1080, 1920, "غلاف ريلز 1080×1920"] };
+VIEWS.editor = () => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><h1 style="margin:0">محرر <em>البنرات</em></h1><a class="btn ghost" href="editor.html" target="_blank">افتحه في شاشة كاملة ↗</a></div>
+  <iframe src="editor.html" title="محرر البنرات" style="width:100%;height:calc(100vh - 120px);min-height:640px;border:1px solid #2F323C;border-radius:12px;background:#0e0f13"></iframe>`;
 VIEWS.banner = (arg) => {
   const pre = arg?.startsWith("num:") ? decodeURIComponent(arg.slice(4)) : "";
   return `<h1>مصمم <em>البنر</em></h1><p class="sub">بهوية Cairo Globe: خط Cairo، أرضية الحبر، لون إشارة واحد، المصدر يمينًا والشعار يسارًا والشريط تحت.</p>

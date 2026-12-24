@@ -5,13 +5,18 @@ const SV_W = 1080, SV_H = 1920, SV_END = 2.4;
 const SV_TPL = {
   talk: { name: "حوار", desc: "الفيديو فوق، ولوحة غامقة تحت فيها موجة الصوت والجملة المهمة" },
   story: { name: "حكاية", desc: "صور ولقطات بحركة بطيئة، والكلام بيظهر كلمة كلمة مع الراوي" },
-  report: { name: "تقرير", desc: "لقطات، عنوان كبسولات، اسم الضيف، ترجمة سطر، وملصق في الآخر" }
+  report: { name: "تقرير", desc: "لقطات، عنوان كبسولات، اسم الضيف، ترجمة سطر، وملصق في الآخر" },
+  glow: { name: "حكاية مضيئة", desc: "لقطات سينمائية، والكلام بيترسم بخط مضيء على المشهد + اسم السلسلة" },
+  quote: { name: "تصريح صوتي", desc: "كارت اقتباس فيه الاسم وموجة الصوت والترجمة، وبينهم عناوين كبسولات" },
+  viral: { name: "متداول", desc: "فيديو من السوشيال + كلمة «متداول» + عنوان ثابت في مربعين" }
 };
-const SV_TYPES = { pills: "عنوان كبسولات", name: "اسم الضيف", sub: "ترجمة / جملة", words: "كلام كلمة كلمة", text: "نص كبير", sticker: "ملصق دعوة" };
+const SV_INTROS = { "": "من غير مقدمة", dot: "١ النقطة", globe: "٢ الكرة", bars: "٣ الشرائط", tagline: "٤ الشعار", reveal: "٥ الكشف (صورة + عنوان)", frame: "٦ الإطار (صورة + عنوان)", slices: "٧ الشرائح (صورة + عنوان)", lens: "٨ العدسة (صورة + عنوان)" };
+const SV_TAGS = ["عاجل", "متداول", "خاص", "حصري", "مباشر"];
+const SV_TYPES = { pills: "عنوان كبسولات", name: "اسم المتحدث (من اللوجو)", sub: "ترجمة / جملة", words: "كلام كلمة كلمة", text: "نص كبير", sticker: "ملصق دعوة" };
 const SV_LANE = { pills: 0, text: 0, name: 1, sub: 2, words: 2, sticker: 3 };
 const SV_COLORS = { pills: "#FF4D2E", text: "#FF4D2E", name: "#11A89B", sub: "#A99BFF", words: "#A99BFF", sticker: "#F4F1EA" };
 const SV_ACC = { orange: "#FF4D2E", teal: "#11A89B", lav: "#A99BFF" };
-const SV = { tpl: "report", section: "مصر", side: "", ai: false, acc: "orange", font: "Cairo", size: 100, endCard: true, imgDur: 4,
+const SV = { tpl: "report", section: "مصر", side: "", ai: false, city: "", tag: "", ltSide: "r", ltSize: 100, introStyle: "", introTitle: "", introKey: "", introImg: null, series: "حكاية", vTitle: "السطر الأول من العنوان\nوالتاني فيه الكلمة المهمة", vKey: "الكلمة المهمة", acc: "orange", font: "Cairo", size: 100, endCard: true, imgDur: 4,
   media: [], narr: null, intro: null, outro: null, items: [], sel: null, t: 0, playing: false, actx: null, dest: null, an: null, srcs: new Map(), uid: 1 };
 const svId = () => "i" + (SV.uid++);
 const svAccent = () => SV_ACC[SV.acc] || SV_ACC.orange;
@@ -22,6 +27,9 @@ function svDefaults(tpl) {
   if (tpl === "report") return [it("pills", 0.3, 4.5, { text: "السطر الأول من العنوان\nالسطر التاني\nالسطر التالت", pos: "bottom" }), it("name", 5, 10, { name: "اسم الضيف", role: "صفته" }),
     it("sub", 5, 8, { text: "هنا الترجمة أو الكلام اللي بيتقال" }), it("sticker", 10, 14, { text: "الخبر كامل على", handle: "cairoglobe.com" })];
   if (tpl === "story") return [it("words", 0.3, 3.2, { text: "اكتب هنا أول جملة في الحكاية", key: "أول جملة" }), it("words", 3.4, 6.5, { text: "والجملة التانية بتظهر كلمة كلمة", key: "كلمة كلمة" })];
+  if (tpl === "glow") return [it("words", 0.3, 3.4, { text: "الكلام هنا بيترسم بالنور على المشهد", key: "بالنور" }), it("words", 3.6, 7, { text: "والجملة التانية بنفس الطريقة", key: "" })];
+  if (tpl === "quote") return [it("name", 0, 30, { name: "اسم المتحدث", role: "صفته ومنصبه", card: true }), it("sub", 0.4, 4, { text: "ترجمة كلام المتحدث بتظهر هنا تحت الكارت" }), it("pills", 4.2, 8, { text: "السطر الأول أبيض\nوالتاني ملوّن\nبحركة المسح", pos: "middle" })];
+  if (tpl === "viral") return [it("sub", 0.5, 4, { text: "لو فيه كلام في الفيديو، الترجمة هنا" })];
   return [it("sub", 0.3, 4, { text: "الجملة المهمة من الحوار تظهر هنا" })];
 }
 
@@ -35,6 +43,7 @@ function svMain() {
 function svSegs() {
   const L = []; let t = 0;
   if (SV.intro) { L.push({ k: "intro", v: SV.intro.el, a: t, d: SV.intro.el.duration }); t += SV.intro.el.duration; }
+  else if (SV.introStyle) { L.push({ k: "bintro", a: t, d: 2.8 }); t += 2.8; }
   const D = svMain(), m0 = t; let u = t;
   SV.media.forEach(m => { const d = svMediaDur(m); L.push({ k: "main", m, a: u, d }); u += d; });
   if (D > u - m0) L.push({ k: "main", m: null, a: u, d: D - (u - m0) });
@@ -68,7 +77,16 @@ function studioUI() {
     <label>اللون <select onchange="SV.acc=this.value;svFrame()">${Object.keys(SV_ACC).map(k => `<option value="${k}" ${SV.acc === k ? "selected" : ""}>${{ orange: "برتقالي", teal: "تركواز", lav: "بنفسجي" }[k]}</option>`).join("")}</select></label>
     <label>الخط <select onchange="SV.font=this.value;document.fonts.load('900 40px &quot;'+this.value+'&quot;','عربي').then(svFrame)">${Object.keys(VE_FONTS).map(f => `<option ${SV.font === f ? "selected" : ""}>${f}</option>`).join("")}</select></label>
     <label>الحجم <input type="range" min="70" max="140" value="${SV.size}" oninput="SV.size=+this.value;svFrame()"></label></div>
-    <label class="fl">السطر الرأسي على الشمال (مصدر اللقطة) <input value="${esc(SV.side)}" placeholder="مثال: المصدر: وزارة الصحة" oninput="SV.side=this.value;svFrame()"></label>
+    <div class="filters"><label>المدينة (شريط فوق يمين) <input value="${esc(SV.city)}" placeholder="مثال: القاهرة" style="width:130px" oninput="SV.city=this.value;svFrame()"></label>
+     <label>شريط الكلمة <select onchange="SV.tag=this.value==='__'?(prompt('اكتب الكلمة')||''):this.value;route()"><option value="">من غير</option>${SV_TAGS.map(w => `<option ${SV.tag === w ? "selected" : ""}>${w}</option>`).join("")}${SV.tag && !SV_TAGS.includes(SV.tag) ? `<option selected>${esc(SV.tag)}</option>` : ""}<option value="__">كلمة تانية…</option></select></label></div>
+    <div class="filters"><label>اسم المتحدث يطلع من <select onchange="SV.ltSide=this.value;svFrame()"><option value="r" ${SV.ltSide === "r" ? "selected" : ""}>اليمين</option><option value="l" ${SV.ltSide === "l" ? "selected" : ""}>الشمال</option></select></label>
+     <label>حجم خط الاسم والصفة <input type="number" min="50" max="200" value="${SV.ltSize}" style="width:70px" oninput="SV.ltSize=+this.value||100;svFrame()">%</label></div>
+    <div class="filters"><label>المقدمة الجاهزة <select onchange="SV.introStyle=this.value;route()">${Object.entries(SV_INTROS).map(([k, n]) => `<option value="${k}" ${SV.introStyle === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+     ${["reveal", "frame", "slices", "lens"].includes(SV.introStyle) ? `<label>عنوان المقدمة <input value="${esc(SV.introTitle)}" style="width:220px" oninput="SV.introTitle=this.value;svFrame()"></label><label>كلمة ملوّنة <input value="${esc(SV.introKey)}" style="width:110px" oninput="SV.introKey=this.value;svFrame()"></label><label class="btn ghost">${SV.introImg ? "غيّر صورة المقدمة" : "صورة المقدمة"}<input type="file" accept="image/*" hidden onchange="svIntroImg(this)"></label>` : ""}</div>
+    ${SV.intro && SV.introStyle ? `<div class="meta">انت رافع مقدمة فيديو، فهي اللي هتشتغل بدل المقدمة الجاهزة.</div>` : ""}
+    ${SV.tpl === "glow" ? `<label class="fl">اسم السلسلة (فوق يمين) <input value="${esc(SV.series)}" oninput="SV.series=this.value;svFrame()"></label>` : ""}
+    ${SV.tpl === "viral" ? `<label class="fl">العنوان الثابت (كل سطر مربع) <textarea style="min-height:60px" oninput="SV.vTitle=this.value;svFrame()">${esc(SV.vTitle)}</textarea></label><label class="fl">الكلمة الملوّنة <input value="${esc(SV.vKey)}" oninput="SV.vKey=this.value;svFrame()"></label>` : ""}
+    <label class="fl">المصدر — السطر الرأسي على الشمال (موجود في كل القوالب) <input value="${esc(SV.side)}" placeholder="مثال: المصدر: وزارة الصحة" oninput="SV.side=this.value;svFrame()"></label>
     <div class="meta">لو أي صورة متعلّم عليها AI، السطر ده بيبقى «صورة توضيحية مولّدة بالذكاء الاصطناعي» تلقائيًا وما يتشالش.</div></div>
    <div class="panel"><h3>3) الكلام</h3><div class="filters">
     <button class="btn ghost" id="svtr" onclick="svTranscribe()">تفريغ الكلام تلقائيًا ← عناصر (Gemini)</button>
@@ -86,7 +104,7 @@ function studioAfter() {
   if (!SV.items.length) SV.items = svDefaults(SV.tpl);
   cgFonts().then(() => { svTimeline(); svEditor(); svFrame(); });
 }
-window.svTpl = k => { if (SV.tpl === k) return; const fresh = SV.items.every(x => /^(اكتب|السطر|هنا|الجملة المهمة|اسم الضيف|والجملة)/.test(x.text || x.name || "") || x.type === "sticker"); SV.tpl = k; if (fresh) SV.items = svDefaults(k); SV.sel = null; route(); };
+window.svTpl = k => { if (SV.tpl === k) return; const fresh = SV.items.every(x => /^(اكتب|السطر|هنا|الجملة المهمة|اسم الضيف|اسم المتحدث|والجملة|الكلام هنا|ترجمة|لو فيه)/.test(x.text || x.name || "") || x.type === "sticker"); SV.tpl = k; if (fresh) SV.items = svDefaults(k); SV.sel = null; route(); };
 function svRefresh() { svTimeline(); svFrame(); }
 
 /* ---------- الملفات ---------- */
@@ -96,6 +114,7 @@ window.svAdd = async inp => { for (const f of inp.files) { const el = await svMa
 window.svOne = async (k, inp) => { const f = inp.files[0]; if (!f) return; const el = await svMakeEl(f); if (!el || el.tagName === "IMG") return toast("الملف ده لازم يكون فيديو أو صوت"); SV[k] = { el, name: f.name, file: f }; route(); };
 window.svMove = (i, d) => { const j = i + d; if (j < 0 || j >= SV.media.length) return; [SV.media[i], SV.media[j]] = [SV.media[j], SV.media[i]]; route(); };
 window.svDel = i => { SV.media.splice(i, 1); route(); };
+window.svIntroImg = async inp => { const f = inp.files[0]; if (!f) return; SV.introImg = await svMakeEl(f); route(); };
 
 /* ---------- الصوت ---------- */
 function svAudio() {
@@ -134,8 +153,7 @@ function svItem(x, it, lt, layout) {
     const lines = String(it.text || "").split(/\n|\//).map(s => s.trim()).filter(Boolean).slice(0, 4); let y = posY - (it.pos === "bottom" ? lines.length * 92 : 0);
     lines.forEach((l, i) => { const ki = Math.min(ease(seg(lt, it.a + i * .22, it.a + i * .22 + .35)), 1 - ease(seg(lt, it.b - .3, it.b))); if (ki > 0) svPill(x, l, SV_W / 2, y, i === 0 ? CG.paper : acc, i === 0 ? CG.ink : CG.paper, 54, ki); y += 92; });
   } else if (it.type === "name") {
-    const y = layout.name; x.globalAlpha = k; const h = svPill(x, it.name || "", SV_W / 2, y, acc, CG.paper, 44, k);
-    if (it.role) { x.font = svF(600, 32); x.fillStyle = CG.paper; x.textAlign = "center"; x.direction = "rtl"; x.shadowColor = "rgba(0,0,0,.8)"; x.shadowBlur = 8; x.fillText(it.role, SV_W / 2, y + h + 40); x.shadowBlur = 0; } x.globalAlpha = 1;
+    if (SV.tpl === "quote") return; svLowerThird(x, it, lt, layout.name);
   } else if (it.type === "sub") {
     if (SV.tpl === "talk") return; x.globalAlpha = Math.min(1, k * 1.6); x.font = svF(700, 46); const ls = cgWrap(x, it.text || "", SV_W - 200).slice(0, 2); svShadowText(x, ls, SV_W / 2, layout.sub - (ls.length - 1) * 62, 46, CG.paper, ""); x.globalAlpha = 1;
   } else if (it.type === "words") {
@@ -160,11 +178,82 @@ function svItem(x, it, lt, layout) {
     x.direction = "ltr"; x.textAlign = "left"; x.font = svF(900, 38); x.fillText(it.handle || "", X + 26, Y + 102); cgMark(x, X + w - 70, Y + 66, 44); x.restore();
   }
 }
-function svChrome(x, mainSeg) {
+// اسم المتحدث بيطلع من اللوجو: الدايرة تظهر وبعدين الشريط يتسحب منها يمين أو شمال
+function svLowerThird(x, it, lt, yMid) {
+  const side = it.side || SV.ltSide, z = (SV.ltSize || 100) / 100, acc = svAccent(), t = lt - it.a, out = it.b - lt;
+  const kM = Math.min(ease(seg(t, 0, .4)), ease(seg(out, 0, .35))), kB = Math.min(ease(seg(t, .3, .85)), ease(seg(out, .15, .55))); if (kM <= 0) return;
+  const R = 74, cy = yMid, cx = side === "r" ? SV_W - 60 - R : 60 + R;
+  x.font = svF(900, 50 * z); const nw = x.measureText(it.name || "").width; x.font = svF(700, 34 * z); const rw = x.measureText(it.role || "").width;
+  const bw = Math.max(nw, rw) + 120, bh = (it.role ? 132 : 96) * z;
+  if (kB > 0) { x.save(); const bx = side === "r" ? cx - bw : cx; x.beginPath(); if (side === "r") x.rect(cx - bw * kB, cy - bh / 2, bw * kB, bh); else x.rect(cx, cy - bh / 2, bw * kB, bh); x.clip();
+    x.fillStyle = CG.paper; cgRound(x, bx, cy - bh / 2, bw, bh, 20); x.fill(); x.direction = "rtl"; x.textAlign = "right"; const tx = side === "r" ? cx - R - 30 : cx + bw - 40;
+    x.fillStyle = CG.ink; x.font = svF(900, 50 * z); x.fillText(it.name || "", tx, cy + (it.role ? -8 * z : 16 * z)); if (it.role) { x.fillStyle = acc; x.font = svF(700, 34 * z); x.fillText(it.role, tx, cy + 44 * z); } x.restore(); }
+  x.save(); x.translate(cx, cy); x.rotate((1 - kM) * -1.6); x.scale(kM, kM); x.fillStyle = CG.ink; x.beginPath(); x.arc(0, 0, R, 0, 7); x.fill(); x.strokeStyle = acc; x.lineWidth = 8; x.stroke(); cgMark(x, -46, -46, 92); x.restore();
+}
+// شريطين فوق على اليمين: المدينة + الكلمة (عاجل/متداول/خاص…)
+function svStrips(x, lt) {
+  const word = SV.tpl === "viral" ? (SV.tag || "متداول") : SV.tag; let y = 70; const R = SV_W - 56;
+  const strip = (text, bg, fg, d, dot) => { const k = ease(seg(lt, d, d + .45)); if (k <= 0 || !text) return; x.font = svF(800, 40); x.direction = "rtl"; const w = x.measureText(text).width + (dot ? 96 : 60), h = 64;
+    x.save(); x.beginPath(); x.rect(R - w * k, y, w * k, h); x.clip(); x.fillStyle = bg; cgRound(x, R - w, y, w, h, 12); x.fill(); if (!dot) { x.fillStyle = svAccent(); x.fillRect(R - 10, y, 10, h); }
+    x.fillStyle = fg; x.textAlign = "right"; x.fillText(text, R - (dot ? 64 : 30), y + 45); if (dot) { x.globalAlpha = .4 + .6 * Math.abs(Math.sin(lt * 3)); x.beginPath(); x.arc(R - 34, y + 32, 10, 0, 7); x.fill(); } x.restore(); y += h + 14; };
+  strip(SV.city, "rgba(20,21,26,.92)", CG.paper, .1, false); strip(word, svAccent(), CG.paper, .35, true);
+}
+// المقدمات الجاهزة (8)
+function svBIntro(x, t, D) {
+  const st = SV.introStyle, acc = svAccent(), out = 1 - ease(seg(t, D - .35, D)), img = SV.introImg || SV.media.find(m => m.kind === "image")?.el || SV.media[0]?.el;
+  x.fillStyle = CG.ink; x.fillRect(0, 0, SV_W, SV_H);
+  const logoBig = k => { if (k <= 0) return; x.save(); x.globalAlpha = k * out; cgMark(x, SV_W / 2 - 110, 700, 220); x.textAlign = "center"; x.direction = "ltr"; x.fillStyle = CG.paper; x.font = `700 92px ${CG_SERIF}`; x.fillText("Cairo Globe", SV_W / 2, 1040); x.direction = "rtl"; x.font = "800 52px Cairo"; x.fillText("كايرو جلوب", SV_W / 2, 1120); x.restore(); };
+  const title = k => { if (k <= 0) return; x.save(); x.globalAlpha = k * out; x.font = svF(900, 78); const ls = cgWrap(x, SV.introTitle || "عنوان الخبر هنا", SV_W - 160).slice(0, 3); let y = SV_H - 330 - (ls.length - 1) * 104;
+    ls.forEach((l, i) => { const ki = ease(seg(t, .9 + i * .15, 1.3 + i * .15)); x.save(); x.globalAlpha = ki * out; x.translate((1 - ki) * -60, 0); x.font = svF(900, 78); x.direction = "rtl"; x.textAlign = "right"; x.shadowColor = "rgba(0,0,0,.8)"; x.shadowBlur = 16; cgRich(x, l, SV_W - 80, y, SV.introKey, acc, CG.paper); x.restore(); y += 104; });
+    cgLogo(x, 56, 96, 24, "dark"); x.restore(); };
+  if (st === "dot") { const k1 = ease(seg(t, 0, .5)), k2 = ease(seg(t, .4, 1.1)); x.save(); x.globalAlpha = out; x.translate(SV_W / 2, 800); x.strokeStyle = CG.paper; x.lineWidth = 38; x.lineCap = "butt"; x.beginPath(); x.arc(0, 0, 78, -Math.PI / 4, -Math.PI / 4 - (Math.PI * 1.5) * k2, true); x.stroke();
+    x.fillStyle = CG.orange; x.beginPath(); x.arc(0, (1 - k1) * -400, 28, 0, 7); x.fill(); x.restore(); const k3 = ease(seg(t, 1.1, 1.6)); x.save(); x.globalAlpha = k3 * out; x.textAlign = "center"; x.direction = "ltr"; x.fillStyle = CG.paper; x.font = `700 92px ${CG_SERIF}`; x.fillText("Cairo Globe", SV_W / 2, 1040 + (1 - k3) * 40); x.direction = "rtl"; x.font = "800 52px Cairo"; x.fillText("كايرو جلوب", SV_W / 2, 1120 + (1 - k3) * 40); x.restore(); }
+  else if (st === "globe") { const k = 1 - ease(seg(t, 1.1, 1.5)); if (k > 0) { x.save(); x.translate(SV_W / 2, SV_H / 2); x.scale(k, k); x.strokeStyle = CG.paper; x.lineWidth = 6; for (let i = 0; i < 5; i++) { const sx = Math.abs(Math.cos(t * 2.4 + i * .63)); x.beginPath(); x.ellipse(0, 0, 260 * sx + 2, 260, 0, 0, 7); x.stroke(); } x.beginPath(); x.moveTo(-260, 0); x.lineTo(260, 0); x.stroke(); x.restore(); } logoBig(ease(seg(t, 1.3, 1.8))); }
+  else if (st === "bars") { logoBig(ease(seg(t, .7, 1.1))); [CG.orange, CG.teal, CG.lav].forEach((c, i) => { const p = ease(seg(t, i * .1, .55 + i * .1)), q = ease(seg(t, .6 + i * .1, 1.1 + i * .1)); x.fillStyle = c; const X = SV_W * (1 - p) - SV_W * q; x.fillRect(X, i * SV_H / 3, SV_W, SV_H / 3 + 1); }); }
+  else if (st === "tagline") { const ws = ["صوت", "لمصر،", "وعين", "على", "العالم"], k = 1 - ease(seg(t, 1.5, 1.8)); x.save(); x.textAlign = "right"; x.direction = "rtl"; x.font = svF(900, 96);
+    const l1 = ws.slice(0, 2).join(" "), l2 = ws.slice(2).join(" "); [[ws.slice(0, 2), 820], [ws.slice(2), 960]].forEach(([arr, y]) => { const full = arr.join(" "); let X = SV_W / 2 + x.measureText(full).width / 2; arr.forEach((w, j) => { const idx = ws.indexOf(w), kw = ease(seg(t, idx * .2, idx * .2 + .3)); x.globalAlpha = kw * k; x.fillStyle = w === "العالم" ? CG.orange : CG.paper; x.fillText(w, X, y + (1 - kw) * 30); X -= x.measureText(w + " ").width; }); }); x.restore(); logoBig(ease(seg(t, 1.7, 2.1))); }
+  else {
+    if (img) { if (st === "reveal") { svCover(x, img, 0, 0, SV_W, SV_H, t / D, true); const p = ease(seg(t, .2, .8)); x.fillStyle = acc; x.fillRect(0, 0, SV_W, SV_H * (1 - p)); }
+      else if (st === "frame") { const p = ease(seg(t, .3, .9)), top = 60 * p, side = 60 * p, bot = 760 * p; svCover(x, img, side, top, SV_W - side * 2, SV_H - top - bot, t / D, true); if (p > .9) { x.strokeStyle = acc; x.lineWidth = 6; x.strokeRect(side, top, SV_W - side * 2, SV_H - top - bot); } }
+      else if (st === "slices") { for (let i = 0; i < 3; i++) { const p = ease(seg(t, i * .15, .55 + i * .15)), w = SV_W / 3; x.save(); x.beginPath(); x.rect(SV_W - (i + 1) * w, SV_H * (1 - p), w + 1, SV_H); x.clip(); svCover(x, img, 0, SV_H * (1 - p), SV_W, SV_H); x.restore(); } }
+      else if (st === "lens") { const p = ease(seg(t, .3, 1.1)); x.save(); x.beginPath(); x.arc(SV_W / 2, SV_H / 2, 1300 * p + 1, 0, 7); x.clip(); svCover(x, img, 0, 0, SV_W, SV_H, t / D, true); x.restore(); if (p < .3) { x.fillStyle = CG.orange; x.beginPath(); x.arc(SV_W / 2, SV_H / 2, 34 * (1 + ease(seg(t, 0, .3))), 0, 7); x.fill(); } } }
+    else { x.fillStyle = "#8A8C96"; x.font = "700 40px Cairo"; x.textAlign = "center"; x.direction = "rtl"; x.fillText("ارفع صورة المقدمة", SV_W / 2, SV_H / 2); }
+    const g = x.createLinearGradient(0, SV_H * .5, 0, SV_H); g.addColorStop(0, "rgba(20,21,26,0)"); g.addColorStop(1, "rgba(20,21,26,.9)"); x.fillStyle = g; x.fillRect(0, SV_H * .5, SV_W, SV_H * .5); title(1);
+  }
+  x.fillStyle = acc; x.fillRect(0, SV_H - 10, SV_W, 10);
+}
+// كلام مضيء بيترسم على المشهد (حكاية مضيئة)
+function svGlowWords(x, it, lt, y) {
+  const k = 1 - ease(seg(lt, it.b - .4, it.b)); if (k <= 0) return; x.save(); x.font = svF(800, 92); const ls = cgWrap(x, it.text || "", SV_W - 180).slice(0, 3); let yy = y - (ls.length - 1) * 60;
+  ls.forEach((l, i) => { const p = ease(seg(lt, it.a + i * .7, it.a + i * .7 + 1)); if (p <= 0) { yy += 120; return; } x.font = svF(800, 92); const lw = x.measureText(l).width, R = SV_W / 2 + lw / 2;
+    x.save(); x.beginPath(); x.rect(R - lw * p - 10, yy - 110, lw * p + 20, 150); x.clip(); x.globalAlpha = k; x.shadowColor = "rgba(255,214,170,.95)"; x.shadowBlur = 34; x.direction = "rtl"; x.textAlign = "right";
+    cgRich(x, l, R, yy, it.key, "#FFD9CF", "#FFFFFF"); x.shadowBlur = 12; cgRich(x, l, R, yy, it.key, "#FFD9CF", "#FFFFFF"); x.restore();
+    if (p < 1) { x.save(); x.globalAlpha = k; x.fillStyle = "#FFF3E0"; x.shadowColor = "#FFD9A0"; x.shadowBlur = 30; x.beginPath(); x.arc(R - lw * p, yy - 30, 10, 0, 7); x.fill(); x.restore(); } yy += 120; });
+  x.restore();
+}
+// كارت التصريح الصوتي
+function svQuoteCard(x, lt) {
+  const nm = SV.items.find(i => i.type === "name" && lt >= i.a && lt < i.b) || SV.items.find(i => i.type === "name"); if (!nm) return; const acc = svAccent(), k = ease(seg(lt - nm.a, 0, .5)), X = 80, Y = 1060, W = SV_W - 160, H = 300, z = (SV.ltSize || 100) / 100;
+  x.save(); x.globalAlpha = k; x.translate(0, (1 - k) * 60); x.fillStyle = acc; x.globalAlpha = k * .93; cgRound(x, X, Y, W, H, 48); x.fill(); x.globalAlpha = k;
+  x.fillStyle = "#fff"; x.font = `700 200px ${CG_SERIF}`; x.direction = "ltr"; x.textAlign = "right"; x.fillText("”", X + W - 40, Y + 170);
+  x.direction = "rtl"; x.textAlign = "right"; x.font = svF(900, 56 * z); x.fillText(nm.name || "", X + W - 170, Y + 92); x.font = svF(700, 38 * z); x.globalAlpha = k * .9; x.fillText(nm.role || "", X + W - 170, Y + 146); x.globalAlpha = k; x.restore();
+  x.save(); x.globalAlpha = k; svWave(x, X + 40, Y + 180, W - 80, 90); x.restore();
+}
+// العنوان الثابت في مربعين (متداول)
+function svViralBoxes(x, lt) {
+  const ls = String(SV.vTitle || "").split("\n").map(s => s.trim()).filter(Boolean).slice(0, 3), acc = svAccent(); let y = 1250;
+  ls.forEach((l, i) => { const k = ease(seg(lt, .2 + i * .15, .6 + i * .15)); if (k <= 0) { y += 140; return; } x.font = svF(900, 62); const w = SV_W - 140, h = 120, X = 70;
+    x.save(); x.translate(SV_W / 2, y + h / 2); x.scale(k, 1); x.translate(-SV_W / 2, -(y + h / 2)); x.fillStyle = CG.ink; x.fillRect(X, y, w, h);
+    x.fillStyle = "rgba(255,255,255,.13)"; for (let a = X + 10; a < X + w; a += 22) for (let b = y + 10; b < y + h; b += 22) { x.beginPath(); x.arc(a, b, 2.4, 0, 7); x.fill(); }
+    x.strokeStyle = CG.paper; x.lineWidth = 7; x.strokeRect(X, y, w, h); x.direction = "rtl"; x.textAlign = "right"; const lw = x.measureText(l).width; cgRich(x, l, SV_W / 2 + lw / 2, y + 82, SV.vKey, acc, CG.paper); x.restore(); y += h + 18; });
+}
+function svChrome(x, mainSeg, lt = 99) {
+  svStrips(x, lt);
   cgLogo(x, 56, 96, 24, "dark");
   if (SV.section) { x.font = "700 24px Cairo"; x.direction = "rtl"; const w = x.measureText(SV.section).width + 30; x.strokeStyle = CG.paper; x.lineWidth = 2; cgRound(x, 56, 128, w, 38, 19); x.stroke(); x.fillStyle = CG.paper; x.textAlign = "center"; x.fillText(SV.section, 56 + w / 2, 155); }
   const ai = SV.media.some(m => m.ai), side = ai ? "صورة توضيحية مولّدة بالذكاء الاصطناعي" : SV.side;
   if (side) { x.save(); x.translate(34, SV_H / 2); x.rotate(-Math.PI / 2); x.font = `700 ${ai ? 26 : 22}px Cairo`; x.direction = "rtl"; x.textAlign = "center"; x.fillStyle = ai ? CG.lav : "rgba(244,241,234,.75)"; x.fillText(side, 0, 8); x.restore(); }
+  if (SV.tpl === "glow" && SV.series) { x.save(); x.direction = "rtl"; x.textAlign = "right"; x.fillStyle = CG.paper; x.font = "900 64px Cairo"; x.shadowColor = "rgba(0,0,0,.7)"; x.shadowBlur = 12; x.fillText(SV.series, SV_W - 56, (SV.city || SV.tag ? 300 : 120)); x.fillStyle = svAccent(); x.font = "800 30px Cairo"; x.fillText("كايرو جلوب", SV_W - 56, (SV.city || SV.tag ? 345 : 165)); x.restore(); }
   x.fillStyle = svAccent(); x.fillRect(0, SV_H - 10, SV_W, 10);
 }
 function svWave(x, X, Y, W, H) {
@@ -180,6 +269,7 @@ function svFrame(tOv) {
   const ph = $("#svph"); if (ph && T) ph.style.right = `calc(70px + (100% - 70px) * ${(t / T).toFixed(4)})`;
   if (!s) { x.fillStyle = "#8A8C96"; x.font = "700 40px Cairo"; x.textAlign = "center"; x.direction = "rtl"; x.fillText("ارفع اللقطات من «الملفات»", SV_W / 2, SV_H / 2); svChrome(x); svDrawItems(x, t - m0); return; }
   if (s.k === "card") return veEndSV(x, t - s.a);
+  if (s.k === "bintro") return svBIntro(x, t - s.a, s.d);
   if (s.k === "intro" || s.k === "outro") { svCover(x, s.v, 0, 0, SV_W, SV_H); x.fillStyle = svAccent(); x.fillRect(0, SV_H - 10, SV_W, 10); return; }
   const lt = t - m0, p = s.d ? (t - s.a) / s.d : 0, src = s.m?.el, idx = SV.media.indexOf(s.m);
   if (SV.tpl === "talk") {
@@ -188,13 +278,22 @@ function svFrame(tOv) {
     x.fillStyle = "#22242B"; cgRound(x, 0, 1040, SV_W, SV_H - 1040, 40); x.fill(); svWave(x, 190, 1200, 700, 110);
     const sub = SV.items.filter(i => i.type === "sub").find(i => lt >= i.a && lt < i.b);
     if (sub) { x.globalAlpha = svIn(lt, sub.a, sub.b, .25); x.font = svF(900, 66); const ls = cgWrap(x, sub.text || "", SV_W - 180).slice(0, 3); x.fillStyle = CG.paper; x.textAlign = "center"; x.direction = "rtl"; ls.forEach((l, i) => { if (sub.key) { x.textAlign = "right"; const lw = x.measureText(l).width; cgRich(x, l, SV_W / 2 + lw / 2, 1460 + i * 92, sub.key, svAccent(), CG.paper); x.textAlign = "center"; } else x.fillText(l, SV_W / 2, 1460 + i * 92); }); x.globalAlpha = 1; }
-    svChrome(x); svDrawItems(x, lt, { bottom: 1000, name: 820, sub: 1700, words: 1500 }); return;
+    svChrome(x, null, lt); svDrawItems(x, lt, { bottom: 1000, name: 820, sub: 1700, words: 1500 }); return;
+  }
+  if (SV.tpl === "quote" || SV.tpl === "viral" || SV.tpl === "glow") {
+    if (src) svCover(x, src, 0, 0, SV_W, SV_H, p, s.m.kind === "image" || SV.tpl === "glow", idx % 2);
+    let g2 = x.createLinearGradient(0, SV_H * .4, 0, SV_H); g2.addColorStop(0, "rgba(20,21,26,0)"); g2.addColorStop(1, "rgba(20,21,26,.8)"); x.fillStyle = g2; x.fillRect(0, SV_H * .4, SV_W, SV_H * .6);
+    g2 = x.createLinearGradient(0, 0, 0, 320); g2.addColorStop(0, "rgba(20,21,26,.55)"); g2.addColorStop(1, "rgba(20,21,26,0)"); x.fillStyle = g2; x.fillRect(0, 0, SV_W, 320);
+    svChrome(x, null, lt);
+    if (SV.tpl === "quote") { const pillOn = SV.items.some(i => i.type === "pills" && lt >= i.a && lt < i.b); if (!pillOn) svQuoteCard(x, lt); svDrawItems(x, lt, { bottom: 1500, name: 1240, sub: 1500, words: 1420 }); return; }
+    if (SV.tpl === "viral") { svViralBoxes(x, lt); svDrawItems(x, lt, { bottom: 1180, name: 1050, sub: 1150, words: 1100 }); return; }
+    SV.items.filter(i => i.type === "words" && lt >= i.a && lt < i.b).forEach(i => svGlowWords(x, i, lt, 960)); SV.items.filter(i => i.type !== "words" && lt >= i.a && lt < i.b).forEach(i => svItem(x, i, lt, { bottom: 1480, name: 1300, sub: 1640, words: 1420 })); return;
   }
   if (src) svCover(x, src, 0, 0, SV_W, SV_H, p, s.m.kind === "image", idx % 2);
   // تعتيم
   let g = x.createLinearGradient(0, SV_H * .45, 0, SV_H); g.addColorStop(0, "rgba(20,21,26,0)"); g.addColorStop(1, SV.tpl === "story" ? "rgba(10,10,14,.92)" : "rgba(20,21,26,.7)"); x.fillStyle = g; x.fillRect(0, SV_H * .45, SV_W, SV_H * .55);
   g = x.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, "rgba(20,21,26,.55)"); g.addColorStop(1, "rgba(20,21,26,0)"); x.fillStyle = g; x.fillRect(0, 0, SV_W, 300);
-  svChrome(x); svDrawItems(x, lt, { bottom: 1480, name: 1240, sub: 1640, words: 1420 });
+  svChrome(x, null, lt); svDrawItems(x, lt, { bottom: 1480, name: 1240, sub: 1640, words: 1420 });
 }
 function svDrawItems(x, lt, layout = { bottom: 1480, name: 1240, sub: 1640, words: 1420 }) { SV.items.slice().sort((a, b) => SV_LANE[a.type] - SV_LANE[b.type]).forEach(it => { if (lt >= it.a && lt < it.b) svItem(x, it, lt, layout); }); }
 function veEndSV(x, t) { x.fillStyle = CG.ink; x.fillRect(0, 0, SV_W, SV_H); const k = ease(seg(t, 0, .5)); x.globalAlpha = k; cgMark(x, SV_W / 2 - 100, 640, 200); x.textAlign = "center"; x.direction = "ltr"; x.fillStyle = CG.paper; x.font = `700 84px ${CG_SERIF}`; x.fillText("Cairo Globe", SV_W / 2, 960);
@@ -226,7 +325,7 @@ function svEditor() {
   if (!it) { el.innerHTML = `<div class="meta">دوس على أي عنصر في الشريط علشان تعدّله.</div>`; return; }
   const f = (k, label, tag = "input", extra = "") => tag === "textarea" ? `<label class="fl">${label}<textarea data-k="${k}" style="min-height:70px">${esc(it[k] || "")}</textarea></label>` : `<label class="fl">${label}<input data-k="${k}" value="${esc(it[k] ?? "")}" ${extra}></label>`;
   const pos = ["pills", "text"].includes(it.type) ? `<label>المكان <select data-k="pos">${[["top", "فوق"], ["middle", "النص"], ["bottom", "تحت"]].map(([k, n]) => `<option value="${k}" ${(it.pos || "bottom") === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>` : "";
-  const body = { pills: f("text", "سطور العنوان (كل سطر كبسولة — الأول أبيض والباقي ملوّن)", "textarea"), name: f("name", "اسم الضيف") + f("role", "صفته"),
+  const body = { pills: f("text", "سطور العنوان (كل سطر كبسولة — الأول أبيض والباقي ملوّن)", "textarea"), name: f("name", "اسم المتحدث") + f("role", "صفته") + `<label>يطلع من <select data-k="side"><option value="" ${!it.side ? "selected" : ""}>زي الإعداد العام</option><option value="r" ${it.side === "r" ? "selected" : ""}>اليمين</option><option value="l" ${it.side === "l" ? "selected" : ""}>الشمال</option></select></label>`,
     sub: f("text", SV.tpl === "talk" ? "الجملة في اللوحة" : "الترجمة / الجملة", "textarea") + (SV.tpl === "talk" ? f("key", "كلمة ملونة (اختياري)") : ""),
     words: f("text", "الجملة (بتظهر كلمة كلمة)", "textarea") + f("key", "كلمة ملونة"), text: f("text", "النص", "textarea") + f("key", "كلمة ملونة"), sticker: f("text", "السطر الصغير") + f("handle", "السطر الكبير (الحساب أو الموقع)") }[it.type];
   el.innerHTML = `<div class="sved"><b style="color:${SV_COLORS[it.type]}">${SV_TYPES[it.type]}</b>${body}
