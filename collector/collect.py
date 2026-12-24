@@ -1189,7 +1189,8 @@ def missed_report(clusters, window):
 
 
 # ---------------------------------------------------------------- فيديوهات متداولة على السوشيال (من تغطية الأخبار)
-VIRAL_RE = re.compile(r"(فيديو|مقطع|فيديوهات|متداول|يتداول|تداول|انتشر|أثار|يثير|سوشيال|تيك ?توك|\bviral\b|video shows|caught on (camera|video)|footage|goes viral|tiktok|instagram)", re.I)
+VIRAL_RE = re.compile(r"(فيديو متداول|مقطع متداول|فيديو (منتشر|يثير|أثار|يشعل|أشعل)|مقطع (منتشر|يثير|أثار)|انتشر (فيديو|مقطع)|يتداول(ه|ها)? (رواد|مستخدمو|نشطاء)|تداول(ه|ها)? (رواد|مستخدمو|نشطاء)|(يشعل|أشعل|يجتاح|اجتاح|تصدر|يتصدر) (مواقع|منصات) التواصل|مواقع التواصل الاجتماعي|السوشيال ميديا|السوشيال|تريند|ترند|تيك ?توك|\\bviral\\b|goes viral|went viral|caught on (camera|video)|tiktok|se volvió viral|es viral|devenu viral)", re.I)
+VIRAL_NOT = re.compile(r"(تداولات|الأكثر تداول|البورصة|بورصة|الأسهم|أهداف|ملخص|ركلة جزاء|تقنية الفيديو)", re.I)
 PLATFORM_RE = [("تيك توك", re.compile(r"تيك ?توك|tiktok", re.I)), ("إنستجرام", re.compile(r"إنستجرام|انستجرام|انستغرام|instagram", re.I)),
                ("فيسبوك", re.compile(r"فيسبوك|فيس بوك|facebook", re.I)), ("إكس", re.compile(r"\bإكس\b|تويتر|twitter|\bon x\b", re.I)), ("يوتيوب", re.compile(r"يوتيوب|youtube", re.I))]
 
@@ -1198,7 +1199,7 @@ def viral_report(window):
     since = NOW - timedelta(hours=36); rows, seen = [], set()
     for a in window:
         txt = a["title"] + " " + a.get("summary", "")
-        if (parse_dt(a["published"]) or NOW) < since or not VIRAL_RE.search(txt):
+        if (parse_dt(a["published"]) or NOW) < since or not VIRAL_RE.search(txt) or VIRAL_NOT.search(a["title"]):
             continue
         k = frozenset(list(mtok(a["title"]))[:6])
         if k in seen:
