@@ -1114,9 +1114,16 @@ def main():
     t0 = time.time()
     new = []
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=16) as pool:
-        for items in pool.map(fetch_rss, cfg["rss"]):
+    # المصادر اللي فشلت 4 مرات ورا بعض بتستريح، وبتتجرب تاني كل 12 تشغيل (عشان التشغيل يفضل سريع)
+    fails = state.setdefault("rss_fail", {}); run_n = state.get("run_n", 0) + 1; state["run_n"] = run_n
+    active = [s for s in cfg["rss"] if fails.get(s["id"], 0) < 4 or run_n % 12 == 0]
+    for s in cfg["rss"]:
+        if s not in active:
+            record(s["id"], s["name"], "rss", False, 0, f"متوقف مؤقتًا بعد {fails[s['id']]} محاولات فاشلة — هيتجرب تاني تلقائيًا", s["url"])
+    with ThreadPoolExecutor(max_workers=24) as pool:
+        for s, items in zip(active, pool.map(fetch_rss, active)):
             new += items
+            fails[s["id"]] = 0 if items else fails.get(s["id"], 0) + 1
     new += collect_google_news(cfg, state)
     new += collect_gdelt(cfg, state)
     log(f"جُمعت {len(new)} مادة في {time.time() - t0:.0f} ثانية")
