@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محرر البنرات — كايرو جلوب</title>
+<style>
+@font-face{font-family:Cairo;src:url(ed-Cairo.ttf);font-weight:200 1000}
+@font-face{font-family:Lora;src:url(ed-Lora.ttf);font-weight:400 700}
+@font-face{font-family:Tajawal;src:url(ed-tajawal-arabic-400-normal.woff2);font-weight:400}
+@font-face{font-family:Tajawal;src:url(ed-tajawal-arabic-700-normal.woff2);font-weight:500 800}
+@font-face{font-family:Tajawal;src:url(ed-tajawal-arabic-900-normal.woff2);font-weight:900}
+@font-face{font-family:Amiri;src:url(ed-amiri-arabic-400-normal.woff2);font-weight:400 600}
+@font-face{font-family:Amiri;src:url(ed-amiri-arabic-700-normal.woff2);font-weight:700 900}
+@font-face{font-family:Changa;src:url(ed-changa-arabic-wght-normal.woff2);font-weight:200 800}
+@font-face{font-family:"El Messiri";src:url(ed-el-messiri-arabic-wght-normal.woff2);font-weight:400 700}
+@font-face{font-family:"Reem Kufi";src:url(ed-reem-kufi-arabic-wght-normal.woff2);font-weight:400 700}
+:root{--ink:#14151A;--ink2:#1c1d24;--ink3:#262832;--line:#33363f;--paper:#F4F1EA;--or:#FF4D2E;--teal:#11A89B;--mute:#9a9ca6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e0f13;color:var(--paper);font-family:Cairo,sans-serif;font-size:13px;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{display:grid;grid-template-rows:48px 1fr 104px;grid-template-columns:270px 1fr 320px;height:100vh}
+#top{grid-column:1/4;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--ink);border-bottom:1px solid var(--line);overflow-x:auto}
+#top .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;margin-left:10px;white-space:nowrap}
+.tb{background:var(--ink3);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap;font-weight:700}
+.tb:hover{border-color:var(--mute)}
+.tb.p{background:var(--or);border-color:var(--or);color:#fff}
+.tb.t{background:var(--teal);border-color:var(--teal);color:#fff}
+.sep{width:1px;height:26px;background:var(--line);margin:0 4px;flex:none}
+#left,#right{background:var(--ink);overflow-y:auto;overflow-x:hidden;border-left:1px solid var(--line)}
+#right{border-left:0;border-right:1px solid var(--line)}
+.ph{padding:10px 12px;border-bottom:1px solid var(--line)}
+.ph h4{margin:0 0 8px;font-size:13px;font-weight:900;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tabs button{flex:1;background:var(--ink3);border:1px solid var(--line);border-radius:7px;padding:4px;cursor:pointer;font-weight:700}
+.tabs button.on{background:var(--paper);color:var(--ink)}
+.tpls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tpl{cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#000}
+.tpl:hover{border-color:var(--or)}
+.tpl .th{position:relative;overflow:hidden}
+.tpl small{display:block;padding:4px 6px;font-size:11px;line-height:1.35;background:var(--ink2)}
+.grp{font-weight:900;color:var(--or);margin:10px 0 6px;font-size:12px}
+#layers .ly{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:7px;cursor:pointer;border:1px solid transparent}
+#layers .ly:hover{background:var(--ink3)}
+#layers .ly.on{background:#3a2420;border-color:var(--or)}
+#layers .ly span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#layers .ly i{font-style:normal;opacity:.7;width:18px;text-align:center;cursor:pointer}
+#layers .ly i.off{opacity:.25}
+#wrap{position:relative;overflow:hidden;background:#0b0c0f radial-gradient(#1b1d24 1px,transparent 1px) 0 0/18px 18px}
+#stageBox{position:absolute;left:50%;top:50%;transform-origin:0 0}
+#stage{position:relative;overflow:hidden;box-shadow:0 10px 50px rgba(0,0,0,.6)}
+.L{position:absolute;transform-origin:center center}
+.L.locked{pointer-events:none}
+.L.text .tx{width:100%;outline:none;word-wrap:break-word;overflow-wrap:break-word}
+.L.text .tx[contenteditable=true]{cursor:text;outline:2px dashed var(--teal);outline-offset:4px}
+.ib{box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.lst>div{position:relative;padding-inline-start:1.1em}
+.lst>div::before{content:"";position:absolute;inset-inline-start:0;top:calc(var(--lh)*0.5em - .21em);width:.42em;height:.42em;background:var(--bc);border-radius:50%}
+.lst.sq>div::before{border-radius:0}
+.L.image .in{position:absolute;inset:0;overflow:hidden}
+.L.image img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+.L.image .empty{position:absolute;inset:0;display:grid;place-items:center;background:#2A2C33;color:#8A8C96;font-weight:700;font-size:28px}
+#sel{position:absolute;pointer-events:none;outline:2px solid var(--or);z-index:99999}
+#sel .h{position:absolute;width:16px;height:16px;background:#fff;border:2px solid var(--or);border-radius:3px;pointer-events:auto;margin:-8px}
+#sel .h.rot{border-radius:50%;background:var(--or);cursor:grab}
+#sel.pan{outline-color:var(--teal);outline-style:dashed}
+.guide{position:absolute;background:#ff2bd6;z-index:99998;pointer-events:none}
+#pages{grid-column:1/4;background:var(--ink);border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:8px 10px;overflow-x:auto}
+.pg{position:relative;flex:none;border:2px solid var(--line);border-radius:7px;cursor:pointer;overflow:hidden;background:#000}
+.pg.on{border-color:var(--or)}
+.pg b{position:absolute;bottom:2px;right:4px;font-size:11px;background:rgba(0,0,0,.6);border-radius:4px;padding:0 4px}
+.fr{display:flex;gap:6px;align-items:center;margin:5px 0}
+.fr label{width:78px;color:#c9cad2;font-weight:700;flex:none}
+.fr input[type=number],.fr input[type=text],.fr select{flex:1;min-width:0;background:#0e0f13;border:1px solid var(--line);border-radius:6px;padding:3px 7px}
+.fr input[type=range]{flex:1;min-width:0;accent-color:var(--or)}
+.fr input[type=number]:has(+input[type=range]){flex:none;width:64px}
+.fr input[type=text]+button{flex:none}
+.fr input[type=color]{width:34px;height:26px;border:1px solid var(--line);border-radius:6px;background:none;padding:0;flex:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.g2 .fr label{width:18px}.g2 .fr input{width:100%}
+.sw{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.sw b{width:20px;height:20px;border-radius:5px;cursor:pointer;border:1px solid #555}
+.btns{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.btns button{background:var(--ink3);border:1px solid var(--line);border-radius:6px;padding:3px 9px;cursor:pointer;font-weight:700}
+.btns button:hover{border-color:var(--or)}
+.hint{color:var(--mute);font-size:12px;line-height:1.6}
+textarea.code{width:100%;min-height:70px;background:#0e0f13;border:1px solid var(--line);border-radius:6px;padding:6px;direction:rtl}
+#toast{position:fixed;bottom:120px;left:50%;transform:translateX(-50%);background:var(--paper);color:var(--ink);font-weight:800;padding:8px 18px;border-radius:20px;display:none;z-index:100000}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="top">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 40 40"><path d="M29.9 10.1A14 14 0 1 0 29.9 29.9" fill="none" stroke="#F4F1EA" stroke-width="7"/><circle cx="20" cy="20" r="5" fill="#FF4D2E"/></svg>محرر البنرات</div>
+  <button class="tb" onclick="addText()">＋ نص</button>
+  <label class="tb">＋ صورة<input type="file" accept="image/*" hidden multiple onchange="addImages(this)"></label>
+  <button class="tb" onclick="addShape('rect')">＋ مستطيل</button>
+  <button class="tb" onclick="addShape('ell')">＋ دائرة</button>
+  <button class="tb" onclick="addShape('line')">＋ خط</button>
+  <button class="tb" onclick="addShape('grad')">＋ تدرّج</button>
+  <button class="tb" onclick="addLogo()">＋ اللوجو</button>
+  <button class="tb" onclick="addFooter()">＋ التذييل</button>
+  <span class="sep"></span>
+  <button class="tb" onclick="undo()" title="Ctrl+Z">↶ رجوع</button>
+  <button class="tb" onclick="redo()" title="Ctrl+Y">↷ تقدّم</button>
+  <span class="sep"></span>
+  <select class="tb" id="sizeSel" onchange="setSize(this.value)"><option value="1080x1350">بوست طولي 4:5</option><option value="1080x1080">مربع 1:1</option><option value="1080x1920">ريلز وستوري 9:16</option><option value="1920x1080">أفقي 16:9</option></select>
+  <button class="tb" onclick="fit()">ملء الشاشة</button>
+  <span class="sep"></span>
+  <button class="tb" onclick="saveProject()">حفظ المشروع</button>
+  <label class="tb">فتح مشروع<input type="file" accept=".json" hidden onchange="openProject(this)"></label>
+  <button class="tb t" onclick="exportPNG()">تحميل PNG</button>
+  <button class="tb p" onclick="exportAll()">تحميل كل الصفحات</button>
+ </div>
+ <div id="right">
+  <div class="ph"><div class="tabs"><button id="tabT" class="on" onclick="leftTab('t')">القوالب</button><button id="tabL" onclick="leftTab('l')">الطبقات</button></div>
+   <div id="tplPane"></div><div id="layers" style="display:none"></div></div>
+ </div>
+ <div id="wrap"><div id="stageBox"><div id="stage"></div></div></div>
+ <div id="left"><div id="props"></div></div>
+ <div id="pages"></div>
+</div>
+<div id="toast"></div>
+<script src="ed-html-to-image.js"></script>
+<script src="ed-jszip.min.js"></script>
+<script src="ed-templates.js"></script>
+<script src="ed-app.js"></script>
+</body>
+</html>

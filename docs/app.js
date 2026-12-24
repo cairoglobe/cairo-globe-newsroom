@@ -38,7 +38,7 @@ async function boot() {
 /* ------------------------------------------------------------ التنقل */
 const NAV = [
   ["grp", "الأهم"], ["top", "غرفة الأخبار (التقسيمة)"], ["briefing", "EDITOR'S MORNING BRIEFING"], ["studio", "استوديو المحتوى"], ["videos", "الفيديوهات الأكثر انتشارًا"],
-  ["grp", "الإنتاج"], ["write", "اكتب المادة"], ["banner", "مصمم البنر"], ["published", "المنشور على الموقع"],
+  ["grp", "الإنتاج"], ["write", "اكتب المادة"], ["banner", "مصمم البنر"], ["@editor.html", "محرر البنرات (فوتوشوب)"], ["published", "المنشور على الموقع"],
   ["grp", "اليوم"], ["dashboard", "لوحة التحكم"],
   ["grp", "الرصد"], ["world", "World News"], ["breaking", "Breaking News"], ["trends", "Global Trends"], ["next", "What's Next"], ["events", "Future Events"], ["map", "خريطة العالم والدول"],
   ["grp", "الأقسام"], ["achievements", "Human Achievements"], ["politics", "Politics & Diplomacy"], ["conflicts", "Conflicts & Crises"], ["economy", "Economy & Business"], ["science", "Science & Technology"], ["culture", "Culture & Arts"], ["sports", "Sports"], ["arab", "Arab World"],
@@ -52,7 +52,7 @@ function countFor(k) {
 }
 function renderNav() {
   const cur = location.hash.slice(2).split("/")[0] || defaultView();
-  $("#side").innerHTML = NAV.map(([k, t]) => k === "grp" ? `<div class="grp">${t}</div>` : `<a href="#/${k}" class="${k === cur ? "on" : ""}">${t}<span class="n">${countFor(k) || ""}</span></a>`).join("");
+  $("#side").innerHTML = NAV.map(([k, t]) => k === "grp" ? `<div class="grp">${t}</div>` : k[0] === "@" ? `<a href="${k.slice(1)}" target="_blank">${t} ↗</a>` : `<a href="#/${k}" class="${k === cur ? "on" : ""}">${t}<span class="n">${countFor(k) || ""}</span></a>`).join("");
 }
 const defaultView = () => "top";
 window.addEventListener("hashchange", () => { renderNav(); route(); $("#side").classList.remove("open"); });
