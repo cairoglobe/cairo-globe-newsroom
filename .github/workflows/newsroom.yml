@@ -1,6 +1,9 @@
 name: Cairo Globe Newsroom
 
 on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "collector/**", ".github/workflows/**"]
   schedule:
     - cron: "*/10 * * * *"
   workflow_dispatch:
