@@ -8,7 +8,8 @@ const SV_TPL = {
   report: { name: "تقرير", desc: "لقطات، عنوان كبسولات، اسم الضيف، ترجمة سطر، وملصق في الآخر" },
   glow: { name: "حكاية مضيئة", desc: "لقطات سينمائية، والكلام بيترسم بخط مضيء على المشهد + اسم السلسلة" },
   quote: { name: "تصريح صوتي", desc: "كارت اقتباس فيه الاسم وموجة الصوت والترجمة، وبينهم عناوين كبسولات" },
-  viral: { name: "متداول", desc: "فيديو من السوشيال + كلمة «متداول» + عنوان ثابت في مربعين" }
+  viral: { name: "متداول", desc: "فيديو من السوشيال + كلمة «متداول» + عنوان ثابت في مربعين" },
+  card: { name: "شريط + كارت عنوان", desc: "الفيديو في شريط بالنص بين خطين، وتحته كارت ورقي فيه العنوان الكبير بركن مطوي (زي Economy Plus)" }
 };
 const SV_INTROS = { "": "من غير مقدمة", dot: "١ النقطة", globe: "٢ الكرة", bars: "٣ الشرائط", tagline: "٤ الشعار", reveal: "٥ الكشف (صورة + عنوان)", frame: "٦ الإطار (صورة + عنوان)", slices: "٧ الشرائح (صورة + عنوان)", lens: "٨ العدسة (صورة + عنوان)" };
 const SV_TAGS = ["عاجل", "متداول", "خاص", "حصري", "مباشر"];
@@ -30,6 +31,7 @@ function svDefaults(tpl) {
   if (tpl === "glow") return [it("words", 0.3, 3.4, { text: "الكلام هنا بيترسم بالنور على المشهد", key: "بالنور" }), it("words", 3.6, 7, { text: "والجملة التانية بنفس الطريقة", key: "" })];
   if (tpl === "quote") return [it("name", 0, 30, { name: "اسم المتحدث", role: "صفته ومنصبه", card: true }), it("sub", 0.4, 4, { text: "ترجمة كلام المتحدث بتظهر هنا تحت الكارت" }), it("pills", 4.2, 8, { text: "السطر الأول أبيض\nوالتاني ملوّن\nبحركة المسح", pos: "middle" })];
   if (tpl === "viral") return [it("sub", 0.5, 4, { text: "لو فيه كلام في الفيديو، الترجمة هنا" })];
+  if (tpl === "card") return [it("sub", 0.4, 4, { text: "الترجمة أو الكلام اللي بيتقال بيظهر هنا على الفيديو" })];
   return [it("sub", 0.3, 4, { text: "الجملة المهمة من الحوار تظهر هنا" })];
 }
 
@@ -85,6 +87,10 @@ function studioUI() {
      ${["reveal", "frame", "slices", "lens"].includes(SV.introStyle) ? `<label>عنوان المقدمة <input value="${esc(SV.introTitle)}" style="width:220px" oninput="SV.introTitle=this.value;svFrame()"></label><label>كلمة ملوّنة <input value="${esc(SV.introKey)}" style="width:110px" oninput="SV.introKey=this.value;svFrame()"></label><label class="btn ghost">${SV.introImg ? "غيّر صورة المقدمة" : "صورة المقدمة"}<input type="file" accept="image/*" hidden onchange="svIntroImg(this)"></label>` : ""}</div>
     ${SV.intro && SV.introStyle ? `<div class="meta">انت رافع مقدمة فيديو، فهي اللي هتشتغل بدل المقدمة الجاهزة.</div>` : ""}
     ${SV.tpl === "glow" ? `<label class="fl">اسم السلسلة (فوق يمين) <input value="${esc(SV.series)}" oninput="SV.series=this.value;svFrame()"></label>` : ""}
+    ${SV.tpl === "card" ? `<label class="fl">عنوان الكارت (اكتبه زي ما عاوزه يتقسم سطور) <textarea style="min-height:70px" oninput="SV.vTitle=this.value;svFrame()">${esc(SV.vTitle)}</textarea></label><label class="fl">الكلمة الملوّنة <input value="${esc(SV.vKey)}" oninput="SV.vKey=this.value;svFrame()"></label>
+     <div class="filters"><label>لون الخلفية <select onchange="SV.cardBg=this.value;svFrame()">${[["#243456", "كحلي"], ["#14151A", "غامق"], ["#0F5E57", "تيل غامق"], ["#F4F1EA", "ورقي"]].map(([v, n]) => `<option value="${v}" ${(SV.cardBg || "#243456") === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+     <label>حجم خط العنوان <input type="range" min="60" max="150" value="${SV.cardFs || 100}" oninput="SV.cardFs=+this.value;svFrame()"></label>
+     <label>مكان الفيديو رأسيًا <input type="range" min="0" max="100" value="${SV.cardPy == null ? 50 : SV.cardPy}" oninput="SV.cardPy=+this.value;svFrame()"></label></div>` : ""}
     ${SV.tpl === "viral" ? `<label class="fl">العنوان الثابت (كل سطر مربع) <textarea style="min-height:60px" oninput="SV.vTitle=this.value;svFrame()">${esc(SV.vTitle)}</textarea></label><label class="fl">الكلمة الملوّنة <input value="${esc(SV.vKey)}" oninput="SV.vKey=this.value;svFrame()"></label>` : ""}
     <label class="fl">المصدر — السطر الرأسي على الشمال (موجود في كل القوالب) <input value="${esc(SV.side)}" placeholder="مثال: المصدر: وزارة الصحة" oninput="SV.side=this.value;svFrame()"></label>
     <div class="meta">لو أي صورة متعلّم عليها AI، السطر ده بيبقى «صورة توضيحية مولّدة بالذكاء الاصطناعي» تلقائيًا وما يتشالش.</div></div>
@@ -240,6 +246,41 @@ function svQuoteCard(x, lt) {
   x.save(); x.globalAlpha = k; svWave(x, X + 40, Y + 180, W - 80, 90); x.restore();
 }
 // العنوان الثابت في مربعين (متداول)
+/* قالب «شريط + كارت عنوان»: الفيديو في شريط بين خطين، وتحته كارت ورقي بركن مطوي فيه العنوان */
+function svCardLayout(x, src, lt, p, isImg) {
+  const bg = SV.cardBg || "#243456", light = bg === "#F4F1EA", acc = svAccent(), BY = 330, BH = 740;
+  x.fillStyle = bg; x.fillRect(0, 0, SV_W, SV_H);
+  // شريط الفيديو
+  if (src) { x.save(); x.beginPath(); x.rect(0, BY, SV_W, BH); x.clip(); const vw = src.videoWidth || src.naturalWidth || src.width || 16, vh = src.videoHeight || src.naturalHeight || src.height || 9;
+    const sc = Math.max(SV_W / vw, BH / vh) * (isImg ? 1 + .06 * (p || 0) : 1), dw = vw * sc, dh = vh * sc, py = (SV.cardPy == null ? 50 : SV.cardPy) / 100; x.drawImage(src, (SV_W - dw) / 2, BY - (dh - BH) * py, dw, dh); x.restore(); }
+  else { x.fillStyle = "rgba(255,255,255,.06)"; x.fillRect(0, BY, SV_W, BH); x.fillStyle = light ? CG.mutedP : CG.muted; x.font = "700 36px Cairo"; x.textAlign = "center"; x.direction = "rtl"; x.fillText("ارفع الفيديو من «الملفات»", SV_W / 2, BY + BH / 2); }
+  x.fillStyle = acc; x.fillRect(0, BY - 8, SV_W, 6); x.fillRect(0, BY + BH + 2, SV_W, 6);
+  // المصدر رأسي على شمال الفيديو
+  const ai = SV.media.some(m => m.ai), side = ai ? "صورة توضيحية مولّدة بالذكاء الاصطناعي" : SV.side;
+  if (side) { x.save(); x.translate(40, BY + BH / 2); x.rotate(-Math.PI / 2); x.font = "700 24px Cairo"; x.direction = "rtl"; x.textAlign = "center"; x.shadowColor = "rgba(0,0,0,.8)"; x.shadowBlur = 8; x.fillStyle = ai ? CG.lav : CG.paper; x.fillText(side, 0, 8); x.restore(); }
+  // الترجمة على الفيديو
+  SV.items.filter(i => i.type === "sub" && lt >= i.a && lt < i.b).forEach(i => { x.save(); x.globalAlpha = svIn(lt, i.a, i.b, .2); x.font = svF(800, 46); x.direction = "rtl"; x.textAlign = "center"; x.lineWidth = 8; x.strokeStyle = "rgba(0,0,0,.75)"; x.lineJoin = "round";
+    const ls = cgWrap(x, i.text || "", SV_W - 200).slice(0, 2); ls.forEach((l, k) => { const yy = BY + BH - 40 - (ls.length - 1 - k) * 60; x.strokeText(l, SV_W / 2, yy); x.fillStyle = "#fff"; x.fillText(l, SV_W / 2, yy); }); x.restore(); });
+  // الكارت
+  const k = ease(seg(lt, .15, .75)), CX = 120, CW = SV_W - 240, CY = 1190 + (1 - k) * 260, CH = 600, F = 150;
+  x.save(); x.globalAlpha = k;
+  x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.moveTo(CX + 10, CY + 14); x.lineTo(CX + CW + 10, CY + 14); x.lineTo(CX + CW + 10, CY + CH + 14); x.lineTo(CX + F + 10, CY + CH + 14); x.lineTo(CX + 10, CY + CH - F + 14); x.closePath(); x.fill();
+  x.fillStyle = light ? "#FFFFFF" : CG.paper; x.beginPath(); x.moveTo(CX, CY); x.lineTo(CX + CW, CY); x.lineTo(CX + CW, CY + CH); x.lineTo(CX + F, CY + CH); x.lineTo(CX, CY + CH - F); x.closePath(); x.fill();
+  x.save(); x.clip(); x.fillStyle = "rgba(20,21,26,.07)"; for (let a = CX + 14; a < CX + CW; a += 26) for (let b = CY + 14; b < CY + CH; b += 26) { x.beginPath(); x.arc(a, b, 2.2, 0, 7); x.fill(); } x.restore();
+  x.fillStyle = acc; x.beginPath(); x.moveTo(CX, CY + CH - F); x.lineTo(CX + F, CY + CH - F); x.lineTo(CX + F, CY + CH); x.closePath(); x.fill();   // الركن المطوي
+  x.fillStyle = "rgba(0,0,0,.18)"; x.beginPath(); x.moveTo(CX + F, CY + CH - F); x.lineTo(CX + F, CY + CH); x.lineTo(CX + F - 18, CY + CH - F + 18); x.closePath(); x.fill();
+  x.fillStyle = CG.teal; x.fillRect(CX + CW - 34, CY - 34, 68, 22); x.fillRect(CX + CW - 11, CY - 57, 22, 68);  // علامة +
+  // العنوان
+  const fs = Math.round(68 * (SV.cardFs || 100) / 100); x.font = `900 ${fs}px "${SV.font}", Cairo`; x.direction = "rtl";
+  const raw = String(SV.vTitle || "عنوان الخبر هنا").split("\n").map(t => t.trim()).filter(Boolean), lines = []; raw.forEach(r => cgWrap(x, r, CW - 110).forEach(l => lines.push(l)));
+  let y = CY + 70 + fs; lines.slice(0, 5).forEach((l, i) => { const kk = ease(seg(lt, .5 + i * .12, .9 + i * .12)); x.globalAlpha = k * kk; x.font = `900 ${fs}px "${SV.font}", Cairo`; cgRich(x, l, CX + CW - 55, y, SV.vKey || "", acc, CG.ink); y += fs * 1.32; });
+  x.globalAlpha = k; cgLogo(x, CX + CW / 2 - 110, CY + CH - 70, 28, "light");
+  x.restore();
+  // فوق: اللوجو والقسم والشرائط
+  svStrips(x, lt); cgLogo(x, 56, 96, 24, light ? "light" : "dark");
+  if (SV.section) { x.font = "700 24px Cairo"; x.direction = "rtl"; const w = x.measureText(SV.section).width + 30, c = light ? CG.ink : CG.paper; x.strokeStyle = c; x.lineWidth = 2; cgRound(x, 56, 128, w, 38, 19); x.stroke(); x.fillStyle = c; x.textAlign = "center"; x.fillText(SV.section, 56 + w / 2, 155); }
+  SV.items.filter(i => i.type !== "sub" && lt >= i.a && lt < i.b).forEach(i => svItem(x, i, lt, { bottom: 1160, name: 1000, sub: 1040, words: 1000 }));
+}
 function svViralBoxes(x, lt) {
   const ls = String(SV.vTitle || "").split("\n").map(s => s.trim()).filter(Boolean).slice(0, 3), acc = svAccent(); let y = 1250;
   ls.forEach((l, i) => { const k = ease(seg(lt, .2 + i * .15, .6 + i * .15)); if (k <= 0) { y += 140; return; } x.font = svF(900, 62); const w = SV_W - 140, h = 120, X = 70;
@@ -280,6 +321,7 @@ function svFrame(tOv) {
     if (sub) { x.globalAlpha = svIn(lt, sub.a, sub.b, .25); x.font = svF(900, 66); const ls = cgWrap(x, sub.text || "", SV_W - 180).slice(0, 3); x.fillStyle = CG.paper; x.textAlign = "center"; x.direction = "rtl"; ls.forEach((l, i) => { if (sub.key) { x.textAlign = "right"; const lw = x.measureText(l).width; cgRich(x, l, SV_W / 2 + lw / 2, 1460 + i * 92, sub.key, svAccent(), CG.paper); x.textAlign = "center"; } else x.fillText(l, SV_W / 2, 1460 + i * 92); }); x.globalAlpha = 1; }
     svChrome(x, null, lt); svDrawItems(x, lt, { bottom: 1000, name: 820, sub: 1700, words: 1500 }); return;
   }
+  if (SV.tpl === "card") { svCardLayout(x, src, lt, p, s.m && s.m.kind === "image"); return; }
   if (SV.tpl === "quote" || SV.tpl === "viral" || SV.tpl === "glow") {
     if (src) svCover(x, src, 0, 0, SV_W, SV_H, p, s.m.kind === "image" || SV.tpl === "glow", idx % 2);
     let g2 = x.createLinearGradient(0, SV_H * .4, 0, SV_H); g2.addColorStop(0, "rgba(20,21,26,0)"); g2.addColorStop(1, "rgba(20,21,26,.8)"); x.fillStyle = g2; x.fillRect(0, SV_H * .4, SV_W, SV_H * .6);
