@@ -718,8 +718,8 @@ async function geminiFull(prompt, { search = false } = {}) {
 /* ------------------------------------------------------------ مصمم البنر (Canvas) */
 const ACC = { orange: ["#FF4D2E", "عاجل وصراعات"], teal: ["#11A89B", "إنجازات وعلوم"], lav: ["#A99BFF", "تحليل"] };
 const SIZES = { banner: [1080, 1350, "البنر الإخباري 1080×1350"], points: [1080, 1350, "إنفو النقاط 1080×1350 (أكثر من نقطة)"], breaking: [1080, 1350, "كارت العاجل 1080×1350"], number: [1080, 1080, "إنفو الرقم 1080×1080"], quote: [1080, 1350, "كارت الاقتباس 1080×1350"], reels: [1080, 1920, "غلاف ريلز 1080×1920"] };
-VIEWS.editor = () => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><h1 style="margin:0">محرر <em>البنرات</em></h1><a class="btn ghost" href="editor.html" target="_blank">افتحه في شاشة كاملة ↗</a></div>
-  <iframe src="editor.html" title="محرر البنرات" style="width:100%;height:calc(100vh - 120px);min-height:640px;border:1px solid #2F323C;border-radius:12px;background:#0e0f13"></iframe>`;
+VIEWS.editor = (arg) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><h1 style="margin:0">محرر <em>البنرات</em></h1><a class="btn ghost" href="editor.html${arg ? "?p=" + arg : ""}" target="_blank">افتحه في شاشة كاملة ↗</a></div>
+  <iframe src="editor.html${arg ? "?p=" + arg : ""}" title="محرر البنرات" style="width:100%;height:calc(100vh - 120px);min-height:640px;border:1px solid #2F323C;border-radius:12px;background:#0e0f13"></iframe>`;
 VIEWS.banner = (arg) => {
   const pre = arg?.startsWith("num:") ? decodeURIComponent(arg.slice(4)) : "";
   return `<h1>مصمم <em>البنر</em></h1><p class="sub">بهوية Cairo Globe: خط Cairo، أرضية الحبر، لون إشارة واحد، المصدر يمينًا والشعار يسارًا والشريط تحت.</p>

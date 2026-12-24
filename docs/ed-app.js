@@ -332,7 +332,9 @@ async function exportAll() { if (S.editing) endEdit(); if (S.pages.length === 1)
 (function init() {
   let saved = null; try { saved = JSON.parse(localStorage.getItem("cg_editor") || "null"); } catch (e) { }
   const q = new URLSearchParams(location.search).get("t");
-  if (q && T.find(t => t.id === q)) S.pages = [tplPage(T.find(t => t.id === q))];
+  const pq = new URLSearchParams(location.search).get("p"), pr = pq && PROJECTS.find(x => x.id === pq);
+  if (pr) S.pages = pr.pages();
+  else if (q && T.find(t => t.id === q)) S.pages = [tplPage(T.find(t => t.id === q))];
   else if (saved && saved.p && saved.p.length) { S.pages = saved.p; S.cur = Math.min(saved.c || 0, saved.p.length - 1); }
   else S.pages = [tplPage(T.find(t => t.id === "spokes"))];
   renderTemplates(); syncSize(); renderAll(); document.fonts.ready.then(() => { fit(); renderStage(); thumbs(); }); setTimeout(fit, 50);

@@ -9,7 +9,8 @@ function tzOff(z) { const n = new Date(); return (new Date(n.toLocaleString("en-
 function tzText(code) { const z = TZ[code]; if (!z) return ""; const d = Math.round((tzOff(z) - tzOff("Africa/Cairo")) * 2) / 2; if (!d) return "نفس توقيت القاهرة"; const h = Math.abs(d), u = h === 1 ? "ساعة" : h === 2 ? "ساعتين" : `${h} ساعات`; return `${d > 0 ? "+" : "−"}${u} عن القاهرة`; }
 
 VIEW_STATE.special = { tab: "alaboud" };
-const SP = { story: "", code: "", d: {}, slides: [], live: store.get("live_updates", {}), counts: "" };
+window.SPS = [];
+const SP = { get slides() { return window.SPS; }, set slides(v) { window.SPS = v; }, story: "", code: "", d: {}, live: store.get("live_updates", {}), counts: "" };
 VIEWS.special = () => {
   const v = VIEW_STATE.special, tb = (k, n) => `<button class="${v.tab === k ? "on" : ""}" onclick="VIEW_STATE.special.tab='${k}';route()">${n}</button>`;
   const T = { alaboud: alaboudUI, moment: momentUI, origin: originUI, live: liveUI, lenses: lensesUI, nawwar: nawwarUI, verify: verifyUI }[v.tab];
@@ -39,7 +40,7 @@ window.spWhy = async () => { const s = D.byId[SP.story]; if (!s) { toast("اخت
     Object.assign(SP.d, j); route(); } catch (e) { toast("خطأ: " + e.message); } b.disabled = false; };
 
 /* شرائح عامة (في نفس اللحظة / ارجع للأصل / الخبر الحي / 3 عدسات) */
-function slidesBox(extra = "") { return `<div id="slides" class="slides"></div><div class="filters" style="margin-top:8px">${extra}<button class="btn teal" onclick="dlSlides()">تحميل كل الشرائح PNG</button></div>`; }
+function slidesBox(extra = "") { return `<div id="slides" class="slides"></div><div class="filters" style="margin-top:8px">${extra}<label>صورة واحدة لكل الشرائح <input type="file" accept="image/*" onchange="slidesAllImg('SPS',this,'drawSlidesEd')"></label><button class="btn teal" onclick="dlSlides()">تحميل كل الشرائح PNG</button></div>`; }
 function drawSlides() { const box = $("#slides"); if (!box) return; box.innerHTML = SP.slides.map((_, i) => `<canvas data-i="${i}" style="width:220px;border-radius:10px"></canvas>`).join("") || `<div class="empty">الشرائح هتظهر هنا.</div>`;
   box.querySelectorAll("canvas").forEach(cv => { const s = SP.slides[+cv.dataset.i]; cv.width = 1080; cv.height = 1350; cgSlide(cv.getContext("2d"), s); }); }
 window.dlSlides = () => { const cs = [...document.querySelectorAll("#slides canvas")]; cs.forEach((c, i) => setTimeout(() => cgDownload(c, `cairo-globe-${VIEW_STATE.special.tab}-${i + 1}.png`), i * 400)); };
@@ -60,12 +61,13 @@ window.buildMoment = () => {
     .concat(pairs.map(([e, w], i) => ({ kicker: "في نفس اللحظة", count: `${i + 2}/${pairs.length + 1}`, accent: CG.teal, top: { place: "القاهرة", time: tCairo(e.articles?.[0]?.published || e.last_seen), text: e.title_ar || e.title, src: e.articles?.[0]?.source }, bottom: { place: cName(w.countries[0]), time: tCairo(w.articles?.[0]?.published || w.last_seen), text: w.title_ar || w.title, src: w.articles?.[0]?.source }, source: "غرفة أخبار كايرو جلوب" })));
   $("#sled").innerHTML = slidesEditorInner(); drawSlides();
 };
+window.drawSlidesEd = () => { const e = $("#sled"); if (e) e.innerHTML = slidesEditorInner(); drawSlides(); };
 function slidesEditor() { return `<div id="sled">${slidesEditorInner()}</div>`; }
 function slidesEditorInner() {
   return SP.slides.map((s, i) => s.top ? `<div class="row" style="flex-wrap:wrap"><b>${i + 1}</b>
     <input value="${esc(s.top.time)}" style="width:70px" oninput="SP.slides[${i}].top.time=this.value;drawSlides()"><input value="${esc(s.top.text)}" style="flex:1;min-width:240px" oninput="SP.slides[${i}].top.text=this.value;drawSlides()">
-    <input value="${esc(s.bottom.place)}" style="width:120px" oninput="SP.slides[${i}].bottom.place=this.value;drawSlides()"><input value="${esc(s.bottom.time)}" style="width:70px" oninput="SP.slides[${i}].bottom.time=this.value;drawSlides()"><input value="${esc(s.bottom.text)}" style="flex:1;min-width:240px" oninput="SP.slides[${i}].bottom.text=this.value;drawSlides()"></div>`
-    : `<div class="row" style="flex-wrap:wrap"><b>${i + 1}</b><input value="${esc(s.title)}" style="flex:1;min-width:240px" oninput="SP.slides[${i}].title=this.value;drawSlides()"><textarea style="min-height:60px;flex:2;min-width:260px" oninput="SP.slides[${i}].body=this.value;drawSlides()">${esc(s.body)}</textarea></div>`).join("");
+    <input value="${esc(s.bottom.place)}" style="width:120px" oninput="SP.slides[${i}].bottom.place=this.value;drawSlides()"><input value="${esc(s.bottom.time)}" style="width:70px" oninput="SP.slides[${i}].bottom.time=this.value;drawSlides()"><input value="${esc(s.bottom.text)}" style="flex:1;min-width:240px" oninput="SP.slides[${i}].bottom.text=this.value;drawSlides()">${slideCtl("SPS", i, "drawSlides")}</div>`
+    : `<div class="row" style="flex-wrap:wrap"><b>${i + 1}</b><input value="${esc(s.title)}" style="flex:1;min-width:240px" oninput="SP.slides[${i}].title=this.value;drawSlides()"><textarea style="min-height:60px;flex:2;min-width:260px" oninput="SP.slides[${i}].body=this.value;drawSlides()">${esc(s.body)}</textarea>${slideCtl("SPS", i, "drawSlidesEd")}</div>`).join("");
 }
 
 /* ارجع للأصل */
@@ -91,7 +93,7 @@ function liveUI() {
   <label class="fl">عنوان القصة الثابت <input id="lvt" value="${esc(L.title)}"></label>
   <label class="fl">إيه اللي اتغيّر في التحديث الجديد (من مصدر مؤكد)<textarea id="lvx" style="min-height:80px"></textarea></label>
   <label class="fl">المصدر <input id="lvs"></label>
-  <div class="filters"><button class="btn" onclick="addLive()">أضف التحديث وولّد الكارت</button></div>
+  <div class="filters"><button class="btn" onclick="addLive()">أضف التحديث وولّد الكارت</button></div>${slidesEditor()}
   ${L.updates.length ? `<div class="panel">${L.updates.map(u => `<div class="row"><div class="when">تحديث ${u.n} · ${esc(u.time)}</div><div>${esc(u.text)}</div></div>`).join("")}</div>` : ""}${slidesBox()}</div>`;
 }
 window.addLive = () => { const t = $("#lvt").value.trim(), x = $("#lvx").value.trim(); if (!t || !x) { toast("اكتب العنوان والتحديث"); return; }

@@ -9,9 +9,39 @@ const CG_ACC = { orange: [CG.orange, CG.orangeD, "عاجل وأزمات"], teal:
 let CG_D = {};  // بيانات التصميم الحالي: أحجام الخطوط، أماكن السحب، تكبير الصورة
 const FS = k => ((CG_D._fs && CG_D._fs[k]) || 100) / 100;
 const CG_HIT = [];  // أماكن العناصر القابلة للسحب (للماوس)
-function cgAt(c, k, fn) { const o = (CG_D._off && CG_D._off[k]) || [0, 0]; c.save(); c.translate(o[0], o[1]); const r = fn(); c.restore(); return r; }
+let CG_ACT = 0;  // جوه عنصر بيتحرك بطريقته (cgAt / cgPara)
+function cgAt(c, k, fn) { const o = (CG_D._off && CG_D._off[k]) || [0, 0]; c.save(); c.translate(o[0], o[1]); CG_ACT++; const pk = c._cgk; c._cgk = k; try { return fn(); } finally { CG_ACT--; c._cgk = pk; c.restore(); } }
+/* سحب أي نص في أي قالب: نعرف النص ده تبع أنهي خانة (العنوان، الاسم، المنصب…) ونحرّكه */
+const CG_DRAG_F = ["title", "quote", "quoteB", "quoteC", "name", "nameB", "nameC", "role", "date", "deck", "tag", "source", "sentence", "kicker", "why", "city", "place", "number", "unit", "dur", "km"];
+function cgDragWrap(c, d) {
+  if (c._cgw) return; c._cgw = 1; const orig = c.fillText.bind(c), norm = t => String(t || "").replace(/[«»"“”:]/g, "").trim();
+  c.fillText = function (t, x, y, ...r) {
+    const st = c._cgst; if (!st) return orig(t, x, y, ...r);
+    const rec = (f, o, px0) => { const w = c.measureText(t).width, px = +(/(\d+)px/.exec(c.font) || [0, 30])[1], al = c.textAlign, dir = c.direction;
+      const x0 = al === "center" ? x - w / 2 : (al === "right" || (al === "start" && dir === "rtl") || (al === "end" && dir !== "rtl")) ? x - w : x;
+      const m = c.getTransform(), bx = x0 + o[0] + m.e, by = y + o[1] - px + m.f, b = st.box[f] || (st.box[f] = [1e9, 1e9, -1e9, -1e9]);
+      b[0] = Math.min(b[0], bx); b[1] = Math.min(b[1], by); b[2] = Math.max(b[2], bx + w); b[3] = Math.max(b[3], by + px * 1.25); };
+    if (CG_ACT) { if (c._cgk) rec(c._cgk, [0, 0]); return orig(t, x, y, ...r); }
+    const n = norm(t); let f = null;
+    if (n) { const has = k => { const v = st.d[k]; return v && typeof v === "string" && norm(v).includes(n); }; f = st.last && has(st.last) ? st.last : CG_DRAG_F.find(has) || null; }
+    if (!f) return orig(t, x, y, ...r);
+    st.last = f; const o = (st.d._off && st.d._off[f]) || [0, 0]; orig(t, x + o[0], y + o[1], ...r); rec(f, o);
+  };
+}
 const CG_SERIF = "'Libre Baskerville', Georgia, 'Times New Roman', serif";
 
+const CG_FAMS = { "": "Cairo (الأساسي)", "CGTajawal": "Tajawal", "CGChanga": "Changa", "CGMessiri": "El Messiri", "CGReem": "Reem Kufi", "CGAmiri": "Amiri" };
+let CG_FAM_LOADED = false;
+async function cgFamLoad() { if (CG_FAM_LOADED) return; CG_FAM_LOADED = true;
+  const F = [["CGTajawal", "ed-tajawal-arabic-400-normal.woff2", "400"], ["CGTajawal", "ed-tajawal-arabic-700-normal.woff2", "700"], ["CGTajawal", "ed-tajawal-arabic-900-normal.woff2", "800 900"],
+    ["CGChanga", "ed-changa-arabic-wght-normal.woff2", "200 800"], ["CGMessiri", "ed-el-messiri-arabic-wght-normal.woff2", "400 700"], ["CGReem", "ed-reem-kufi-arabic-wght-normal.woff2", "400 700"],
+    ["CGAmiri", "ed-amiri-arabic-400-normal.woff2", "400"], ["CGAmiri", "ed-amiri-arabic-700-normal.woff2", "700 900"]];
+  await Promise.all(F.map(async ([n, u, w]) => { try { const f = new FontFace(n, `url(${u})`, { weight: w }); await f.load(); document.fonts.add(f); } catch { } })); }
+/* نوع الخط لأي قالب: بنبدّل Cairo بالخط المختار على اللوحة دي بس */
+function cgFamWrap(c) {
+  if (c._cgf) return; c._cgf = 1; const P = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "font");
+  Object.defineProperty(c, "font", { configurable: true, get() { return P.get.call(this); }, set(v) { const f = c._fam; P.set.call(this, f ? String(v).replace(/\bCairo\b/, f + ", Cairo") : v); } });
+}
 async function cgFonts() {
   try { await Promise.all(["900 60px Cairo", "800 60px Cairo", "700 40px Cairo", "600 30px Cairo", "700 40px 'Libre Baskerville'"].map(f => document.fonts.load(f))); } catch { }
 }
@@ -32,16 +62,16 @@ function cgRich(ctx, line, xRight, y, key, accent, base) {
 }
 // يكتب فقرة ملتفة ويعيد y الجديد؛ يصغّر الخط حتى تدخل في maxLines
 function cgPara(ctx, text, { x, y, w, size, weight = 800, lh = 1.35, maxLines = 4, key = "", accent = CG.orange, color = CG.paper, min = 26, align = "right", k = "" }) {
-  if (k) { size = Math.round(size * FS(k)); min = Math.round(min * FS(k)); const o = (CG_D._off && CG_D._off[k]) || [0, 0]; if (o[0] || o[1]) { ctx.save(); ctx.translate(o[0], o[1]); const r = cgPara(ctx, text, { x, y, w, size, weight, lh, maxLines, key, accent, color, min, align }); ctx.restore(); CG_HIT.push({ k, x: x + o[0], y: y + o[1], w, h: r - y }); return r + o[1]; } }
+  if (k) { size = Math.round(size * FS(k)); min = Math.round(min * FS(k)); const o = (CG_D._off && CG_D._off[k]) || [0, 0]; if (o[0] || o[1]) { ctx.save(); ctx.translate(o[0], o[1]); CG_ACT++; let r; try { r = cgPara(ctx, text, { x, y, w, size, weight, lh, maxLines, key, accent, color, min, align }); } finally { CG_ACT--; } ctx.restore(); CG_HIT.push({ k, x: x + o[0], y: y + o[1], w, h: r - y }); return r + o[1]; } }
   let fs = size, lines;
   for (; fs >= min; fs -= 2) { ctx.font = `${weight} ${fs}px Cairo`; lines = cgWrap(ctx, text, w); if (lines.length <= maxLines) break; }
-  lines = lines.slice(0, maxLines); const y0 = y;
+  lines = lines.slice(0, maxLines); const y0 = y; if (k) CG_ACT++;
   lines.forEach(l => {
     y += fs * lh;
     if (align === "center") { ctx.textAlign = "center"; ctx.direction = "rtl"; const lw = ctx.measureText(l).width; cgRich(ctx, l, x + w / 2 + lw / 2, y, key, accent, color); }
     else cgRich(ctx, l, x + w, y, key, accent, color);
   });
-  const out = y + fs * (lh - 1) * 0.6; if (k) CG_HIT.push({ k, x, y: y0, w, h: out - y0 }); return out;
+  if (k) CG_ACT--; const out = y + fs * (lh - 1) * 0.6; if (k) CG_HIT.push({ k, x, y: y0, w, h: out - y0 }); return out;
 }
 function cgRound(c, x, y, w, h, r) {
   const R = typeof r === "number" ? [r, r, r, r] : r; // [tl,tr,br,bl]
@@ -121,7 +151,8 @@ const F = {
   nameC: ["اسم الشخص التالت", "text"], quoteC: ["كلام الشخص التالت حرفيًا", "text"], soon: ["اكتب «نعم» لإضافة «انتظرونا قريبًا»", "text"]
 };
 const TPL = {};
-function tpl(id, o) { const draw = o.draw; TPL[id] = { id, ...o, draw(c, d, I, a) { CG_D = d || {}; CG_HIT.length = 0; return draw.call(this, c, d || {}, I || [], a || CG_ACC.orange); } }; }
+function tpl(id, o) { const draw = o.draw; TPL[id] = { id, ...o, draw(c, d, I, a) { const outer = !c._cgst; CG_D = d || {}; if (outer) { CG_HIT.length = 0; CG_ACT = 0; cgDragWrap(c, d); cgFamWrap(c); c._fam = (d && d._fam) || ""; c._cgst = { d: d || {}, box: {}, last: null }; }
+  try { return draw.call(this, c, d || {}, I || [], a || CG_ACC.orange); } finally { if (outer) { const st = c._cgst; c._cgst = null; Object.entries(st.box).forEach(([k, b]) => { if (b[2] > b[0] && !CG_HIT.some(h => h.k === k)) CG_HIT.push({ k, x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] }); }); } } } }; }
 const R0 = W => W - 64;
 
 tpl("news", { name: "البنر الإخباري — بطاقة منحنية", group: "بنرات", size: [1080, 1350], fields: ["tag", "title", "key", "deck", "source"], photos: 1,
@@ -283,18 +314,18 @@ tpl("alaboud", { name: "على بُعد — العالم مقيس من القا�
     cgPara(c, d.why, { x: 94, y: y + 60, w: W - 188, size: 34, weight: 600, lh: 1.5, maxLines: 2 }); cgFooter(c, W, H, { source: d.source }); } });
 
 // لوحة الشريحة العامة لسلاسل الكاروسيل (في نفس اللحظة / ارجع للأصل / 3 عدسات)
-function cgSlide(c, { W = 1080, H = 1350, kicker = "", count = "", top = null, bottom = null, title = "", body = "", accent = CG.orange, light = false, source = "", photo = null, pos = .25 }) {
+function cgSlide(c, { W = 1080, H = 1350, kicker = "", count = "", top = null, bottom = null, title = "", body = "", accent = CG.orange, light = false, source = "", photo = null, pos = .25, ts = 100, bs = 100 }) {
   c.fillStyle = light ? CG.paper : CG.ink; c.fillRect(0, 0, W, H); const fg = light ? CG.ink : CG.paper;
   if (top && bottom) {  // شريحة مزدوجة: نصفين بنفس الساعة
     [[top, 0, CG.ink], [bottom, 1, CG.ink2]].forEach(([p, i, bg]) => { const y0 = 140 + i * 560; c.fillStyle = bg; c.fillRect(0, y0, W, 540);
       c.direction = "rtl"; c.textAlign = "right"; c.font = "900 30px Cairo"; c.fillStyle = i ? accent : CG.orange; c.fillText(p.place || "", R0(W), y0 + 70);
       c.textAlign = "left"; c.direction = "ltr"; c.font = "900 64px Cairo"; c.fillStyle = CG.paper; c.fillText(p.time || "", 64, y0 + 90);
-      cgPara(c, p.text, { x: 64, y: y0 + 110, w: W - 128, size: 46, weight: 800, lh: 1.45, maxLines: 5 }); c.direction = "rtl"; c.textAlign = "right"; c.font = "600 22px Cairo"; c.fillStyle = CG.muted; if (p.src) c.fillText("نقلًا عن " + p.src, R0(W), y0 + 515); });
+      cgPara(c, p.text, { x: 64, y: y0 + 110, w: W - 128, size: Math.round(46 * ts / 100), weight: 800, lh: 1.45, maxLines: 5 }); c.direction = "rtl"; c.textAlign = "right"; c.font = "600 22px Cairo"; c.fillStyle = CG.muted; if (p.src) c.fillText("نقلًا عن " + p.src, R0(W), y0 + 515); });
   } else {
     if (photo !== undefined && photo !== null) { cgPhoto(c, photo, 64, 760, W - 128, 380, pos, "صورة داعمة", 40); }
-    let y = cgPara(c, title, { x: 64, y: 160, w: W - 128, size: 66, weight: 900, lh: 1.3, maxLines: 3, color: fg, key: "", accent }) + 10;
+    let y = cgPara(c, title, { x: 64, y: 160, w: W - 128, size: Math.round(66 * ts / 100), weight: 900, lh: 1.3, maxLines: 3, color: fg, key: "", accent }) + 10;
     c.fillStyle = accent; c.fillRect(R0(W) - 120, y, 120, 8);
-    cgPara(c, body, { x: 64, y: y + 20, w: W - 128, size: 38, weight: 600, lh: 1.6, maxLines: photo !== undefined && photo !== null ? 5 : 9, color: fg });
+    cgPara(c, body, { x: 64, y: y + 20, w: W - 128, size: Math.round(38 * bs / 100), weight: 600, lh: 1.6, maxLines: photo !== undefined && photo !== null ? 5 : 9, color: fg });
   }
   c.direction = "rtl"; c.textAlign = "right"; if (kicker) cgTag(c, kicker, R0(W), 56, accent, CG.ink, 26);
   c.direction = "ltr"; c.textAlign = "left"; c.font = "800 26px Cairo"; c.fillStyle = light ? CG.mutedP : CG.muted; c.fillText(count, 64, 92);
@@ -307,3 +338,17 @@ async function cgLoadImage(file, maxSide = 2200) {
   const s = maxSide / Math.max(im.width, im.height), cv = document.createElement("canvas"); cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
   const out = new Image(); out.src = cv.toDataURL("image/jpeg", .9); await new Promise(r => out.onload = r); return out;
 }
+
+/* أدوات تعديل أي شريحة: صورة، لون، فاتح/غامق، حجم العنوان والنص */
+const SL_COLS = [["#FF4D2E", "برتقالي"], ["#11A89B", "تيل"], ["#A99BFF", "لافندر"], ["#243456", "كحلي"], ["#F4F1EA", "ورقي"]];
+function slideCtl(arr, i, redraw) {
+  const s = window[arr][i];
+  return `<div class="filters" style="width:100%;gap:8px;font-size:13px;margin:2px 0 10px">
+   <label>صورة <input type="file" accept="image/*" onchange="slideImg('${arr}',${i},this,'${redraw}')"></label>${s.photo ? `<button class="btn ghost" onclick="${arr}[${i}].photo=null;${redraw}()">شيل الصورة</button>` : ""}
+   <label>اللون <select onchange="${arr}[${i}].accent=this.value;${redraw}()">${SL_COLS.map(([v, n]) => `<option value="${v}" ${s.accent === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+   <label><input type="checkbox" ${s.light ? "checked" : ""} onchange="${arr}[${i}].light=this.checked;${redraw}()"> خلفية فاتحة</label>
+   <label>حجم العنوان <input type="range" min="60" max="160" value="${s.ts || 100}" oninput="${arr}[${i}].ts=+this.value;${redraw}()"></label>
+   <label>حجم النص <input type="range" min="60" max="160" value="${s.bs || 100}" oninput="${arr}[${i}].bs=+this.value;${redraw}()"></label></div>`;
+}
+window.slideImg = async (arr, i, el, redraw) => { const f = el.files[0]; if (!f) return; window[arr][i].photo = await cgLoadImage(f); window[redraw](); };
+window.slidesAllImg = async (arr, el, redraw) => { const f = el.files[0]; if (!f) return; const im = await cgLoadImage(f); window[arr].forEach(s => { if (!s.top) s.photo = im; }); window[redraw](); };
