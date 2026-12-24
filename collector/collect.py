@@ -906,6 +906,7 @@ def morning_briefing(clusters, upcoming, trends_rising, out, archive):
 YT_API = "https://www.googleapis.com/youtube/v3/videos"
 YT_FALLBACK_REGIONS = ["EG", "SA", "AE", "MA", "DZ", "IQ", "JO", "KW", "QA", "US", "GB", "FR", "DE", "ES", "TR", "IN", "ID", "JP", "KR", "BR", "MX", "NG"]
 YT_NEWS_REGIONS = ["EG", "SA", "AE", "US", "GB", "FR", "IN"]   # قسم «أخبار وسياسة» (videoCategoryId=25)
+YT_SKIP_CATS = {"20", "10"}   # 20 = ألعاب، 10 = موسيقى — مش أخبار ومش «متداول»
 YT_PER_REGION = 10            # نحتفظ بأول 10 فيديوهات من كل دولة
 
 
@@ -960,6 +961,7 @@ def collect_videos(state):
             continue
         if not cat:
             by_region[region] = [v["id"] for v in items[:YT_PER_REGION]]
+        items = [v for v in items if (v.get("snippet") or {}).get("categoryId") not in YT_SKIP_CATS]   # من غير ألعاب ولا أغاني
         for rank, v in enumerate(items, 1):
             sn, st = v.get("snippet", {}), v.get("statistics", {})
             d = vids.setdefault(v["id"], {
@@ -1097,6 +1099,160 @@ def content_studio(clusters, window, out, archive, state):
     return {"generated_at": NOW.isoformat(), "daily": daily, "egypt_world_eyes": eyes_out, "arabs_abroad": abroad, "number_of_day": numbers}
 
 
+
+# ---------------------------------------------------------------- «اللي فاتنا» + مراقبة المنافسين
+OUR_FEED = "https://cairoglobe.com/rss.xml"
+COMPETITORS = {"youm7.com": "اليوم السابع", "masrawy.com": "مصراوي", "almasryalyoum.com": "المصري اليوم", "cairo24.com": "القاهرة 24",
+               "elwatannews.com": "الوطن", "shorouknews.com": "الشروق", "ahram.org.eg": "الأهرام", "dostor.org": "الدستور", "vetogate.com": "فيتو",
+               "akhbarelyom.com": "أخبار اليوم", "alwafd.news": "الوفد", "skynewsarabia.com": "سكاي نيوز عربية", "aljazeera.net": "الجزيرة نت",
+               "alarabiya.net": "العربية", "bbc.com": "بي بي سي", "arabic.cnn.com": "سي إن إن بالعربية", "independentarabia.com": "إندبندنت عربية", "aawsat.com": "الشرق الأوسط",
+               "rt.com": "آر تي", "france24.com": "فرانس 24", "alaraby.co.uk": "العربي الجديد", "masrawy.net": "مصراوي"}
+
+
+def mtok(text):
+    """توكنز للمقارنة: نشيل حروف العطف والجر الملزوقة في أول الكلمة."""
+    out = set()
+    for w in tokens(text):
+        if re.match(r"[\u0600-\u06FF]", w) and len(w) > 4 and w[0] in "وبلف":
+            w = w[1:]
+        out.add(w)
+    return out
+
+
+def same_story(a, b):
+    if not a or not b:
+        return 0.0
+    inter = len(a & b)
+    return inter / max(1, min(len(a), len(b))) if inter >= 2 else 0.0
+
+
+def fetch_ours():
+    items = []
+    try:
+        feed = feedparser.parse(get(OUR_FEED).content)
+        for e in feed.entries[:200]:
+            t = clean(e.get("title"))
+            if t:
+                items.append({"title": t, "url": e.get("link"), "published": (parse_dt(e.get("published") or e.get("updated")) or NOW).isoformat(),
+                              "section": clean((e.get("tags") or [{}])[0].get("term", "")) if e.get("tags") else ""})
+        record("cairoglobe", "موقع كايرو جلوب (المنشور عندنا)", "site", bool(items), len(items), None if items else "الـ RSS فاضي", OUR_FEED)
+    except Exception as ex:
+        record("cairoglobe", "موقع كايرو جلوب (المنشور عندنا)", "site", False, 0, ex, OUR_FEED)
+    return items
+
+
+def missed_report(clusters, window):
+    ours = fetch_ours()
+    for o in ours:
+        o["_t"] = mtok(o["title"])
+    def match(title):
+        t = mtok(title); best, bo = 0.0, None
+        for o in ours:
+            sc = same_story(t, o["_t"])
+            if sc > best:
+                best, bo = sc, o
+        return (bo if best >= 0.5 else None), round(best, 2)
+    since = NOW - timedelta(hours=24)
+    top = [c for c in clusters if (parse_dt(c["last_seen"]) or NOW) >= since][:150]
+    have, missed = [], []
+    for c in top:
+        title = c.get("title_ar") or c["title"]
+        o, sc = match(title + " " + " ".join(a["title"] for a in c["articles"][:4] if a.get("lang") == "ar"))
+        row = {"id": c["id"], "title": title, "score": round(c["score"]), "n_sources": c.get("n_independent", 0), "tab": c.get("tab"),
+               "first_seen": c["first_seen"], "sources": [{"source": a["source"], "url": a["url"]} for a in c["articles"][:4]]}
+        if o:
+            row["ours"] = {"title": o["title"], "url": o["url"], "published": o["published"]}; have.append(row)
+        else:
+            missed.append(row)
+    comp = {}
+    for a in window:
+        dom = a.get("domain") or ""; key = next((d for d in COMPETITORS if dom == d or dom.endswith("." + d)), None)
+        if not key or (parse_dt(a["published"]) or NOW) < since:
+            continue
+        d = comp.setdefault(key, {"name": COMPETITORS[key], "domain": key, "last24": 0, "last1": 0, "missed": [], "_seen": set()})
+        d["last24"] += 1
+        if (parse_dt(a["published"]) or NOW) >= NOW - timedelta(hours=1):
+            d["last1"] += 1
+        o, sc = match(a["title"])
+        if not o and len(d["missed"]) < 25:
+            k = frozenset(list(mtok(a["title"]))[:6])
+            if k not in d["_seen"]:
+                d["_seen"].add(k); d["missed"].append({"title": a["title"], "url": a["url"], "published": a["published"]})
+    for d in comp.values():
+        d.pop("_seen", None)
+    return {"generated_at": NOW.isoformat(), "ours_count": len(ours), "ours": [{k: o[k] for k in ("title", "url", "published", "section")} for o in ours[:60]],
+            "missed": missed[:80], "have": have[:80], "competitors": sorted(comp.values(), key=lambda d: -d["last24"]), "feed": OUR_FEED}
+
+
+# ---------------------------------------------------------------- فيديوهات متداولة على السوشيال (من تغطية الأخبار)
+VIRAL_RE = re.compile(r"(فيديو|مقطع|فيديوهات|متداول|يتداول|تداول|انتشر|أثار|يثير|سوشيال|تيك ?توك|\bviral\b|video shows|caught on (camera|video)|footage|goes viral|tiktok|instagram)", re.I)
+PLATFORM_RE = [("تيك توك", re.compile(r"تيك ?توك|tiktok", re.I)), ("إنستجرام", re.compile(r"إنستجرام|انستجرام|انستغرام|instagram", re.I)),
+               ("فيسبوك", re.compile(r"فيسبوك|فيس بوك|facebook", re.I)), ("إكس", re.compile(r"\bإكس\b|تويتر|twitter|\bon x\b", re.I)), ("يوتيوب", re.compile(r"يوتيوب|youtube", re.I))]
+
+
+def viral_report(window):
+    since = NOW - timedelta(hours=36); rows, seen = [], set()
+    for a in window:
+        txt = a["title"] + " " + a.get("summary", "")
+        if (parse_dt(a["published"]) or NOW) < since or not VIRAL_RE.search(txt):
+            continue
+        k = frozenset(list(mtok(a["title"]))[:6])
+        if k in seen:
+            continue
+        seen.add(k)
+        plats = [n for n, rx in PLATFORM_RE if rx.search(txt)]
+        rows.append({"title": a["title"], "url": a["url"], "source": a["source"], "published": a["published"], "lang": a["lang"],
+                     "country": (a.get("_countries") or [a.get("pub_country")])[0] if (a.get("_countries") or a.get("pub_country")) else "",
+                     "pub_country": a.get("pub_country"), "platforms": plats, "image": a.get("image")})
+    rows.sort(key=lambda r: r["published"], reverse=True)
+    return rows[:250]
+
+
+# ---------------------------------------------------------------- أداء صفحاتنا (Meta) + أحسن وقت للنشر
+def meta_performance(state):
+    """يشتغل لو اتحط في GitHub Secrets: META_PAGE_TOKEN و META_PAGE_ID (واختياري IG_USER_ID). مرة كل ساعة."""
+    tok, page, ig = os.environ.get("META_PAGE_TOKEN"), os.environ.get("META_PAGE_ID"), os.environ.get("IG_USER_ID")
+    cache = state.get("perf_cache")
+    if not tok or not page:
+        return {"enabled": False, "note": "اربط فيسبوك وإنستجرام: حط META_PAGE_TOKEN و META_PAGE_ID (و IG_USER_ID) في GitHub Secrets"}
+    if cache and (NOW - parse_dt(cache["generated_at"])).total_seconds() < 3500:
+        return cache
+    G = "https://graph.facebook.com/v21.0/"
+    out = {"enabled": True, "generated_at": NOW.isoformat(), "facebook": [], "instagram": [], "hours": {}, "errors": []}
+    hours = Counter(); eng_by_h = defaultdict(list)
+    try:
+        r = requests.get(G + page + "/posts", params={"fields": "message,created_time,permalink_url,shares,reactions.summary(true),comments.summary(true)", "limit": 100, "access_token": tok}, timeout=30).json()
+        for p in r.get("data", []):
+            e = (p.get("reactions", {}).get("summary", {}).get("total_count", 0) + p.get("comments", {}).get("summary", {}).get("total_count", 0) + (p.get("shares") or {}).get("count", 0))
+            t = parse_dt(p["created_time"]).astimezone(CAIRO_TZ)
+            out["facebook"].append({"text": (p.get("message") or "")[:140], "time": p["created_time"], "url": p.get("permalink_url"), "engagement": e})
+            eng_by_h[(t.weekday(), t.hour)].append(e)
+        if "error" in r:
+            out["errors"].append("فيسبوك: " + r["error"].get("message", ""))
+    except Exception as ex:
+        out["errors"].append(f"فيسبوك: {ex}")
+    if ig:
+        try:
+            r = requests.get(G + ig + "/media", params={"fields": "caption,timestamp,permalink,like_count,comments_count,media_type", "limit": 100, "access_token": tok}, timeout=30).json()
+            for p in r.get("data", []):
+                e = p.get("like_count", 0) + p.get("comments_count", 0); t = parse_dt(p["timestamp"]).astimezone(CAIRO_TZ)
+                out["instagram"].append({"text": (p.get("caption") or "")[:140], "time": p["timestamp"], "url": p.get("permalink"), "engagement": e, "type": p.get("media_type")})
+                eng_by_h[(t.weekday(), t.hour)].append(e)
+            on = requests.get(G + ig + "/insights", params={"metric": "online_followers", "period": "lifetime", "access_token": tok}, timeout=30).json()
+            vals = (((on.get("data") or [{}])[0].get("values") or [{}])[-1].get("value") or {})
+            for h, v in vals.items():
+                hours[(int(h) + 2) % 24] += v     # UTC → القاهرة
+        except Exception as ex:
+            out["errors"].append(f"إنستجرام: {ex}")
+    best = sorted(((sum(v) / len(v), k) for k, v in eng_by_h.items() if v), reverse=True)[:6]
+    out["best_slots"] = [{"day": k[0], "hour": k[1], "avg_engagement": round(a)} for a, k in best]
+    out["online_hours"] = [{"hour": h, "followers": v} for h, v in sorted(hours.items())]
+    for k in ("facebook", "instagram"):
+        out[k] = sorted(out[k], key=lambda x: -x["engagement"])[:20]
+    state["perf_cache"] = out
+    return out
+
+
 # ---------------------------------------------------------------- التشغيل
 def main():
     ap = argparse.ArgumentParser()
@@ -1159,7 +1315,9 @@ def main():
     upcoming = events(state)
     rising, declining, expected = rising_terms(window, upcoming)
     wiki = wikipedia_top(cfg["wikipedia_langs"], state)
-    gtr = google_trends(cfg["google_trends_geos"])
+    if state.get("run_n", 0) % 3 == 1 or not state.get("gtr_cache"):
+        state["gtr_cache"] = google_trends(cfg["google_trends_geos"])
+    gtr = state["gtr_cache"]
     under_radar = [c for c in clusters if c["n_independent"] <= 2 and c["score"] >= 25 and
                    (set(c["labels"]) & {"watch", "achievement"})][:20]
 
@@ -1211,7 +1369,12 @@ def main():
     if brief:
         W("briefing.json", brief)
     W("studio.json", studio)
-    W("videos.json", collect_videos(state))
+    if state.get("run_n", 0) % 3 == 1 or not state.get("videos_cache"):
+        state["videos_cache"] = collect_videos(state)   # يوتيوب كل نص ساعة بس عشان الحصة اليومية
+    W("videos.json", state["videos_cache"])
+    W("missed.json", missed_report(clusters, window))
+    W("viral.json", {"generated_at": NOW.isoformat(), "items": viral_report(window)})
+    W("performance.json", meta_performance(state))
     W("archive_index.json", {"studio": sorted(p.stem for p in (archive / "studio").glob("*.json")) if (archive / "studio").exists() else [],
                              "days": sorted(p.stem for p in (archive / "days").glob("*.json")) if (archive / "days").exists() else [],
                              "briefings": sorted(p.stem for p in (archive / "briefings").glob("*.json")) if (archive / "briefings").exists() else []})
