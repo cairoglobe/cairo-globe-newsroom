@@ -232,9 +232,13 @@ def fetch_rss(src):
             title = clean(e.get("title"))
             if not url or not title:
                 continue
+            gn = "news.google.com" in src["url"]
+            if gn and " - " in title:
+                title = title.rsplit(" - ", 1)[0].strip()
+            dom = domain_of((e.get("source") or {}).get("href") or "") if gn else domain_of(url)
             pub = parse_dt(e.get("published") or e.get("updated")) or NOW
-            items.append({"title": title, "summary": clean(e.get("summary") or e.get("description"), 400),
-                          "url": url, "source": src["name"], "domain": domain_of(url), "lang": src["lang"],
+            items.append({"title": title, "summary": "" if gn else clean(e.get("summary") or e.get("description"), 400),
+                          "url": url, "source": src["name"], "domain": dom or domain_of(url), "lang": src["lang"],
                           "pub_country": src["country"], "tier": src["tier"], "published": pub.isoformat(),
                           "via": "rss", "image": (e.get("media_content") or [{}])[0].get("url") if e.get("media_content") else None})
         record(src["id"], src["name"], "rss", bool(items), len(items), None if items else "الملف لا يحتوي عناصر", src["url"])
@@ -244,6 +248,13 @@ def fetch_rss(src):
 
 
 GNEWS = "https://news.google.com/rss/search"
+GN_ED = {"ar": ("ar", "EG", "EG:ar"), "en": ("en-US", "US", "US:en"), "fr": ("fr", "FR", "FR:fr"), "es": ("es-419", "MX", "MX:es-419"), "de": ("de", "DE", "DE:de"),
+         "pt": ("pt-BR", "BR", "BR:pt-419"), "it": ("it", "IT", "IT:it"), "ru": ("ru", "RU", "RU:ru"), "tr": ("tr", "TR", "TR:tr"), "ja": ("ja", "JP", "JP:ja"),
+         "ko": ("ko", "KR", "KR:ko"), "zh": ("zh-CN", "CN", "CN:zh-Hans"), "id": ("id", "ID", "ID:id"), "uk": ("uk", "UA", "UA:uk"), "pl": ("pl", "PL", "PL:pl")}
+def gn_site_url(dom, lang):
+    hl, gl, ce = GN_ED.get(lang, GN_ED["en"])
+    from urllib.parse import quote
+    return f"{GNEWS}?q={quote('site:' + dom)}+when:2d&hl={hl}&gl={gl}&ceid={ce}"
 GN_LOCALE = {"ar": ("ar", "EG", "EG:ar"), "en": ("en-US", "US", "US:en"), "fr": ("fr", "FR", "FR:fr"), "es": ("es-419", "US", "US:es-419")}
 
 
@@ -1277,14 +1288,30 @@ def main():
     from concurrent.futures import ThreadPoolExecutor
     # المصادر اللي فشلت 4 مرات ورا بعض بتستريح، وبتتجرب تاني كل 12 تشغيل (عشان التشغيل يفضل سريع)
     fails = state.setdefault("rss_fail", {}); run_n = state.get("run_n", 0) + 1; state["run_n"] = run_n
-    active = [s for s in cfg["rss"] if fails.get(s["id"], 0) < 4 or run_n % 12 == 0]
-    for s in cfg["rss"]:
-        if s not in active:
-            record(s["id"], s["name"], "rss", False, 0, f"متوقف مؤقتًا بعد {fails[s['id']]} محاولات فاشلة — هيتجرب تاني تلقائيًا", s["url"])
+    gn_last = state.setdefault("gn_last", {})
+    # المصدر اللي الـ RSS بتاعه مش شغال (4 مرات ورا بعض) بيتجاب بداله من Google News بنفس موقعه (site:)
+    # ومصادر Google News بتتقسم على 3 دفعات (كل دفعة كل 3 تشغيلات = كل نص ساعة) عشان جوجل ما يحظرناش
+    def via_gn(s):
+        if "news.google.com" in s["url"]:
+            return s
+        if fails.get(s["id"], 0) >= 4 and run_n % 12 != 0:
+            return {**s, "url": gn_site_url(domain_of(s["url"]), s.get("lang", "en")), "_fallback": True}
+        return s
+    plan = [via_gn(s) for s in cfg["rss"]]
+    bucket = lambda s: sum(map(ord, s["id"])) % 3 == run_n % 3
+    active, skipped = [], []
+    for s in plan:
+        (active if ("news.google.com" not in s["url"] or bucket(s)) else skipped).append(s)
+    for s in skipped:
+        n = gn_last.get(s["id"], -1)
+        record(s["id"], s["name"], "rss", n != 0, max(n, 0), None if n != 0 else "مفيش أخبار في آخر تحديث", s["url"])
     with ThreadPoolExecutor(max_workers=24) as pool:
         for s, items in zip(active, pool.map(fetch_rss, active)):
             new += items
-            fails[s["id"]] = 0 if items else fails.get(s["id"], 0) + 1
+            if "news.google.com" in s["url"]:
+                gn_last[s["id"]] = len(items)
+            if not s.get("_fallback"):
+                fails[s["id"]] = 0 if items else fails.get(s["id"], 0) + 1
     new += collect_google_news(cfg, state)
     new += collect_gdelt(cfg, state)
     log(f"جُمعت {len(new)} مادة في {time.time() - t0:.0f} ثانية")
