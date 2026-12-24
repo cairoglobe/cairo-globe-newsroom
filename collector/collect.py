@@ -1123,7 +1123,7 @@ def same_story(a, b):
     if not a or not b:
         return 0.0
     inter = len(a & b)
-    return inter / max(1, min(len(a), len(b))) if inter >= 2 else 0.0
+    return inter / max(1, min(len(a), len(b))) if inter >= 3 else 0.0
 
 
 def fetch_ours():
@@ -1151,13 +1151,17 @@ def missed_report(clusters, window):
             sc = same_story(t, o["_t"])
             if sc > best:
                 best, bo = sc, o
-        return (bo if best >= 0.5 else None), round(best, 2)
+        return (bo if best >= 0.34 else None), round(best, 2)
     since = NOW - timedelta(hours=24)
     top = [c for c in clusters if (parse_dt(c["last_seen"]) or NOW) >= since][:150]
     have, missed = [], []
     for c in top:
         title = c.get("title_ar") or c["title"]
-        o, sc = match(title + " " + " ".join(a["title"] for a in c["articles"][:4] if a.get("lang") == "ar"))
+        o, sc = None, 0
+        for t_ in [title] + [a["title"] for a in c["articles"][:6] if a.get("lang") == "ar"]:
+            o2, sc2 = match(t_)
+            if o2 and sc2 > sc:
+                o, sc = o2, sc2
         row = {"id": c["id"], "title": title, "score": round(c["score"]), "n_sources": c.get("n_independent", 0), "tab": c.get("tab"),
                "first_seen": c["first_seen"], "sources": [{"source": a["source"], "url": a["url"]} for a in c["articles"][:4]]}
         if o:
