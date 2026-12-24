@@ -136,3 +136,4 @@ html.ph-locked body>*:not(#phgate){display:none!important}
 .ph-addbox{border:1px solid #FF4D2E}
 @media(max-width:700px){.ph-who{display:none}}
 .fl input[type=email],.ph-addbox input{width:100%;box-sizing:border-box;background:#14151A;color:#F4F1EA;border:1px solid #3A3D47;border-radius:10px;padding:10px 12px;font-family:inherit;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.cards .card{display:block}

@@ -139,6 +139,21 @@ tp("timeline", "الخط الزمني", "إنفوجراف", 1080, 1350, { type: 
   txt(lines(["<b style='background:#14151A;color:#F4F1EA;padding:2px 14px;border-radius:20px'>2019</b> أول حدث في القصة", "<b style='background:#14151A;color:#F4F1EA;padding:2px 14px;border-radius:20px'>2021</b> الحدث التاني", "<b style='background:#14151A;color:#F4F1EA;padding:2px 14px;border-radius:20px'>2024</b> الحدث التالت", "<b style='background:#14151A;color:#F4F1EA;padding:2px 14px;border-radius:20px'>2026</b> اللي حصل النهارده"]), 64, 360, 952, { name: "الأحداث", size: 32, weight: 600, color: C.ink, lh: 2.6, list: "dot", bcol: C.or }),
   ...footer(1080, 1350, { tone: "light" })]);
 
+const chart = (x, y, w, h, kind, data, o = {}) => ({ id: nid(), type: "chart", name: "رسم بياني", x, y, w, h, kind, data, fs: o.fs || 30, col: o.col || C.or, hcol: o.hcol ?? C.teal, tcol: o.tcol || C.paper, unit: o.unit || "", center: o.center || "", pct: o.pct || "", op: 1, rot: 0 });
+tp("chart_bar", "إنفو رسم بياني — أعمدة", "إنفوجراف", 1080, 1350, { type: "color", color: C.ink }, () => [logo(52, 44, 60, "dark", "mark"), tag("أرقام", 1016, 56),
+  txt(K("عنوان الرسم البياني والكلمة المهمة ملوّنة", "والكلمة المهمة"), 64, 140, 952, { name: "العنوان", size: 62, weight: 900, lh: 1.3 }),
+  chart(64, 400, 952, 640, "bar", "2021 | 12\n2022 | 18\n2023 | 22\n2024 | 27\n2025 | 35", { unit: "مليار" }),
+  txt("سطر يشرح الأرقام ومصدرها", 64, 1080, 952, { name: "الشرح", size: 32, weight: 600, color: C.muted, lh: 1.5 }), ...footer(1080, 1350)]);
+tp("chart_hbar", "إنفو رسم بياني — أعمدة أفقية", "إنفوجراف", 1080, 1350, { type: "color", color: C.ink }, () => [logo(52, 44, 60, "dark", "mark"), tag("ترتيب", 1016, 56),
+  txt(K("أكتر 6 دول في الترتيب والرقم المهم", "والرقم المهم"), 64, 140, 952, { name: "العنوان", size: 62, weight: 900, lh: 1.3 }),
+  chart(64, 380, 952, 700, "hbar", "مصر | 95\nالسعودية | 80\nالإمارات | 72\nالمغرب | 60\nالجزائر | 54\nالأردن | 41", { fs: 32 }), ...footer(1080, 1350)]);
+tp("chart_line", "إنفو رسم بياني — خط", "إنفوجراف", 1080, 1350, { type: "color", color: C.ink }, () => [logo(52, 44, 60, "dark", "mark"), tag("اتجاه", 1016, 56),
+  txt(K("الرقم بيطلع ولا بينزل؟ والكلمة المهمة", "والكلمة المهمة"), 64, 140, 952, { name: "العنوان", size: 62, weight: 900, lh: 1.3 }),
+  chart(64, 400, 952, 620, "line", "يناير | 40\nفبراير | 46\nمارس | 43\nأبريل | 52\nمايو | 61\nيونيو | 58", { fs: 28 }), ...footer(1080, 1350)]);
+tp("chart_donut", "إنفو رسم بياني — دونات", "إنفوجراف", 1080, 1350, { type: "color", color: C.ink }, () => [logo(52, 44, 60, "dark", "mark"), tag("نسب", 1016, 56),
+  txt(K("توزيع النسب والكلمة المهمة", "والكلمة المهمة"), 64, 140, 952, { name: "العنوان", size: 62, weight: 900, lh: 1.3 }),
+  chart(64, 380, 952, 640, "donut", "القطاع الأول | 45\nالقطاع التاني | 30\nالقطاع التالت | 15\nأخرى | 10", { fs: 30, pct: "1", center: "100%" }), ...footer(1080, 1350)]);
+
 /* ---------------- مواجهة ---------------- */
 const vs = (id, name, old) => tp(id, name, "مواجهة", 1080, 1350, { type: "color", color: C.ink }, () => [
   img(0, 0, 480, 600, "ed-f24.jpg", { name: "صورة الطرف الأول" }), img(600, 650, 480, 560, "ed-f2.jpg", { name: "صورة الطرف التاني" }),

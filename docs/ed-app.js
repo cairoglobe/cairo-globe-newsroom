@@ -50,6 +50,8 @@ function layerEl(l, live = true) {
     if (l.src) { const im = new Image(); im.src = l.src; im.draggable = false; im.onload = () => placeImg(im, l.w, l.h, l); if (im.complete) placeImg(im, l.w, l.h, l); box.appendChild(im); if (l.filter) im.style.filter = l.filter; }
     else box.innerHTML = `<div class="empty">اسحب صورتك هنا</div>`;
     e.appendChild(box);
+  } else if (l.type === "chart") {
+    e.innerHTML = chartSVG(l);
   } else if (l.type === "logo") {
     const dark = l.tone !== "light" && l.tone !== "orange", fg = dark ? "#F4F1EA" : "#14151A", dot = l.tone === "orange" ? "#14151A" : "#FF4D2E", h = l.h;
     const mark = `<svg width="${h}" height="${h}" viewBox="0 0 40 40" style="flex:none"><path d="M29.9 10.1A14 14 0 1 0 29.9 29.9" fill="none" stroke="${fg}" stroke-width="7"/><circle cx="20" cy="20" r="5" fill="${dot}"/></svg>`;
@@ -57,6 +59,33 @@ function layerEl(l, live = true) {
     e.innerHTML = l.mode === "mark" ? mark : `${mark}<span style="font-family:Lora,serif;font-weight:700;font-size:${h * .78}px">Cairo Globe</span><span style="width:2px;height:${h * .8}px;background:${fg};opacity:.55"></span><span style="font-family:Cairo;font-weight:700;font-size:${h * .62}px">كايرو جلوب</span>`;
   }
   return e;
+}
+/* رسم بياني: أعمدة، أعمدة أفقية، خط، دونات، دايرة */
+const PAL = ["#FF4D2E", "#11A89B", "#A99BFF", "#F4F1EA", "#C7361C", "#B8B4AA", "#243456", "#5B5A60"];
+function chartRows(l) { return String(l.data || "").split("\n").map(r => r.split(/[|،,:]/)).filter(r => r.length >= 2).map(([a, b]) => ({ label: a.trim(), v: parseFloat(String(b).replace(/[^\d.\-]/g, "")) || 0 })).slice(0, 12); }
+function chartSVG(l) {
+  const W = l.w, H = l.h, R = chartRows(l), fs = l.fs || 26, u = l.unit || "", col = l.col || "#FF4D2E", hc = l.hcol || "", tc = l.tcol || "#F4F1EA", n = Math.max(1, R.length), mx = Math.max(1, ...R.map(r => r.v));
+  const T = (x, y, t, o = "") => `<text x="${x}" y="${y}" font-family="Cairo" font-size="${fs}" font-weight="800" fill="${tc}" text-anchor="middle" direction="rtl" ${o}>${esc(t)}</text>`;
+  const fmt = v => (Math.round(v * 10) / 10).toLocaleString("en") + (u ? " " + u : "");
+  let g = "";
+  if (l.kind === "hbar") { const lw = l.lw || W * .32, rowH = H / n, bh = rowH * .6;
+    R.forEach((r, i) => { const y = i * rowH + (rowH - bh) / 2, bw = (W - lw - fs * 4) * r.v / mx, c = hc && r.v === mx ? hc : col;
+      g += `<rect x="${W - lw - bw}" y="${y}" width="${bw}" height="${bh}" rx="${bh * .18}" fill="${c}"/>` + T(W - lw / 2, y + bh * .68, r.label) + `<text x="${W - lw - bw - 12}" y="${y + bh * .68}" font-family="Cairo" font-size="${fs}" font-weight="900" fill="${tc}" text-anchor="end">${esc(fmt(r.v))}</text>`; });
+  } else if (l.kind === "line") { const top = fs * 2, bot = fs * 2.4, ch = H - top - bot, step = W / n;
+    const pts = R.map((r, i) => [W - step * (i + .5), top + ch * (1 - r.v / mx)]);
+    g += `<line x1="0" y1="${top + ch}" x2="${W}" y2="${top + ch}" stroke="${tc}" stroke-opacity=".25" stroke-width="2"/><polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="${Math.max(4, fs / 4)}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    pts.forEach(([x, y], i) => { g += `<circle cx="${x}" cy="${y}" r="${fs / 3}" fill="${hc && R[i].v === mx ? hc : col}" stroke="${tc}" stroke-width="3"/>` + T(x, y - fs * .7, fmt(R[i].v)) + T(x, H - fs * .6, R[i].label, `fill-opacity=".8"`); });
+  } else if (l.kind === "donut" || l.kind === "pie") { const tot = R.reduce((a, r) => a + r.v, 0) || 1, S = Math.min(H, W * .55), cx = S / 2, cy = H / 2, ro = S / 2 - 4, ri = l.kind === "donut" ? ro * .58 : 0; let a0 = -Math.PI / 2;
+    R.forEach((r, i) => { const a1 = a0 + r.v / tot * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0, c = PAL[i % PAL.length], P = (rr, a) => [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
+      const [x0, y0] = P(ro, a0), [x1, y1] = P(ro, a1), [x2, y2] = P(ri, a1), [x3, y3] = P(ri, a0);
+      g += ri ? `<path d="M${x0} ${y0}A${ro} ${ro} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${ri} ${ri} 0 ${big} 0 ${x3} ${y3}Z" fill="${c}"/>` : `<path d="M${cx} ${cy}L${x0} ${y0}A${ro} ${ro} 0 ${big} 1 ${x1} ${y1}Z" fill="${c}"/>`; a0 = a1;
+      const ly = (H - n * fs * 1.7) / 2 + i * fs * 1.7 + fs; g += `<rect x="${W - fs}" y="${ly - fs * .75}" width="${fs * .8}" height="${fs * .8}" rx="4" fill="${c}"/><text x="${W - fs * 1.5}" y="${ly}" font-family="Cairo" font-size="${fs}" font-weight="800" fill="${tc}" text-anchor="start" direction="rtl" unicode-bidi="plaintext">${esc(r.label)}: ${esc(fmt(r.v))}${l.pct ? ` · ${Math.round(r.v / tot * 100)}%` : ""}</text>`; });
+    if (ri && l.center) g += T(cx, cy + fs * .35, l.center, `font-size="${fs * 1.6}" font-weight="900"`);
+  } else { const top = fs * 1.8, bot = fs * 2.4, ch = H - top - bot, step = W / n, bw = step * .62;
+    R.forEach((r, i) => { const x = W - step * (i + 1) + (step - bw) / 2, h = ch * r.v / mx, c = hc && r.v === mx ? hc : col;
+      g += `<rect x="${x}" y="${top + ch - h}" width="${bw}" height="${h}" rx="${Math.min(14, bw * .12)}" fill="${c}"/>` + T(x + bw / 2, top + ch - h - fs * .4, fmt(r.v), `font-weight="900"`) + T(x + bw / 2, H - fs * .6, r.label, `fill-opacity=".85"`); });
+    g += `<line x1="0" y1="${top + ch}" x2="${W}" y2="${top + ch}" stroke="${tc}" stroke-opacity=".3" stroke-width="2"/>`; }
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible">${g}</svg>`;
 }
 function renderPage(p, host, live) {
   host.style.width = p.w + "px"; host.style.height = p.h + "px"; host.innerHTML = "";
@@ -150,7 +179,7 @@ function renderProps() {
      <p class="hint">• دوس على أي عنصر في البنر عشان تتحكم فيه.<br>• دبل كليك على النص تكتب فيه، وحدد كلمة ولوّنها.<br>• دبل كليك على الصورة تحركها جوه الإطار، وعجلة الماوس تكبّرها.<br>• زاوية النص بتكبّر الخط، والجوانب بتغيّر العرض.<br>• <bdi>Shift</bdi> مع السحب يحافظ على النسبة، و<bdi>Alt</bdi> يلغي المغناطيس.<br>• الأسهم تحرّك العنصر، و<bdi>Delete</bdi> تمسحه، و<bdi>Ctrl+D</bdi> تنسخه، و<bdi>Ctrl+Z</bdi> ترجع.</p></div>`;
     bindProps(P, null); return;
   }
-  let h = `<div class="ph"><h4>${esc(l.name)} <span class="hint">${{ text: "نص", rect: "شكل", image: "صورة", logo: "لوجو" }[l.type]}</span></h4>
+  let h = `<div class="ph"><h4>${esc(l.name)} <span class="hint">${{ text: "نص", rect: "شكل", image: "صورة", logo: "لوجو", chart: "رسم بياني" }[l.type]}</span></h4>
    <div class="fr"><label>الاسم</label><input type="text" data-k="name" value="${esc(l.name)}"></div>
    <div class="g2">${fnum("س", "x", { v: l.x })}${fnum("ص", "y", { v: l.y })}${fnum("ع", "w", { v: l.w, min: 1 })}${l.type !== "text" ? fnum("ط", "h", { v: l.h, min: 1 }) : ""}</div>
    ${fnum("تدوير°", "rot", { v: l.rot || 0, min: -180, max: 180, range: 1 })}${fnum("الشفافية %", "op%", { v: Math.round((l.op ?? 1) * 100), min: 0, max: 100, range: 1 })}
@@ -180,6 +209,11 @@ function renderProps() {
    <div class="fr"><label>استدارة</label><input type="text" data-k="rad" value="${esc(l.rad)}"></div>${fnum("إطار", "bw", { v: l.bw || 0, min: 0, max: 40, range: 1 })}${l.bw ? fcol("لون الإطار", "border", l.border || "#14151A") : ""}
    ${fsel("فلتر", "filter", l.filter || "", [["", "من غير"], ["grayscale(1)", "أبيض وأسود"], ["contrast(1.15) saturate(1.2)", "ألوان أقوى"], ["brightness(.7)", "أغمق"], ["sepia(.5)", "قديم"]])}
    <div class="btns"><button onclick="setK('flipH',!L(S.sel).flipH)">⇋ اقلب</button><button onclick="fillPage()">املا الصفحة</button></div><p class="hint">تقدر كمان تسحب صورة من جهازك وتسيبها على الإطار.</p></div>`;
+  if (l.type === "chart") h += `<div class="ph"><h4>الرسم البياني</h4>${fsel("النوع", "kind", l.kind || "bar", [["bar", "أعمدة"], ["hbar", "أعمدة أفقية"], ["line", "خط"], ["donut", "دونات"], ["pie", "دايرة"]])}
+   <label class="hint">البيانات: كل سطر «الاسم | الرقم»</label><textarea class="code" data-k="data" style="min-height:120px">${esc(l.data || "")}</textarea>
+   ${fnum("حجم الخط", "fs", { v: l.fs || 26, min: 10, max: 80, range: 1 })}<div class="fr"><label>الوحدة</label><input type="text" data-k="unit" value="${esc(l.unit || "")}" placeholder="مثال: %، مليار"></div>
+   ${["bar", "hbar", "line"].includes(l.kind || "bar") ? fcol("لون الأعمدة", "col", l.col || "#FF4D2E") + fcol("لون الأعلى", "hcol", l.hcol || "") + `<div class="btns"><button onclick="setK('hcol','')">نفس اللون للكل</button></div>` : `<div class="fr"><label>نص في النص</label><input type="text" data-k="center" value="${esc(l.center || "")}"></div><div class="fr"><label>نسبة مئوية</label><select data-k="pct"><option value="" ${!l.pct ? "selected" : ""}>لا</option><option value="1" ${l.pct ? "selected" : ""}>أيوه</option></select></div>`}
+   ${fcol("لون الكلام", "tcol", l.tcol || "#F4F1EA")}</div>`;
   if (l.type === "logo") h += `<div class="ph"><h4>اللوجو</h4>${fsel("الشكل", "mode", l.mode, [["full", "كامل"], ["mark", "العلامة بس"]])}${fsel("اللون", "tone", l.tone, [["dark", "فاتح (على غامق)"], ["light", "غامق (على فاتح)"], ["orange", "على برتقالي"]])}</div>`;
   P.innerHTML = h; bindProps(P, l);
 }
@@ -196,7 +230,7 @@ function bindProps(P, l) {
     if (k === "filltype") { if (v === "g") l.g = { a: l.fill || "#14151A", b: "rgba(20,21,26,0)", ang: 180 }; else { l.fill = l.g ? l.g.a : l.fill; delete l.g; } updateEl(l); renderProps(); return; }
     if (k === "rad" && /^\d+$/.test(v)) v = +v;
     setPath(l, k, v); if (k === "mode" && l.type === "logo") l.w = v === "full" ? l.h * 7.6 : l.h;
-    updateEl(l); if (["list", "ibg", "ul", "tstroke", "bw", "type", "mode"].includes(k) && el.tagName === "SELECT") renderProps(); else P.querySelectorAll(`[data-k="${el.dataset.k}"]`).forEach(x => { if (x !== el) x.value = x.type === "color" ? toHex(raw) : raw; });
+    updateEl(l); if (["list", "ibg", "ul", "tstroke", "bw", "type", "mode", "kind"].includes(k) && el.tagName === "SELECT") renderProps(); else P.querySelectorAll(`[data-k="${el.dataset.k}"]`).forEach(x => { if (x !== el) x.value = x.type === "color" ? toHex(raw) : raw; });
     if (k === "name") renderLayers(); thumbsSoon();
   };
   P.querySelectorAll("[data-k]").forEach(el => { const ev = el.tagName === "SELECT" || el.type === "color" ? "input" : "input"; el.addEventListener(ev, () => apply(el.dataset.k, el.value, el)); if (el.type === "text" && ["ibg", "ul"].includes(el.dataset.k)) el.addEventListener("change", () => renderProps()); });
@@ -216,7 +250,7 @@ function select(id) { S.sel = id; if (!id) S.pan = false; drawSel(); renderProps
 
 /* ---------- الطبقات والقوالب والصفحات ---------- */
 function renderLayers() { const box = $("#layers"); const a = pg().layers.slice().reverse();
-  box.innerHTML = `<h4 style="margin:0 0 6px;font-size:13px">الطبقات <span class="hint">(اللي فوق = قدّام)</span></h4>` + a.map(l => `<div class="ly ${S.sel === l.id ? "on" : ""}" data-id="${l.id}"><i class="${l.hidden ? "off" : ""}" data-act="hidden" title="إظهار/إخفاء">👁</i><i class="${l.locked ? "" : "off"}" data-act="locked" title="قفل">🔒</i><span>${{ text: "T", rect: "■", image: "🖼", logo: "◐" }[l.type]} ${esc(l.name)}</span></div>`).join("")
+  box.innerHTML = `<h4 style="margin:0 0 6px;font-size:13px">الطبقات <span class="hint">(اللي فوق = قدّام)</span></h4>` + a.map(l => `<div class="ly ${S.sel === l.id ? "on" : ""}" data-id="${l.id}"><i class="${l.hidden ? "off" : ""}" data-act="hidden" title="إظهار/إخفاء">👁</i><i class="${l.locked ? "" : "off"}" data-act="locked" title="قفل">🔒</i><span>${{ text: "T", rect: "■", image: "🖼", logo: "◐", chart: "📊" }[l.type]} ${esc(l.name)}</span></div>`).join("")
     + `<div class="btns"><button onclick="select(null)">الخلفية والصفحة</button></div>`;
   box.onclick = e => { const r = e.target.closest(".ly"); if (!r) return; const act = e.target.dataset.act; if (act) { const l = L(r.dataset.id); snap(); l[act] = !l[act]; renderStage(); renderLayers(); return; } select(r.dataset.id); };
 }
@@ -248,6 +282,7 @@ function center(l) { const p = pg(); l.x = Math.round((p.w - l.w) / 2); l.y = Ma
 function push(l) { snap(); pg().layers.push(l); S.sel = l.id; renderAll(); }
 function addText() { push(center(txt("اكتب هنا", 0, 0, 700, { name: "نص جديد", size: 72, weight: 900 }))); setTimeout(() => startEdit(L(S.sel)), 50); }
 function addShape(k) { const l = k === "ell" ? ell(0, 0, 300, "#FF4D2E") : k === "line" ? rect(0, 0, 400, 8, "#FF4D2E", { name: "خط" }) : k === "grad" ? grad(0, 0, pg().w, 500, "rgba(20,21,26,0)", "#14151A") : rect(0, 0, 500, 300, "#FF4D2E", { rad: 24 }); push(k === "grad" ? Object.assign(l, { x: 0, y: pg().h - 500 }) : center(l)); }
+function addChart() { push(center({ id: nid(), type: "chart", name: "رسم بياني", x: 0, y: 0, w: 900, h: 560, kind: "bar", data: "2022 | 12\n2023 | 18\n2024 | 25\n2025 | 31", fs: 28, col: "#FF4D2E", hcol: "#11A89B", tcol: "#F4F1EA", op: 1, rot: 0 })); }
 function addLogo() { push(center(logo(0, 0, 40))); }
 function addFooter() { snap(); const p = pg(); footer(p.w, p.h).forEach(l => p.layers.push(l)); renderAll(); }
 function readImg(file, max = 2200) { return new Promise(res => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res({ src: c.toDataURL("image/jpeg", .9), w: c.width, h: c.height }); }; im.src = r.result; }; r.readAsDataURL(file); }); }
