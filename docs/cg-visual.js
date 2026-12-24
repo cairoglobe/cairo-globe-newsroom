@@ -104,7 +104,7 @@ function drawWorld(c, W, H, t, d) {
 }
 
 /* ---------- الصفحة ---------- */
-VIEW_STATE.visual = { tab: "motion" };
+VIEW_STATE.visual = { tab: "studio" };
 VIEWS.visual = () => {
   const v = VIEW_STATE.visual, tb = (k, n) => `<button class="${v.tab === k ? "on" : ""}" onclick="VIEW_STATE.visual.tab='${k}';route()">${n}</button>`;
   return `<h1>المحتوى <em>المرئي</em></h1><p class="sub">جرافيك القناة المتحرك، ومحرر الفيديو بهوية كايرو جلوب، والريلز، والفيديوهات الأكثر انتشارًا. كل شيء يتصدّر فيديو من المتصفح مباشرة.</p>

@@ -3150,6 +3150,776 @@
    "country": "CN",
    "tier": "wire",
    "phase": 1
+  },
+  {
+   "id": "gn-unesco-org",
+   "name": "اليونسكو",
+   "url": "https://news.google.com/rss/search?q=site%3Aunesco.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-undp-org",
+   "name": "UNDP",
+   "url": "https://news.google.com/rss/search?q=site%3Aundp.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-unep-org",
+   "name": "UNEP",
+   "url": "https://news.google.com/rss/search?q=site%3Aunep.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-unfpa-org",
+   "name": "UNFPA",
+   "url": "https://news.google.com/rss/search?q=site%3Aunfpa.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-ilo-org",
+   "name": "ILO",
+   "url": "https://news.google.com/rss/search?q=site%3Ailo.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-unocha-org",
+   "name": "OCHA",
+   "url": "https://news.google.com/rss/search?q=site%3Aunocha.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-reliefweb-int",
+   "name": "ReliefWeb",
+   "url": "https://news.google.com/rss/search?q=site%3Areliefweb.int+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-iom-int",
+   "name": "IOM",
+   "url": "https://news.google.com/rss/search?q=site%3Aiom.int+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-unrwa-org",
+   "name": "الأونروا",
+   "url": "https://news.google.com/rss/search?q=site%3Aunrwa.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-wmo-int",
+   "name": "WMO",
+   "url": "https://news.google.com/rss/search?q=site%3Awmo.int+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-unwomen-org",
+   "name": "UN Women",
+   "url": "https://news.google.com/rss/search?q=site%3Aunwomen.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-unctad-org",
+   "name": "UNCTAD",
+   "url": "https://news.google.com/rss/search?q=site%3Aunctad.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-unhabitat-org",
+   "name": "UN Habitat",
+   "url": "https://news.google.com/rss/search?q=site%3Aunhabitat.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-wipo-int",
+   "name": "WIPO",
+   "url": "https://news.google.com/rss/search?q=site%3Awipo.int+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-itu-int",
+   "name": "ITU",
+   "url": "https://news.google.com/rss/search?q=site%3Aitu.int+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-press-un-org",
+   "name": "مجلس الأمن (UN Press)",
+   "url": "https://news.google.com/rss/search?q=site%3Apress.un.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-icj-cij-org",
+   "name": "محكمة العدل الدولية",
+   "url": "https://news.google.com/rss/search?q=site%3Aicj-cij.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-icc-cpi-int",
+   "name": "المحكمة الجنائية الدولية",
+   "url": "https://news.google.com/rss/search?q=site%3Aicc-cpi.int+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-irena-org",
+   "name": "IRENA",
+   "url": "https://news.google.com/rss/search?q=site%3Airena.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-opec-org",
+   "name": "OPEC",
+   "url": "https://news.google.com/rss/search?q=site%3Aopec.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-iea-org",
+   "name": "IEA وكالة الطاقة",
+   "url": "https://news.google.com/rss/search?q=site%3Aiea.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-ec-europa-eu",
+   "name": "المفوضية الأوروبية",
+   "url": "https://news.google.com/rss/search?q=site%3Aec.europa.eu+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "EU",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-consilium-europa-eu",
+   "name": "المجلس الأوروبي",
+   "url": "https://news.google.com/rss/search?q=site%3Aconsilium.europa.eu+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "EU",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-lasportal-org",
+   "name": "جامعة الدول العربية",
+   "url": "https://news.google.com/rss/search?q=site%3Alasportal.org+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-au-int",
+   "name": "الاتحاد الأفريقي",
+   "url": "https://news.google.com/rss/search?q=site%3Aau.int+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-gcc-sg-org",
+   "name": "مجلس التعاون الخليجي",
+   "url": "https://news.google.com/rss/search?q=site%3Agcc-sg.org+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-oic-oci-org",
+   "name": "منظمة التعاون الإسلامي",
+   "url": "https://news.google.com/rss/search?q=site%3Aoic-oci.org+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-asean-org",
+   "name": "آسيان",
+   "url": "https://news.google.com/rss/search?q=site%3Aasean.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-afdb-org",
+   "name": "البنك الأفريقي للتنمية",
+   "url": "https://news.google.com/rss/search?q=site%3Aafdb.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-isdb-org",
+   "name": "البنك الإسلامي للتنمية",
+   "url": "https://news.google.com/rss/search?q=site%3Aisdb.org+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-icesco-org",
+   "name": "الإيسيسكو",
+   "url": "https://news.google.com/rss/search?q=site%3Aicesco.org+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-alecso-org",
+   "name": "الألكسو",
+   "url": "https://news.google.com/rss/search?q=site%3Aalecso.org+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "UN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-presidency-eg",
+   "name": "الرئاسة المصرية",
+   "url": "https://news.google.com/rss/search?q=site%3Apresidency.eg+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "EG",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-cabinet-gov-eg",
+   "name": "مجلس الوزراء المصري",
+   "url": "https://news.google.com/rss/search?q=site%3Acabinet.gov.eg+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "EG",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-sis-gov-eg",
+   "name": "الهيئة العامة للاستعلامات",
+   "url": "https://news.google.com/rss/search?q=site%3Asis.gov.eg+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "EG",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-mfa-gov-eg",
+   "name": "الخارجية المصرية",
+   "url": "https://news.google.com/rss/search?q=site%3Amfa.gov.eg+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "EG",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-mohesr-gov-eg",
+   "name": "وزارة التعليم العالي",
+   "url": "https://news.google.com/rss/search?q=site%3Amohesr.gov.eg+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "EG",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-spa-gov-sa",
+   "name": "الديوان الملكي السعودي/واس",
+   "url": "https://news.google.com/rss/search?q=site%3Aspa.gov.sa+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "SA",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-wam-ae",
+   "name": "الرئاسة الإماراتية/وام",
+   "url": "https://news.google.com/rss/search?q=site%3Awam.ae+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "AE",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-diwan-gov-qa",
+   "name": "الديوان الأميري القطري",
+   "url": "https://news.google.com/rss/search?q=site%3Adiwan.gov.qa+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "QA",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-rhc-jo",
+   "name": "الديوان الملكي الأردني",
+   "url": "https://news.google.com/rss/search?q=site%3Arhc.jo+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "JO",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-el-mouradia-dz",
+   "name": "رئاسة الجمهورية الجزائرية",
+   "url": "https://news.google.com/rss/search?q=site%3Ael-mouradia.dz+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "DZ",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-mapnews-ma",
+   "name": "الديوان الملكي المغربي/لاماب",
+   "url": "https://news.google.com/rss/search?q=site%3Amapnews.ma+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "MA",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-carthage-tn",
+   "name": "رئاسة الجمهورية التونسية",
+   "url": "https://news.google.com/rss/search?q=site%3Acarthage.tn+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "TN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-presidency-gov-lb",
+   "name": "الرئاسة اللبنانية",
+   "url": "https://news.google.com/rss/search?q=site%3Apresidency.gov.lb+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "LB",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-presidency-iq",
+   "name": "الرئاسة العراقية",
+   "url": "https://news.google.com/rss/search?q=site%3Apresidency.iq+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "IQ",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-pmo-iq",
+   "name": "رئاسة الوزراء العراقية",
+   "url": "https://news.google.com/rss/search?q=site%3Apmo.iq+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "IQ",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-wafa-ps",
+   "name": "الرئاسة الفلسطينية/وفا",
+   "url": "https://news.google.com/rss/search?q=site%3Awafa.ps+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "PS",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-sana-sy",
+   "name": "الرئاسة السورية/سانا",
+   "url": "https://news.google.com/rss/search?q=site%3Asana.sy+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "SY",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-omannews-gov-om",
+   "name": "الديوان السلطاني العماني/العمانية",
+   "url": "https://news.google.com/rss/search?q=site%3Aomannews.gov.om+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "OM",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-bna-bh",
+   "name": "الديوان الملكي البحريني/بنا",
+   "url": "https://news.google.com/rss/search?q=site%3Abna.bh+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "BH",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-kuna-net-kw",
+   "name": "الديوان الأميري الكويتي/كونا",
+   "url": "https://news.google.com/rss/search?q=site%3Akuna.net.kw+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "KW",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-suna-sd-net",
+   "name": "مجلس السيادة السوداني/سونا",
+   "url": "https://news.google.com/rss/search?q=site%3Asuna-sd.net+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "SD",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-lana-news-ly",
+   "name": "الرئاسة الليبية",
+   "url": "https://news.google.com/rss/search?q=site%3Alana-news.ly+when:2d&hl=ar&gl=EG&ceid=EG:ar",
+   "lang": "ar",
+   "country": "LY",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-whitehouse-gov",
+   "name": "البيت الأبيض",
+   "url": "https://news.google.com/rss/search?q=site%3Awhitehouse.gov+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "US",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-state-gov",
+   "name": "الخارجية الأمريكية",
+   "url": "https://news.google.com/rss/search?q=site%3Astate.gov+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "US",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-kremlin-ru",
+   "name": "الكرملين",
+   "url": "https://news.google.com/rss/search?q=site%3Akremlin.ru+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "RU",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-mid-ru",
+   "name": "الخارجية الروسية",
+   "url": "https://news.google.com/rss/search?q=site%3Amid.ru+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "RU",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-elysee-fr",
+   "name": "الإليزيه",
+   "url": "https://news.google.com/rss/search?q=site%3Aelysee.fr+when:2d&hl=fr&gl=FR&ceid=FR:fr",
+   "lang": "fr",
+   "country": "FR",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-gov-uk-government-organisations-prime-ministers-office-10-downing-street",
+   "name": "داونينج ستريت",
+   "url": "https://news.google.com/rss/search?q=site%3Agov.uk/government/organisations/prime-ministers-office-10-downing-street+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "GB",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-bundesregierung-de",
+   "name": "الحكومة الألمانية",
+   "url": "https://news.google.com/rss/search?q=site%3Abundesregierung.de+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "DE",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-fmprc-gov-cn",
+   "name": "الرئاسة الصينية/الخارجية",
+   "url": "https://news.google.com/rss/search?q=site%3Afmprc.gov.cn+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "CN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-english-news-cn",
+   "name": "شينخوا",
+   "url": "https://news.google.com/rss/search?q=site%3Aenglish.news.cn+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "CN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-tccb-gov-tr",
+   "name": "الرئاسة التركية",
+   "url": "https://news.google.com/rss/search?q=site%3Atccb.gov.tr+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "TR",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-pib-gov-in",
+   "name": "مكتب رئيس الوزراء الهندي",
+   "url": "https://news.google.com/rss/search?q=site%3Apib.gov.in+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "IN",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-japan-kantei-go-jp",
+   "name": "مكتب رئيس وزراء اليابان",
+   "url": "https://news.google.com/rss/search?q=site%3Ajapan.kantei.go.jp+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "JP",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-president-go-kr",
+   "name": "الرئاسة الكورية",
+   "url": "https://news.google.com/rss/search?q=site%3Apresident.go.kr+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "KR",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-gov-br-planalto",
+   "name": "الرئاسة البرازيلية",
+   "url": "https://news.google.com/rss/search?q=site%3Agov.br/planalto+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "BR",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-presidenri-go-id",
+   "name": "الرئاسة الإندونيسية",
+   "url": "https://news.google.com/rss/search?q=site%3Apresidenri.go.id+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "ID",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-thepresidency-gov-za",
+   "name": "رئاسة جنوب أفريقيا",
+   "url": "https://news.google.com/rss/search?q=site%3Athepresidency.gov.za+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "ZA",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-pm-gc-ca",
+   "name": "رئيس الوزراء الكندي",
+   "url": "https://news.google.com/rss/search?q=site%3Apm.gc.ca+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "CA",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-pm-gov-au",
+   "name": "رئيس الوزراء الأسترالي",
+   "url": "https://news.google.com/rss/search?q=site%3Apm.gov.au+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "AU",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-gob-mx-presidencia",
+   "name": "الرئاسة المكسيكية",
+   "url": "https://news.google.com/rss/search?q=site%3Agob.mx/presidencia+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "MX",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-casarosada-gob-ar",
+   "name": "الرئاسة الأرجنتينية",
+   "url": "https://news.google.com/rss/search?q=site%3Acasarosada.gob.ar+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "AR",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-governo-it",
+   "name": "الحكومة الإيطالية",
+   "url": "https://news.google.com/rss/search?q=site%3Agoverno.it+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "IT",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-president-ir",
+   "name": "الرئاسة الإيرانية",
+   "url": "https://news.google.com/rss/search?q=site%3Apresident.ir+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "IR",
+   "tier": "official",
+   "phase": 1,
+   "official": true
+  },
+  {
+   "id": "gn-pmo-gov-et",
+   "name": "رئاسة الوزراء الإثيوبية",
+   "url": "https://news.google.com/rss/search?q=site%3Apmo.gov.et+when:2d&hl=en-US&gl=US&ceid=US:en",
+   "lang": "en",
+   "country": "ET",
+   "tier": "official",
+   "phase": 1,
+   "official": true
   }
  ],
  "gdelt_languages": [

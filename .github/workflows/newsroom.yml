@@ -58,6 +58,7 @@ jobs:
         run: |
           mkdir -p site
           cp -r docs/* site/
+          V=${GITHUB_SHA::8}; sed -i -E "s/(src=\"[a-z0-9-]+\.js)\"/\1?v=$V\"/g; s/(href=\"style\.css)\"/\1?v=$V\"/g" site/index.html site/editor.html
           python collector/collect.py --out site/data --state state --archive archive
           mkdir -p site/data/archive && cp -r archive/* site/data/archive/ 2>/dev/null || true
 

@@ -60,7 +60,7 @@ VIEWS.write = (arg) => {
    <textarea id="w2text" style="min-height:190px" placeholder="الصق نص الخبر أو البيان أو مادتك هنا">${esc(input)}</textarea>
    <div class="filters" style="margin-top:8px"><label>صورة الخبر (حقيقية ومرخّصة — تُرسل لمكتبة الموقع) <input type="file" id="w2img" accept="image/*"></label>
    <input id="w2credit" placeholder="حقوق الصورة (مثال: رويترز)" value="${esc(ART?.imageCredit || "")}"></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="w2go" onclick="runArticle()">نفّذ</button>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="w2go" onclick="runArticle()">نفّذ (خبر 400+ كلمة بالسيو)</button><button class="btn ghost" onclick="manualArticle()">احفظ النص كما هو (من غير Gemini)</button>
    ${ART ? `<button class="btn teal" onclick="goSocial()">نفّذ السوشيال ←</button>` : ""}</div>
    <div class="note">النسب تلقائي حسب نوع المصدر: البيان الرسمي يُكتب بلا «نقلًا عن»، والوكالات والمواقع لازم «نقلًا عن …» داخل الخبر. «معلومة أتحقق منها» تبحث في Google أولًا ولا تكتب إلا المؤكد.</div></div>
   <div id="w2out">${ART ? articleEditor(ART) : ""}</div>`;
@@ -91,8 +91,8 @@ window.runArticle = async () => {
       section: j.section || (tab ? tabName(tab) : ""), tags: j.tags || [], seo: { focus: j.seo?.focus || "", meta_title: j.seo?.meta_title || "", slug: j.seo?.slug || "", keywords: j.seo?.keywords || [] },
       attribution: j.attribution || "", questions: j.questions || [], webSources: r.sources || [], storyId: old.storyId || (D.byId[(location.hash.split("/")[2] || "")] ? location.hash.split("/")[2] : null) };
     window._pendingImg = null; ARTS.save(ART); $("#w2out").innerHTML = articleEditor(ART); history.replaceState(null, "", "#/write/a:" + ART.id); toast("الخبر جاهز للمراجعة");
-  } catch (e) { toast("خطأ: " + e.message); }
-  b.disabled = false; b.textContent = "نفّذ";
+  } catch (e) { const q = /quota|exceeded|429/i.test(e.message); $("#w2out").innerHTML = `<div class="warn" style="margin-top:12px"><b>${q ? "مفتاح Gemini خلص حده النهارده" : "حصل خطأ في Gemini"}</b> — ${esc(e.message).slice(0, 200)}<br>تقدر تكمّل دلوقتي: اضغط «احفظ النص كما هو» وبعدين «نفّذ السوشيال»، وكل البنرات والفيديو هتشتغل على النص بتاعك.<div style="margin-top:8px"><button class="btn" onclick="manualArticle()">احفظ النص كما هو وكمّل</button></div></div>`; toast("خطأ: " + e.message); }
+  b.disabled = false; b.textContent = "نفّذ (خبر 400+ كلمة بالسيو)";
 };
 // محرر الخبر + معاينة بشكل صفحة الخبر على الموقع
 function articleEditor(a) {
@@ -166,6 +166,15 @@ window.sendToSite = async () => {
     if (!r.ok) throw new Error("رد الموقع " + r.status); ART.status = "قيد المراجعة"; ART.sentAt = new Date().toISOString(); ARTS.save(ART); toast("وصل للوحة الموقع للمراجعة"); }
   catch (e) { toast("تعذّر الإرسال: " + e.message + " — نزّلت لك الخبر ملفًا"); downloadArticle(); }
 };
+window.manualArticle = () => {
+  const txt = ($("#w2text")?.value || "").trim(); if (!txt) { toast("الصق النص أولًا"); return; }
+  const lines = txt.split(/\n+/).map(x => x.trim()).filter(Boolean), old = ART || {}, tab = $("#w2tab")?.value || "";
+  ART = { id: old.id || ("a-" + Date.now().toString(36)), created: old.created || new Date().toISOString(), updated: new Date().toISOString(), status: old.status || "مسودة",
+    mode: "own", srcType: $("#w2src")?.value, srcName: $("#w2name")?.value.trim() || "", link: $("#w2link")?.value.trim() || "", tab, input: txt, image: old.image || window._pendingImg || null, imageCredit: $("#w2credit")?.value.trim() || "",
+    title: lines[0].slice(0, 160), subtitle: "", description: (lines[1] || lines[0]).slice(0, 200), points: lines.slice(1, 4).map(x => x.slice(0, 140)), body: lines.slice(1).join("\n\n") || lines[0], quote: "",
+    section: tab ? tabName(tab) : "", tags: [], seo: { focus: "", meta_title: lines[0].slice(0, 60), slug: "", keywords: [] }, attribution: "", questions: [], webSources: [], storyId: old.storyId || null };
+  window._pendingImg = null; ARTS.save(ART); $("#w2out").innerHTML = articleEditor(ART); history.replaceState(null, "", "#/write/a:" + ART.id); toast("اتحفظت — اضغط «نفّذ السوشيال»");
+};
 window.goSocial = () => { if (!ART) { toast("نفّذ المادة أولًا"); return; } ARTS.save(ART); location.hash = "#/social/" + ART.id; };
 
 /* ---------- 2) نفّذ السوشيال ---------- */
@@ -189,6 +198,11 @@ VIEWS.social = (arg) => {
   const list = Object.values(ARTS.all()).sort((x, y) => (y.updated || "").localeCompare(x.updated || "")).slice(0, 30);
   const groups = {}; Object.values(TPL).forEach(t => (groups[t.group] = groups[t.group] || []).push(t));
   return `<h1>نفّذ <em>السوشيال</em></h1><p class="sub">كل اللي ممكن يتعمل من الخبر: اختار الشكل ← المادة التحريرية تتكتب الأول ← تراجعها ← «نفّذ» يحوّلها تصميم كامل بهوية كايرو جلوب.</p>
+  <div class="panel" style="border:1px solid #FF4D2E55"><h2 style="margin-top:0">كل أدوات التصميم والفيديو</h2><div class="cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px">
+   <a class="btn" style="display:block;padding:14px;text-align:right;line-height:1.7" href="#/editor"><b>محرر البنرات (فوتوشوب)</b><br><small>33 قالب: كل البنرات القديمة والجديدة + إنفوجراف (أعمدة/خط/دائرة) — سحب بالماوس، تكبير، حجم الخط بالرقم، الخلفية، كاروسيل</small></a>
+   <a class="btn teal" style="display:block;padding:14px;text-align:right;line-height:1.7" href="#/visual" onclick="VIEW_STATE.visual.tab='studio'"><b>استوديو الفيديو</b><br><small>8 مقدمات، الاسم يطلع من اللوجو يمين/شمال، شريط المدينة وعاجل/متداول/خاص، المصدر، وقوالب حكاية مضيئة/تصريح صوتي/متداول</small></a>
+   <a class="btn ghost" style="display:block;padding:14px;text-align:right;line-height:1.7" href="#/banner"><b>مصمم البنر الكلاسيكي</b><br><small>القوالب الأولى بعد تعديلاتك (تصريح، مواجهة، اقتباس، شرح…)</small></a>
+  </div></div>
   <div class="panel"><div class="filters"><label>المادة <select onchange="location.hash='#/social/'+this.value"><option value="">— اختار —</option>${list.map(a => `<option value="${a.id}" ${ART?.id === a.id ? "selected" : ""}>${esc((a.title || "").slice(0, 70))}</option>`).join("")}</select></label>
   <a class="btn ghost" href="#/write">+ مادة جديدة</a></div>
   ${ART ? `<b style="font-size:18px">${esc(ART.title)}</b><div class="meta">${esc(ART.section || "")} · ${esc(ART.srcName || "")} · ${esc(ART.status || "")}</div>` : `<div class="warn">مفيش مادة مختارة — اكتب الخبر الأول من «اكتب المادة» ثم اضغط «نفّذ السوشيال».</div>`}</div>
