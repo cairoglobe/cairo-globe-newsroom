@@ -378,24 +378,37 @@ const DESK_PROMPT = `أنت محرر دولي في منصة CAIRO GLOBE (الع�
 /* نماذج Gemini تتغير: نجرب النموذج المحفوظ ثم البدائل الحديثة، ونحفظ أول نموذج يعمل */
 const GEMINI_DEFAULT = "gemini-3.5-flash-lite";
 const GEMINI_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3-flash-preview"];
-async function geminiRaw(prompt, { search = false } = {}) {
-  const key = store.get("gemini_key", "");
-  if (!key) throw new Error("لم تضف مفتاح Gemini بعد — من صفحة Settings");
+/* حد Gemini (429) محسوب لكل نموذج لوحده: لو نموذج خلص حده نجرب اللي بعده.
+   لو الحد «في الدقيقة» وكل النماذج مشغولة نستنى المدة اللي جوجل بتطلبها ونجرب مرة كمان. */
+const gemIsQuota = (status, msg) => status === 429 || /quota|resource.?exhausted|rate.?limit/i.test(msg || "");
+function gemQuotaError(raw) { const e = new Error("حد Gemini خلص على كل النماذج المتاحة. لو الدفع مفعّل، اتأكد إن المفتاح اللي في Settings من نفس المشروع المفعّل عليه الدفع (AI Studio ← API keys). لو المفتاح مجاني، الحد اليومي بيتجدد حوالي 10 الصبح بتوقيت القاهرة."); e.quota = true; e.raw = raw; return e; }
+async function gemPost(models, body) {
+  const key = store.get("gemini_key", ""); if (!key) throw new Error("لم تضف مفتاح Gemini بعد — من صفحة Settings");
+  models = [...new Set(models.filter(Boolean))]; let last, raw = "";
+  for (let round = 0; round < 2; round++) {
+    let wait = Infinity, quota = false;
+    for (const model of models) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({})); if (r.ok) return { j, model };
+      const msg = j.error?.message || ("HTTP " + r.status); last = new Error(msg);
+      if (gemIsQuota(r.status, msg)) { quota = true; raw = msg; const det = j.error?.details || [], daily = /PerDay/i.test(JSON.stringify(det)), d = parseFloat(det.find(x => x.retryDelay)?.retryDelay); if (!daily && d > 0) wait = Math.min(wait, d); continue; }
+      if (r.status >= 500 || r.status === 404 || /no longer available|not found|not supported|modalit/i.test(msg)) continue;   // عطل مؤقت أو نموذج مش متاح: جرّب اللي بعده
+      throw last;
+    }
+    if (!quota) throw last;
+    if (round === 0 && wait <= 65) { toast(`Gemini مشغول — هستنى ${Math.ceil(wait)} ثانية وأجرب تاني`); await new Promise(res => setTimeout(res, wait * 1000 + 800)); } else break;
+  }
+  throw gemQuotaError(raw);
+}
+function gemTextModels() {
   let saved = store.get("gemini_model", GEMINI_DEFAULT);
   if (/^gemini-(1|2)\./.test(saved)) saved = GEMINI_DEFAULT;          // نماذج قديمة لم تعد متاحة للمستخدمين الجدد
-  const models = [...new Set([saved, ...GEMINI_FALLBACKS])];
+  return [saved, ...GEMINI_FALLBACKS];
+}
+async function geminiRaw(prompt, { search = false } = {}) {
   const body = { contents: [{ parts: [{ text: prompt }] }] };
   if (search) body.tools = [{ google_search: {} }];
-  let lastErr;
-  for (const model of models) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const j = await r.json().catch(() => ({}));
-    if (r.ok) { if (model !== store.get("gemini_model", "")) store.set("gemini_model", model); return j; }
-    lastErr = new Error(j.error?.message || r.status);
-    const msg = (j.error?.message || "").toLowerCase();
-    if (!(r.status === 404 || msg.includes("no longer available") || msg.includes("not found") || msg.includes("not supported"))) throw lastErr;  // خطأ غير متعلق بالنموذج (مفتاح/حصة)
-  }
-  throw lastErr;
+  return (await gemPost(gemTextModels(), body)).j;
 }
 async function gemini(prompt) {
   const j = await geminiRaw(prompt);

@@ -297,12 +297,8 @@ window.veSrt = inp => { const f = inp.files[0]; if (!f) return; f.text().then(tx
   const out = []; txt.replace(/\r/g, "").split(/\n\s*\n/).forEach(b => { const m = b.match(/(\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}|\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}|\d{1,2}:\d{2}[.,]\d{1,3})[^\n]*\n([\s\S]+)/); if (m) out.push(`${fmtS(tsec(m[1]))}-${fmtS(tsec(m[2]))} | ${m[3].replace(/<[^>]+>/g, "").replace(/\n/g, " ").trim()}`); });
   if (!out.length) return toast("الملف مش بصيغة SRT أو VTT"); VE.subs = out.join("\n"); $("#vesubs").value = VE.subs; veFrame(); toast(`${out.length} سطر ترجمة`); }); };
 async function veGemini(parts) {
-  const key = store.get("gemini_key", ""); if (!key) throw new Error("أضف مفتاح Gemini من Settings");
-  let last; for (const m of [...new Set([store.get("gemini_model", GEMINI_DEFAULT), ...GEMINI_FALLBACKS])]) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts }] }) });
-    const j = await r.json().catch(() => ({})); if (r.ok) return j.candidates?.[0]?.content?.parts?.map(p => p.text).filter(Boolean).join("") || "";
-    last = new Error(j.error?.message || r.status); if (!(r.status === 404 || /not found|not supported|no longer/i.test(j.error?.message || ""))) throw last; }
-  throw last;
+  const { j } = await gemPost(gemTextModels(), { contents: [{ parts }] });
+  return j.candidates?.[0]?.content?.parts?.map(p => p.text).filter(Boolean).join("") || "";
 }
 const toLines = arr => arr.filter(x => x && x.text).map(x => `${fmtS(+x.start)}-${fmtS(+x.end)} | ${String(x.text).trim()}`).join("\n");
 window.veTranscribe = async () => {

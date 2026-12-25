@@ -32,10 +32,17 @@ const ART_FORMAT = `أعد JSON فقط بلا أي نص قبله أو بعده،
 const SRC_TYPES = { official: "بيان رسمي من المؤسسة نفسها", agency: "وكالة أنباء", site: "موقع أو صحيفة متخصصة", tv: "تصريح لمنصة/قناة أخرى", own: "خاص كايرو جلوب" };
 const W_MODES = { ready: "خبر جاهز", verify: "معلومة أتحقق منها (بحث Google)", own: "مادتي الخاصة" };
 
+// بتقرا أول JSON كامل في رد Gemini، سواء قائمة [..] أو كائن {..}، وتتجاهل أي كلام حواليه
 function parseJSON(t) {
-  t = String(t || "").replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
-  const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a < 0 || b < a) throw new Error("لم يرجع النموذج JSON صالحًا — جرّب مرة ثانية");
-  return JSON.parse(t.slice(a, b + 1));
+  t = String(t || "").trim();
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] !== "{" && !(t[i] === "[" && /^\[\s*[\]{["]/.test(t.slice(i, i + 40)))) continue;
+    let depth = 0, str = false, end = -1;
+    for (let k = i; k < t.length; k++) { const c = t[k]; if (str) { if (c === "\\") k++; else if (c === '"') str = false; continue; } if (c === '"') str = true; else if (c === "{" || c === "[") depth++; else if ((c === "}" || c === "]") && --depth === 0) { end = k; break; } }
+    if (end < 0) continue;
+    try { return JSON.parse(t.slice(i, end + 1)); } catch { }
+  }
+  throw new Error("رد Gemini وصل ناقص أو مش مقروء — جرّب مرة ثانية");
 }
 const ARTS = { all: () => store.get("articles", {}), save(a) { const m = store.get("articles", {}); m[a.id] = { ...a, image: a.image && a.image.length < 900000 ? a.image : null }; store.set("articles", m); store.set("cur_article", a.id); } };
 let ART = null;               // المادة الحالية في الذاكرة (بالصورة)
@@ -77,11 +84,18 @@ window.runArticle = async () => {
   const modeRule = { ready: "المادة خبر من غرفة الأخبار أو خبر جاهز: ابحث في Google عن نفس الحدث في المصادر المذكورة (العناوين والروابط) وفي مصادر موثوقة أخرى (الجهة الرسمية، الوكالات، الصحف الكبرى)، واجمع كل المعلومات المؤكدة وادمجها في خبر واحد كامل للموقع بالنسب الصحيح لكل معلومة. لا تكتب أي معلومة لم تجدها في مصدر.", verify: "تحقق أولًا بالبحث في Google: اكتب فقط ما تأكد من مصدر رسمي أو مصدرين مستقلين، واذكر في questions ما لم يتأكد. اذكر المصادر التي وجدتها داخل الخبر بالنسب الصحيح.", own: "مادة خاصة: صحح اللغة ورتّب واختصر التكرار دون إضافة أي معلومة أو تغيير صوت الكاتب، وانسبها «خاص — كايرو جلوب»." }[mode];
   const prompt = `${CG_POLICY}\n\n${ART_FORMAT}\n\n━━ المطلوب ━━\n${modeRule}\nنوع المصدر: ${SRC_TYPES[src]}${srcName ? ` — الاسم: ${srcName}` : ""}\nالقسم: ${tab ? tabName(tab) : "اختره أنت من: مصر، العالم، سياسة، اقتصاد، تكنولوجيا وذكاء فائق، رأي، ثقافة، رياضة"}\n\n━━ النص ━━\n${txt}`;
   try {
-    const r = await geminiFull(prompt, { search: mode !== "own" }); const j = parseJSON(r.text);
+    let noSearch = false, r;
+    try { r = await geminiFull(prompt, { search: mode !== "own" }); }
+    catch (e) { // حد بحث جوجل ممكن يخلص لوحده: الخبر الجاهز نكتبه من النص بس. «أتحقق منها» لازم بحث فبتقف.
+      if (!e.quota || mode !== "ready") throw e;
+      noSearch = true; b.textContent = "حد البحث خلص — بكتب من نصك بس…";
+      r = await geminiFull(prompt.replace(modeRule, "لا يوجد بحث في هذه المرة: اكتب من النص الموجود تحت فقط. ممنوع إضافة أي معلومة أو رقم أو خلفية ليست في النص، حتى لو جاء الخبر أقصر من المطلوب."), { search: false });
+    }
+    const j = parseJSON(r.text); if (noSearch) j.questions = ["الخبر اتكتب من النص اللي لصقته بس، من غير بحث في جوجل: راجع المعلومات قبل النشر", ...(j.questions || [])];
     // لو الخبر أقل من 400 كلمة: نكمّله بمعلومات موثقة (لحد مرتين)
-    for (let k = 0; k < 2 && wc(j.body) < 400 && mode !== "own"; k++) {
+    for (let k = 0; k < 2 && wc(j.body) < 400 && mode !== "own" && !noSearch; k++) {
       b.textContent = `الخبر ${wc(j.body)} كلمة — بكمّله لـ 400+…`;
-      const r2 = await geminiFull(`${CG_POLICY}\n\nالخبر التالي ${wc(j.body)} كلمة بس، والمطلوب لا يقل عن 400 كلمة (المستهدف 450–600). ابحث في Google عن نفس الحدث وكمّله بمعلومات مؤكدة إضافية من مصادر موثوقة منسوبة لأصحابها: تفاصيل، أرقام، خلفية، سياق، ردود فعل، الخطوة التالية. حافظ على الكلمة المفتاحية «${j.seo?.focus || ""}» (5-7 مرات في النص وفي عنوانين فرعيين على الأقل) وعلى 3-4 عناوين فرعية تبدأ بـ ## . ممنوع الحشو والتكرار وفقرة «لماذا يهم». أعد JSON فقط: {"body":"النص الكامل بعد التكملة"}\n\n━━ العنوان ━━\n${j.title}\n━━ الخبر ━━\n${j.body}`, { search: true });
+      let r2; try { r2 = await geminiFull(`${CG_POLICY}\n\nالخبر التالي ${wc(j.body)} كلمة بس، والمطلوب لا يقل عن 400 كلمة (المستهدف 450–600). ابحث في Google عن نفس الحدث وكمّله بمعلومات مؤكدة إضافية من مصادر موثوقة منسوبة لأصحابها: تفاصيل، أرقام، خلفية، سياق، ردود فعل، الخطوة التالية. حافظ على الكلمة المفتاحية «${j.seo?.focus || ""}» (5-7 مرات في النص وفي عنوانين فرعيين على الأقل) وعلى 3-4 عناوين فرعية تبدأ بـ ## . ممنوع الحشو والتكرار وفقرة «لماذا يهم». أعد JSON فقط: {"body":"النص الكامل بعد التكملة"}\n\n━━ العنوان ━━\n${j.title}\n━━ الخبر ━━\n${j.body}`, { search: true }); } catch (e) { toast("الخبر اتكتب، بس التكملة لـ 400 كلمة ما كملتش"); break; }
       try { const j2 = parseJSON(r2.text); if (wc(j2.body) > wc(j.body)) { j.body = j2.body; r.sources = [...(r.sources || []), ...(r2.sources || [])]; } } catch (e) { break; }
     }
     const old = ART || {};
@@ -91,7 +105,7 @@ window.runArticle = async () => {
       section: j.section || (tab ? tabName(tab) : ""), tags: j.tags || [], seo: { focus: j.seo?.focus || "", meta_title: j.seo?.meta_title || "", slug: j.seo?.slug || "", keywords: j.seo?.keywords || [] },
       attribution: j.attribution || "", questions: j.questions || [], webSources: r.sources || [], storyId: old.storyId || (D.byId[(location.hash.split("/")[2] || "")] ? location.hash.split("/")[2] : null) };
     window._pendingImg = null; ARTS.save(ART); $("#w2out").innerHTML = articleEditor(ART); history.replaceState(null, "", "#/write/a:" + ART.id); toast("الخبر جاهز للمراجعة");
-  } catch (e) { const q = /quota|exceeded|429/i.test(e.message); $("#w2out").innerHTML = `<div class="warn" style="margin-top:12px"><b>${q ? "مفتاح Gemini خلص حده النهارده" : "حصل خطأ في Gemini"}</b> — ${esc(e.message).slice(0, 200)}<br>تقدر تكمّل دلوقتي: اضغط «احفظ النص كما هو» وبعدين «نفّذ السوشيال»، وكل البنرات والفيديو هتشتغل على النص بتاعك.<div style="margin-top:8px"><button class="btn" onclick="manualArticle()">احفظ النص كما هو وكمّل</button></div></div>`; toast("خطأ: " + e.message); }
+  } catch (e) { const q = e.quota || /quota|exceeded|429/i.test(e.message); $("#w2out").innerHTML = `<div class="warn" style="margin-top:12px"><b>${q ? "حد Gemini خلص" : "حصل خطأ في Gemini"}</b> — ${esc(e.message)}<br>تقدر تكمّل دلوقتي: اضغط «احفظ النص كما هو» وبعدين «نفّذ السوشيال»، وكل البنرات والفيديو هتشتغل على النص بتاعك.<div style="margin-top:8px"><button class="btn" onclick="manualArticle()">احفظ النص كما هو وكمّل</button></div></div>`; toast("خطأ: " + e.message); }
   b.disabled = false; b.textContent = "نفّذ (خبر 400+ كلمة بالسيو)";
 };
 // محرر الخبر + معاينة بشكل صفحة الخبر على الموقع
@@ -163,8 +177,10 @@ window.sendToSite = async () => {
   if (!ep) { toast("أضف رابط استقبال الأخبار من Settings أولًا — نزّلت لك الخبر ملفًا مؤقتًا"); downloadArticle(); return; }
   if (!confirm("هيترسل الخبر بالصورة للوحة كايرو جلوب كمادة «قيد المراجعة» — مش هيتنشر. تكمل؟")) return;
   try { const r = await fetch(ep, { method: "POST", headers: { "Content-Type": "application/json", ...(key ? { Authorization: "Bearer " + key } : {}) }, body: JSON.stringify(articlePayload(ART)) });
-    if (!r.ok) throw new Error("رد الموقع " + r.status); ART.status = "قيد المراجعة"; ART.sentAt = new Date().toISOString(); ARTS.save(ART); toast("وصل للوحة الموقع للمراجعة"); }
-  catch (e) { toast("تعذّر الإرسال: " + e.message + " — نزّلت لك الخبر ملفًا"); downloadArticle(); }
+    if (!r.ok) { const d = (await r.text().catch(() => "")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160), why = { 400: "الموقع رفض شكل البيانات", 401: "مفتاح الربط غلط أو ناقص", 403: "مفتاح الربط مش مسموح له", 404: "رابط الاستقبال غلط", 405: "الرابط ده مش بيستقبل أخبار", 413: "الصورة أكبر من المسموح في الموقع", 422: "الموقع رفض شكل البيانات" }[r.status] || (r.status >= 500 ? "عطل في الموقع نفسه" : "الموقع رفض الطلب"); throw new Error(`${why} (${r.status})${d ? " — " + d : ""}`); } ART.status = "قيد المراجعة"; ART.sentAt = new Date().toISOString(); ARTS.save(ART); $("#sendwarn")?.remove(); toast("وصل للوحة الموقع للمراجعة"); }
+  catch (e) { const m = e instanceof TypeError ? "المتصفح ما قدرش يوصل للموقع: يا الرابط غلط، يا الموقع مش سامح باستقبال الأخبار من لوحة عين على العالم (CORS)" : e.message;
+    let w = $("#sendwarn"); if (!w) { w = document.createElement("div"); w.id = "sendwarn"; w.className = "warn"; w.style.marginTop = "10px"; $("#w2status")?.parentElement.after(w); }
+    w.textContent = "الخبر ما اتبعتش: " + m + ". نزّلت لك نسخة ملف علشان ما يضيعش."; toast("الخبر ما اتبعتش"); downloadArticle(); }
 };
 window.manualArticle = () => {
   const txt = ($("#w2text")?.value || "").trim(); if (!txt) { toast("الصق النص أولًا"); return; }

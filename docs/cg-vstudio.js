@@ -482,18 +482,29 @@ function svRun() {
   return new Promise(async res => {
     if (!SV.media.length) { toast("ارفع لقطة أو صورة الأول"); return res(false); }
     await svAudio(); const { T } = svSegs(); if (SV.t >= T - .05) SV.t = 0; await svCue(); SV.playing = true; const t0 = SV.actx.currentTime - (SV.t >= T - .05 ? 0 : SV.t); if (SV.t >= T - .05) SV.t = 0;
-    const loop = () => { if (!SV.playing) return res(false); SV.t = SV.actx.currentTime - t0; if (SV.t >= T) { SV.t = T - .01; svFrame(); svStop(); return res(true); } svSync(SV.t, true); svFrame(); SV.raf = requestAnimationFrame(loop); };
+    const loop = () => { if (!SV.playing) return res(false); if (SV.hold) { SV.raf = requestAnimationFrame(loop); return; } SV.t = SV.actx.currentTime - t0; if (SV.t >= T) { SV.t = T - .01; svFrame(); svStop(); return res(true); } svSync(SV.t, true); svFrame(); SV.raf = requestAnimationFrame(loop); };
     SV.raf = requestAnimationFrame(loop);
   });
 }
 window.svPlay = () => { if (SV.playing) return; svRun(); };
+// لو الصفحة اختفت أو الشاشة قفلت: التصدير يقف كله (صورة وصوت وتسجيل) ويكمل من نفس اللحظة لما ترجع
+function svGuard(rec) {
+  let lock = null, on = true; const b = $("#svrec");
+  const wake = () => navigator.wakeLock?.request("screen").then(l => { on ? lock = l : l.release(); }).catch(() => { });
+  const pause = () => { if (rec.state !== "recording") return; SV.hold = true; rec.pause(); SV.actx.suspend(); [...SV.srcs.keys()].forEach(v => v.pause()); };
+  const resume = async () => { if (rec.state !== "paused" || document.hidden) return; await SV.actx.resume(); if (rec.state === "paused" && !document.hidden) { SV.hold = false; rec.resume(); toast("التصدير كمّل من نفس المكان"); } wake(); };
+  const vis = () => document.hidden ? pause() : resume();
+  const tick = setInterval(() => { const l = Math.max(0, svSegs().T - SV.t); b.textContent = `بيصدّر… فاضل ${fmtT(l)} — سيب الصفحة مفتوحة`; }, 500);
+  document.addEventListener("visibilitychange", vis); wake();
+  return () => { on = false; SV.hold = false; clearInterval(tick); document.removeEventListener("visibilitychange", vis); lock?.release().catch(() => { }); };
+}
 window.svExport = async () => {
-  if (!SV.media.length) return toast("ارفع لقطة أو صورة الأول"); const c = $("#svc"), b = $("#svrec");
-  try { await svAudio(); SV.t = 0; svSync(0, false); await svCue(); svFrame(); const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...SV.dest.stream.getAudioTracks()]);
-    const { rec, chunks, mime } = recorderFor(stream, true); b.disabled = true; b.textContent = "بيصدّر… سيب الصفحة مفتوحة";
+  if (!SV.media.length) return toast("ارفع لقطة أو صورة الأول"); const c = $("#svc"), b = $("#svrec"); let free = null;
+  try { if (SV.playing) svStop(); await svAudio(); SV.t = 0; svSync(0, false); await svCue(); svFrame(); const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...SV.dest.stream.getAudioTracks()]);
+    const { rec, chunks, mime } = recorderFor(stream, true); b.disabled = true;
     rec.onstop = () => { const ext = mime.includes("mp4") ? "mp4" : "webm", a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(chunks, { type: mime.split(";")[0] })); a.download = `cairo-globe-${SV.tpl}-${Date.now()}.${ext}`; a.click(); b.disabled = false; b.textContent = "صدّر الفيديو"; toast(`نزل الفيديو (${ext.toUpperCase()})`); };
-    rec.start(); const ok = await svRun(); setTimeout(() => rec.stop(), 300); if (!ok) toast("اتوقف قبل ما يخلص");
-  } catch (e) { b.disabled = false; b.textContent = "صدّر الفيديو"; toast(e.message); }
+    rec.start(); free = svGuard(rec); const ok = await svRun(); free(); setTimeout(() => rec.stop(), 300); if (!ok) toast("اتوقف قبل ما يخلص");
+  } catch (e) { free?.(); b.disabled = false; b.textContent = "صدّر الفيديو"; toast(e.message); }
 };
 
 /* ---------- الكلام: تفريغ وSRT ---------- */

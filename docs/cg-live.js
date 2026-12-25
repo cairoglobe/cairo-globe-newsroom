@@ -28,17 +28,7 @@ async function lvGet(id) { const db = await lvDB(); return new Promise(res => { 
 const lvMeta = (id, v) => { const m = store.get("live_meta", {}); if (v === undefined) return m[id] || null; if (v === null) delete m[id]; else m[id] = { ...(m[id] || {}), ...v }; store.set("live_meta", m); };
 
 /* ---------- Gemini: نص، صوت، صورة ---------- */
-async function lvCall(models, body) {
-  const key = store.get("gemini_key", ""); if (!key) throw new Error("أضف مفتاح Gemini من صفحة Settings");
-  let last;
-  for (const m of [...new Set(models.filter(Boolean))]) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const j = await r.json().catch(() => ({})); if (r.ok) return { j, model: m };
-    last = new Error(j.error?.message || ("HTTP " + r.status));
-    if (r.status === 400 && !/model|not found|not supported|modalit/i.test(j.error?.message || "")) throw last;
-  }
-  throw last;
-}
+const lvCall = (models, body) => gemPost(models, body);
 const TTS_MODELS = () => [store.get("tts_model", ""), "gemini-2.5-flash-preview-tts", "gemini-2.5-flash-tts", "gemini-2.5-pro-preview-tts"];
 const IMG_MODELS = () => [store.get("img_model", ""), "gemini-2.5-flash-image", "gemini-2.5-flash-image-preview", "gemini-3-pro-image-preview"];
 function pcmToWav(b64, rate = 24000) {
