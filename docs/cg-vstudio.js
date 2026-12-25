@@ -103,14 +103,14 @@ function studioUI() {
   </div>
   <div style="position:sticky;top:10px;align-self:start;text-align:center">
    <canvas id="svc" width="${SV_W}" height="${SV_H}" style="width:100%;max-width:380px;border-radius:14px;background:#14151A"></canvas>
-   <div class="filters" style="justify-content:center"><button class="btn" onclick="svPlay()">▶ تشغيل</button><button class="btn ghost" onclick="svStop()">■</button><button class="btn teal" id="svrec" onclick="svExport()">صدّر الفيديو</button></div><div class="meta" id="svtime"></div><div id="svtrim"></div></div></div>
+   <div class="filters" style="justify-content:center"><button class="btn" onclick="svPlay()">▶ تشغيل</button><button class="btn ghost" onclick="svStop()">■</button><button class="btn teal" id="svrec" onclick="svExport()">صدّر الفيديو</button></div><div class="meta" id="svtime"></div><div class="note" style="margin-top:8px">وقّف الفيديو ودوس على أي كلام أو صورة عليه: اسحبه تحرّكه، والعجلة أو الدايرة اللي في الركن تكبّره (وعلى الموبايل بصباعين). <button class="btn ghost" onclick="svResetPos()">رجّع الأماكن</button></div><div id="svtrim"></div><div id="svcut"></div></div></div>
   <div class="panel"><div class="filters" style="justify-content:space-between"><h3 style="margin:0">4) الشريط الزمني — دوس على أي عنصر تعدّله، اسحبه تحرّكه، واسحب طرفه تغيّر مدته</h3>
    <span><select id="svaddt">${Object.entries(SV_TYPES).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select> <button class="btn" onclick="svAddItem()">+ عنصر عند المؤشر</button></span></div>
    <div id="svtl" class="svtl"></div><div id="sved"></div></div>`;
 }
 function studioAfter() {
   if (!SV.items.length) SV.items = svDefaults(SV.tpl);
-  svTrimUI(); cgFonts().then(() => { svTimeline(); svEditor(); svFrame(); });
+  svTrimUI(); cutPaint(); cgStage($("#svc"), svTargets, { draw: () => svFrame(), off: () => SV.playing, pick: t => { if (t && SV.items.some(i => i.id === t.id)) { SV.sel = t.id; svTimeline(); svEditor(); } } }); cgFonts().then(() => { svTimeline(); svEditor(); svFrame(); });
 }
 window.svTpl = k => { if (SV.tpl === k) return; const fresh = SV.items.every(x => /^(اكتب|السطر|هنا|الجملة المهمة|اسم الضيف|اسم المتحدث|والجملة|الكلام هنا|ترجمة|لو فيه)/.test(x.text || x.name || "") || x.type === "sticker"); SV.tpl = k; if (fresh) SV.items = svDefaults(k); SV.sel = null; route(); };
 function svRefresh() { svTimeline(); svFrame(); }
@@ -221,8 +221,8 @@ function svAudio() {
 /* ---------- الرسم ---------- */
 function svCover(x, src, X, Y, W, H, p = 0, kb = false, dir = 0) {
   const iw = src.videoWidth || src.naturalWidth, ih = src.videoHeight || src.naturalHeight; if (!iw) return;
-  const z = kb ? 1.04 + .1 * p : 1, s = Math.max(W / iw, H / ih) * z, dw = iw * s, dh = ih * s, ox = kb ? (dir ? 1 : -1) * (dw - W) * .35 * (p - .5) : 0;
-  x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.drawImage(src, X + (W - dw) / 2 + ox, Y + (H - dh) / 2, dw, dh); x.restore();
+  const fm = SV.media.find(m => m.el === src), fx = fm?.fx ?? .5, fy = fm?.fy ?? .5, z = (kb ? 1.04 + .1 * p : 1) * (fm?.fz ?? 1), s = Math.max(W / iw, H / ih) * z, dw = iw * s, dh = ih * s, ox = kb ? (dir ? 1 : -1) * (dw - W) * .35 * (p - .5) : 0;
+  x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.drawImage(src, X + (W - dw) * fx + ox, Y + (H - dh) * fy, dw, dh); x.restore(); if (fm) SV_HIT.push({ m: fm, box: [X, Y, W, H], sl: [dw - W, dh - H] });
 }
 function svPill(x, text, cx, y, bg, fg, px, k = 1) {
   x.font = svF(800, px); x.direction = "rtl"; const w = x.measureText(text).width + px * 1.1, h = px * 1.55, sc = .85 + .15 * k;
@@ -239,7 +239,8 @@ function svShadowText(x, lines, cx, y, px, color, key) {
   x.shadowBlur = 0; x.shadowOffsetY = 0;
 }
 const svIn = (lt, a, b, f = .35) => Math.min(ease(seg(lt, a, a + f)), 1 - ease(seg(lt, b - f, b)));
-function svItem(x, it, lt, layout) {
+function svItem(x, it, lt, layout) { svMv(x, it, it.id, () => svItem0(x, it, lt, layout)); }
+function svItem0(x, it, lt, layout) {
   const k = svIn(lt, it.a, it.b), acc = svAccent(); if (k <= 0) return;
   const posY = { top: 330, middle: SV_H / 2 - 120, bottom: layout.bottom }[it.pos || "bottom"];
   if (it.type === "pills") {
@@ -316,7 +317,8 @@ function svBIntro(x, t, D) {
   x.fillStyle = acc; x.fillRect(0, SV_H - 10, SV_W, 10);
 }
 // كلام مضيء بيترسم على المشهد (حكاية مضيئة)
-function svGlowWords(x, it, lt, y) {
+function svGlowWords(x, it, lt, y) { svMv(x, it, it.id, () => svGlowWords0(x, it, lt, y)); }
+function svGlowWords0(x, it, lt, y) {
   const k = 1 - ease(seg(lt, it.b - .4, it.b)); if (k <= 0) return; x.save(); x.font = svF(800, 92); const ls = cgWrap(x, it.text || "", SV_W - 180).slice(0, 3); let yy = y - (ls.length - 1) * 60;
   ls.forEach((l, i) => { const p = ease(seg(lt, it.a + i * .7, it.a + i * .7 + 1)); if (p <= 0) { yy += 120; return; } x.font = svF(800, 92); const lw = x.measureText(l).width, R = SV_W / 2 + lw / 2;
     x.save(); x.beginPath(); x.rect(R - lw * p - 10, yy - 110, lw * p + 20, 150); x.clip(); x.globalAlpha = k; x.shadowColor = "rgba(255,214,170,.95)"; x.shadowBlur = 34; x.direction = "rtl"; x.textAlign = "right";
@@ -325,7 +327,8 @@ function svGlowWords(x, it, lt, y) {
   x.restore();
 }
 // كارت التصريح الصوتي
-function svQuoteCard(x, lt) {
+function svQuoteCard(x, lt) { svMv(x, SV.mv.quote, "mv-quote", () => svQuoteCard0(x, lt)); }
+function svQuoteCard0(x, lt) {
   const nm = SV.items.find(i => i.type === "name" && lt >= i.a && lt < i.b) || SV.items.find(i => i.type === "name"); if (!nm) return; const acc = svAccent(), k = ease(seg(lt - nm.a, 0, .5)), X = 80, Y = 1060, W = SV_W - 160, H = 300, z = (SV.ltSize || 100) / 100;
   x.save(); x.globalAlpha = k; x.translate(0, (1 - k) * 60); x.fillStyle = acc; x.globalAlpha = k * .93; cgRound(x, X, Y, W, H, 48); x.fill(); x.globalAlpha = k;
   x.fillStyle = "#fff"; x.font = `700 200px ${CG_SERIF}`; x.direction = "ltr"; x.textAlign = "right"; x.fillText("”", X + W - 40, Y + 170);
@@ -368,7 +371,8 @@ function svCardLayout(x, src, lt, p, isImg) {
   if (SV.section) { x.font = "700 24px Cairo"; x.direction = "rtl"; const w = x.measureText(SV.section).width + 30, c = light ? CG.ink : CG.paper; x.strokeStyle = c; x.lineWidth = 2; cgRound(x, 56, 128, w, 38, 19); x.stroke(); x.fillStyle = c; x.textAlign = "center"; x.fillText(SV.section, 56 + w / 2, 155); }
   SV.items.filter(i => i.type !== "sub" && lt >= i.a && lt < i.b).forEach(i => svItem(x, i, lt, { bottom: 1160, name: 1000, sub: 1040, words: 1000 }));
 }
-function svViralBoxes(x, lt) {
+function svViralBoxes(x, lt) { svMv(x, SV.mv.title, "mv-title", () => svViralBoxes0(x, lt)); }
+function svViralBoxes0(x, lt) {
   const ls = String(SV.vTitle || "").split("\n").map(s => s.trim()).filter(Boolean).slice(0, 3), acc = svAccent(); let y = 1250;
   ls.forEach((l, i) => { const k = ease(seg(lt, .2 + i * .15, .6 + i * .15)); if (k <= 0) { y += 140; return; } x.font = svF(900, 62); const w = SV_W - 140, h = 120, X = 70;
     x.save(); x.translate(SV_W / 2, y + h / 2); x.scale(k, 1); x.translate(-SV_W / 2, -(y + h / 2)); x.fillStyle = CG.ink; x.fillRect(X, y, w, h);
@@ -390,7 +394,25 @@ function svWave(x, X, Y, W, H) {
   for (let i = 0; i < n; i++) { const v = SV.playing && data.length ? data[Math.floor(i / n * data.length * .6)] / 255 : .15 + .1 * Math.abs(Math.sin(i * 1.7)); const h = 6 + v * (H - 22);
     x.fillStyle = CG.paper; x.fillRect(X + 40 + i * ((W - 80) / n), Y + (H - h) / 2, 4, h); }
 }
+/* أماكن العناصر على الفيديو: كل عنصر بيتسجل مكانه وهو بيترسم، فتقدر تمسكه بالماوس */
+let SV_HIT = []; SV.mv = { title: {}, quote: {}, talk: {} };
+function svMv(x, o, id, fn) {
+  x.save(); const s = o.s || 1, m = o.c || [SV_W / 2, SV_H / 2]; if (o.dx || o.dy || s !== 1) { x.translate(m[0] + (o.dx || 0), m[1] + (o.dy || 0)); x.scale(s, s); x.translate(-m[0], -m[1]); }
+  const B = [1e9, 1e9, -1e9, -1e9], ft = CanvasRenderingContext2D.prototype.fillText;
+  x.fillText = function (t, X, Y, ...r) { const w = x.measureText(t).width, h = +(/(\d+)px/.exec(x.font) || [0, 30])[1], al = x.textAlign, l = al === "center" ? X - w / 2 : al === "right" || (al === "start" && x.direction === "rtl") ? X - w : X, T = x.getTransform(); [[l, Y - h], [l + w, Y - h], [l, Y + h * .35], [l + w, Y + h * .35]].forEach(([a, b]) => { const u = T.a * a + T.c * b + T.e, v = T.b * a + T.d * b + T.f; B[0] = Math.min(B[0], u); B[1] = Math.min(B[1], v); B[2] = Math.max(B[2], u); B[3] = Math.max(B[3], v); }); return ft.call(x, t, X, Y, ...r); };
+  try { fn(); } finally { delete x.fillText; x.restore(); } if (B[2] > B[0]) SV_HIT.push({ id, o, box: [B[0] - 14, B[1] - 14, B[2] - B[0] + 28, B[3] - B[1] + 28] });
+}
+const svPickC = h => { if (!h.o.c) h.o.c = [h.box[0] + h.box[2] / 2, h.box[1] + h.box[3] / 2]; };
+function svTargets() {
+  return [...cutTargets((SV.cuts || []).filter(l => { const t = SV.t - svSegs().m0; return t >= l.a && (l.b == null || t < l.b); })), ...SV_HIT.filter(h => h.o).reverse().map(h => ({ id: h.id, box: h.box, start: () => svPickC(h), move(dx, dy) { svPickC(h); h.o.dx = (h.o.dx || 0) + dx; h.o.dy = (h.o.dy || 0) + dy; }, zoom(f) { svPickC(h); h.o.s = Math.max(.3, Math.min(4, (h.o.s || 1) * f)); } })),
+    ...SV_HIT.filter(h => h.m).reverse().map(h => photoTarget("m-" + SV.media.indexOf(h.m), h.box, h.sl, () => ({ x: h.m.fx ?? .5, y: h.m.fy ?? .5, z: h.m.fz ?? 1 }), v => { h.m.fx = v.x; h.m.fy = v.y; h.m.fz = v.z; }))];
+}
+window.svResetPos = () => { SV.items.forEach(i => { delete i.dx; delete i.dy; delete i.s; delete i.c; }); SV.mv = { title: {}, quote: {}, talk: {} }; SV.media.forEach(m => { delete m.fx; delete m.fy; delete m.fz; }); CG_SEL = null; svFrame(); };
 function svFrame(tOv) {
+  const c = $("#svc"); if (!c) return; if (typeof tOv !== "number") tOv = undefined; SV_HIT = []; svFrame0(tOv); const t = tOv ?? SV.t, { m0 } = svSegs(), s = svAt(t);
+  if (s?.k === "main" || !s) cutDraw(c.getContext("2d"), SV.cuts, Math.max(0, t - m0)); c._stage?.();
+}
+function svFrame0(tOv) {
   const c = $("#svc"); if (!c) return; const x = c.getContext("2d"), t = tOv ?? SV.t, { m0, T } = svSegs(), s = svAt(t);
   x.fillStyle = CG.ink; x.fillRect(0, 0, SV_W, SV_H);
   const tm = $("#svtime"); if (tm) tm.textContent = `${fmtT(t)} / ${fmtT(T)}`;
@@ -405,7 +427,7 @@ function svFrame(tOv) {
     const g = x.createLinearGradient(0, 860, 0, 1060); g.addColorStop(0, "rgba(34,36,43,0)"); g.addColorStop(1, "#22242B"); x.fillStyle = g; x.fillRect(0, 860, SV_W, 200);
     x.fillStyle = "#22242B"; cgRound(x, 0, 1040, SV_W, SV_H - 1040, 40); x.fill(); svWave(x, 190, 1200, 700, 110);
     const sub = SV.items.filter(i => i.type === "sub").find(i => lt >= i.a && lt < i.b);
-    if (sub) { x.globalAlpha = svIn(lt, sub.a, sub.b, .25); x.font = svF(900, 66); const ls = cgWrap(x, sub.text || "", SV_W - 180).slice(0, 3); x.fillStyle = CG.paper; x.textAlign = "center"; x.direction = "rtl"; ls.forEach((l, i) => { if (sub.key) { x.textAlign = "right"; const lw = x.measureText(l).width; cgRich(x, l, SV_W / 2 + lw / 2, 1460 + i * 92, sub.key, svAccent(), CG.paper); x.textAlign = "center"; } else x.fillText(l, SV_W / 2, 1460 + i * 92); }); x.globalAlpha = 1; }
+    if (sub) svMv(x, sub, sub.id, () => { x.globalAlpha = svIn(lt, sub.a, sub.b, .25); x.font = svF(900, 66); const ls = cgWrap(x, sub.text || "", SV_W - 180).slice(0, 3); x.fillStyle = CG.paper; x.textAlign = "center"; x.direction = "rtl"; ls.forEach((l, i) => { if (sub.key) { x.textAlign = "right"; const lw = x.measureText(l).width; cgRich(x, l, SV_W / 2 + lw / 2, 1460 + i * 92, sub.key, svAccent(), CG.paper); x.textAlign = "center"; } else x.fillText(l, SV_W / 2, 1460 + i * 92); }); x.globalAlpha = 1; });
     svChrome(x, null, lt); svDrawItems(x, lt, { bottom: 1000, name: 820, sub: 1700, words: 1500 }); return;
   }
   if (SV.tpl === "card") { svCardLayout(x, src, lt, p, s.m && s.m.kind === "image"); return; }

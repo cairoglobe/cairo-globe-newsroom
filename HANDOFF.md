@@ -117,3 +117,11 @@ cd site && python -m http.server 8000   # ثم افتح http://localhost:8000
 - كل نصوص Gemini ترجع JSON ويُعرض للمحرر قبل أي استخدام؛ لا شيء يُنشر تلقائيًا.
 - «نوّر بلدك» يحتاج أرقام زيارات حقيقية حسب البلد (Cloudflare Web Analytics أو GA4) — حاليًا تُلصق يدويًا.
 - تصدير الفيديو يعمل في Chrome/Edge على الكمبيوتر. MP4 غير مضمون في المتصفح؛ الـ WebM يُفتح في CapCut.
+
+## إضافات 26 ديسمبر 2026
+- `docs/cg-editor.js`: «محرر كايرو جلوب»، محرر بقواعد من غير Gemini (`edCompose`)، نصوص السوشيال (`edSocial`)، خانات القوالب (`edFields`)، وموضوعات جوجل (`edTopics`). أسلوب الموقع في Settings (`cg_house_style`).
+- `docs/cg-cut.js` + `docs/cg-cut-worker.js`: تفريغ الصور جوه المتصفح (IS-Net عبر onnxruntime-web في `docs/vendor`)، و`cgStage` للتحكم بالماوس في السوشيال والفيديو.
+- `docs/cg-render.js`: قوالب `quad` و`ribbon` و`halfquote`.
+- `docs/app.js`: `gemPost` مسار واحد لكل طلبات Gemini، و`refreshNews` لزر التحديث.
+- `collector/collect.py`: `entry_dt` لتاريخ المواد، `front_pages` لصدارة الدول، `top_ten` لأهم 10 كل تشغيل.
+- `.github/workflows/newsroom.yml`: كل تشغيل ناجح يطلب اللي بعده (دورة 10 دقائق تقريبًا)، والأرشيف ما يوقفش النشر.

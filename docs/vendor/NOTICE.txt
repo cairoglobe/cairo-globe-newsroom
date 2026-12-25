@@ -1,0 +1,2 @@
+onnxruntime-web 1.31.1 — Microsoft, MIT License — https://github.com/microsoft/onnxruntime
+isnet-q.onnx — IS-Net (DIS) general-use, Apache License 2.0 — https://github.com/xuebinqin/DIS ، من إصدارات https://github.com/danielgatis/rembg (بعد ضغط الأوزان لـ 8 بت)

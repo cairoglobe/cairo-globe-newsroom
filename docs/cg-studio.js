@@ -238,16 +238,16 @@ function socWork() {
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="sogen" onclick="genFields()">1) اكتب المادة التحريرية للقالب</button><button class="btn teal" onclick="drawSoc(true)">2) نفّذ البنر</button></div>
    <div class="note">الخطوة 1 بتكتب العنوان والعبارة الملوّنة والنقاط… من الخبر نفسه وبنفس القواعد. راجعها وعدّل براحتك قبل التنفيذ.</div>
    ${t.fields.map(field).join("")}
-   ${t.photos ? [...Array(t.photos)].map((_, i) => `<label class="fl">${t.photos > 1 ? `صورة الطرف ${i ? "الثاني" : "الأول"}` : "الصورة"} (حقيقية ومرخّصة) <input type="file" accept="image/*" onchange="socImg(this,${i})"></label>`).join("") + `<label class="fl">موضع الصورة رأسيًا <input type="range" min="0" max="100" value="${SOC.pos * 100}" oninput="SOC.pos=this.value/100;drawSoc()"></label>` : ""}
+   ${t.multi ? `<label class="fl">ارفع الصور (اختار ${t.photos} مع بعض أو واحدة واحدة) <input type="file" accept="image/*" multiple onchange="socMulti(this)"></label>${[...Array(t.photos)].map((_, i) => { const p = (d._ph && d._ph[i]) || {}; return `<details class="panel" style="margin:6px 0"><summary><b>صورة ${i + 1}</b> — ${["الكبيرة فوق", "فوق شمال", "تحتها شمال", "العريضة تحت"][i] || ""}</summary><label class="fl">غيّر الصورة <input type="file" accept="image/*" onchange="socImg(this,${i})"></label><label class="fl">تكبير <input type="range" min="100" max="300" value="${(p.z || 1) * 100}" oninput="socPh(${i},'z',this.value/100)"></label><label class="fl">يمين/شمال <input type="range" min="0" max="100" value="${(p.x == null ? .5 : p.x) * 100}" oninput="socPh(${i},'x',this.value/100)"></label><label class="fl">فوق/تحت <input type="range" min="0" max="100" value="${(p.y == null ? .3 : p.y) * 100}" oninput="socPh(${i},'y',this.value/100)"></label></details>`; }).join("")}` : t.photos ? [...Array(t.photos)].map((_, i) => `<label class="fl">${t.photos > 1 ? `صورة الطرف ${i ? "الثاني" : "الأول"}` : "الصورة"} (حقيقية ومرخّصة) <input type="file" accept="image/*" onchange="socImg(this,${i})"></label>`).join("") + `<label class="fl">موضع الصورة رأسيًا <input type="range" min="0" max="100" value="${SOC.pos * 100}" oninput="SOC.data._ph=null;SOC.pos=this.value/100;drawSoc()"></label>` : ""}
    <div class="filters"><label>لون الإشارة <select onchange="SOC.acc=this.value;drawSoc()">${Object.entries(CG_ACC).map(([k, v]) => `<option value="${k}" ${SOC.acc === k ? "selected" : ""}>${v[2]}</option>`).join("")}</select></label>
    <label><input type="checkbox" ${SOC.verify.on ? "checked" : ""} onchange="SOC.verify.on=this.checked;drawSoc()"> مقياس التحقق (${SOC.verify.label || SOC.verify.n + " مصادر"})</label>
    <label><input type="checkbox" ${SOC.live.on ? "checked" : ""} onchange="SOC.live.on=this.checked;drawSoc()"> ختم «الخبر الحي»</label>
    <input style="width:70px" type="number" min="1" value="${SOC.live.n}" oninput="SOC.live.n=+this.value;drawSoc()" title="رقم التحديث"><input style="width:90px" placeholder="14:20" value="${esc(SOC.live.time)}" oninput="SOC.live.time=this.value;drawSoc()" title="ساعة التحديث"></div>
    ${socCtl(t)}
    <button class="btn teal" onclick="drawSoc(true).then(()=>cgDownload($('#soc'),'cairo-globe-${SOC.tpl}-'+Date.now()+'.png'))">تحميل PNG</button>
-  </div><div><canvas id="soc" style="width:100%;max-width:${t.size[0] > t.size[1] ? 640 : 460}px;border-radius:12px;background:#14151A"></canvas></div></div>`;
+  </div><div><canvas id="soc" style="width:100%;max-width:${t.size[0] > t.size[1] ? 640 : 460}px;border-radius:12px;background:#14151A"></canvas><div id="soccut">${cutPanel("soc")}</div></div></div>`;
 }
-const SOC_KEYS = { title: "العنوان / الاقتباس", name: "الاسم", role: "المنصب", date: "التاريخ", tag: "التصنيف", deck: "السطر الشارح", source: "المصدر" };
+const SOC_KEYS = { title: "العنوان / الاقتباس", name: "الاسم", role: "المنصب", date: "التاريخ", tag: "التصنيف", deck: "السطر الشارح", source: "المصدر", kicker: "السطر الصغير", quote: "الكلام" };
 const SOC_OPTS = {
   breaking: [["_curve", "لون المساحة", [["", "تيل (أخضر مائي)"], ["#14151A", "كحلي غامق"], ["#A99BFF", "لافندر"], ["#243456", "كحلي"]]]],
   paper: [["_bg", "لون الخلفية", [["", "كحلي غامق"], ["#F4F1EA", "ورقي فاتح"], ["#FF4D2E", "برتقالي"], ["#243456", "كحلي"]]]],
@@ -257,34 +257,32 @@ function socCtl(t) {
   const d = SOC.data, fs = d._fs || {}, keys = Object.keys(SOC_KEYS).filter(k => k === "title" || k === "source" || t.fields.includes(k) || (k === "name" && t.fields.some(f => /^name/.test(f))));
   const sel = ([k, lbl, ops]) => `<label>${lbl} <select onchange="SOC.data['${k}']=this.value||undefined;drawSoc()">${ops.map(([v, n]) => `<option value="${v}" ${(d[k] || "") === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
   return `<div class="panel" style="margin:10px 0;border:1px solid #11A89B66"><b>تعديل التصميم</b>
-   <div class="note" style="margin:6px 0">اسحب العنوان أو الاسم أو المصدر بالماوس على البنر نفسه. وغيّر حجم كل خط من هنا.</div>
+   <div class="note" style="margin:6px 0">دوس على أي كلام أو صورة على البنر نفسه: اسحبه تحرّكه، والعجلة أو الدايرة اللي في الركن تكبّره (وعلى الموبايل بصباعين).</div>
    <div class="grid g2" style="gap:6px 14px">${keys.map(k => `<label class="fl" style="margin:0">${SOC_KEYS[k]}: <b id="fsv-${k}">${fs[k] || 100}%</b><input type="range" min="50" max="180" value="${fs[k] || 100}" oninput="socFs('${k}',this.value)"></label>`).join("")}</div>
-   ${t.photos ? `<div class="grid g2" style="gap:6px 14px;margin-top:6px"><label class="fl" style="margin:0">تكبير الصورة <input type="range" min="100" max="300" value="${Math.round((d._zoom || 1) * 100)}" oninput="SOC.data._zoom=this.value/100;drawSoc()"></label>
-     <label class="fl" style="margin:0">الصورة يمين/شمال <input type="range" min="0" max="100" value="${Math.round((d._px == null ? .5 : d._px) * 100)}" oninput="SOC.data._px=this.value/100;drawSoc()"></label></div>` : ""}
+   ${t.photos && !t.multi ? `<div class="grid g2" style="gap:6px 14px;margin-top:6px"><label class="fl" style="margin:0">تكبير الصورة <input type="range" min="100" max="300" value="${Math.round((d._zoom || 1) * 100)}" oninput="SOC.data._ph=null;SOC.data._zoom=this.value/100;drawSoc()"></label>
+     <label class="fl" style="margin:0">الصورة يمين/شمال <input type="range" min="0" max="100" value="${Math.round((d._px == null ? .5 : d._px) * 100)}" oninput="SOC.data._ph=null;SOC.data._px=this.value/100;drawSoc()"></label></div>` : ""}
    <div class="filters" style="margin-top:6px"><label>نوع الخط <select onchange="SOC.data._fam=this.value;cgFamLoad().then(drawSoc)">${Object.entries(CG_FAMS).map(([v, n]) => `<option value="${v}" ${(d._fam || "") === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>${(SOC_OPTS[t.id] || []).map(sel).join("")}
    ${t.id === "guest" ? `<label><input type="checkbox" ${d._soon ? "checked" : ""} onchange="SOC.data._soon=this.checked;drawSoc()"> «انتظرونا قريبًا»</label>` : ""}
    ${t.id === "reader" ? `<label><input type="checkbox" ${d._big ? "checked" : ""} onchange="SOC.data._big=this.checked;drawSoc()"> صورة كبيرة</label>` : ""}
-   <button class="btn ghost" onclick="SOC.data._fs={};SOC.data._off={};SOC.data._zoom=1;SOC.data._px=.5;$('#sowork').innerHTML=socWork();socAfter()">رجّع الأحجام والأماكن</button></div></div>`;
+   <button class="btn ghost" onclick="SOC.data._fs={};SOC.data._off={};SOC.data._ph=null;SOC.data._zoom=1;SOC.data._px=.5;$('#sowork').innerHTML=socWork();socAfter()">رجّع الأحجام والأماكن</button></div></div>`;
 }
 window.socFs = (k, v) => { SOC.data._fs = { ...(SOC.data._fs || {}), [k]: +v }; const e = $("#fsv-" + k); if (e) e.textContent = v + "%"; clearTimeout(window._soT); window._soT = setTimeout(drawSoc, 60); };
 function socDrag() {
-  const c = $("#soc"); if (!c || c._drag) return; c._drag = 1; c.style.cursor = "grab"; c.style.touchAction = "none";
-  const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
-  let cur = null;
-  c.addEventListener("pointerdown", e => { const [x, y] = pt(e); const h = CG_HIT.filter(h => x >= h.x - 10 && x <= h.x + h.w + 10 && y >= h.y - 10 && y <= h.y + h.h + 10).sort((p, q) => p.w * p.h - q.w * q.h)[0]; if (!h) return;
-    const off = SOC.data._off = SOC.data._off || {}; const o = off[h.k] || [0, 0]; cur = { k: h.k, x, y, o: [...o] }; c.setPointerCapture(e.pointerId); c.style.cursor = "grabbing"; });
-  c.addEventListener("pointermove", e => { const [x, y] = pt(e); if (!cur) { c.style.cursor = CG_HIT.some(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) ? "move" : "default"; return; }
-    SOC.data._off[cur.k] = [Math.round(cur.o[0] + x - cur.x), Math.round(cur.o[1] + y - cur.y)]; drawSoc(); });
-  c.addEventListener("pointerup", () => { cur = null; c.style.cursor = "default"; });
+  const c = $("#soc"); if (!c) return;
+  cgStage(c, () => [...cutTargets(SOC.cuts),
+    ...CG_HIT.slice().sort((p, q) => p.w * p.h - q.w * q.h).map(h => ({ id: "t-" + h.k, box: [h.x, h.y, h.w, h.h], move(dx, dy) { const o = SOC.data._off = SOC.data._off || {}, v = o[h.k] || [0, 0]; o[h.k] = [v[0] + dx, v[1] + dy]; }, zoom(f) { const fs = SOC.data._fs = SOC.data._fs || {}; fs[h.k] = Math.max(40, Math.min(220, (fs[h.k] || 100) * f)); const e = $("#fsv-" + h.k); if (e) { e.textContent = Math.round(fs[h.k]) + "%"; const r = e.parentElement.querySelector("input"); if (r) r.value = fs[h.k]; } } })),
+    ...CG_PHOTOS.slice().reverse().map(p => photoTarget("p-" + p.i, p.box, p.sl, () => ({ ...p.v, ...((SOC.data._ph || {})[p.i] || {}) }), v => { (SOC.data._ph = SOC.data._ph || {})[p.i] = v; }))], { draw: () => drawSoc() });
 }
-function socAfter() { socDrag(); if (!SOC.imgs[0] && ART_IMG) SOC.imgs[0] = ART_IMG; else if (!SOC.imgs[0] && ART?.image) { const im = new Image(); im.onload = () => { SOC.imgs[0] = im; drawSoc(); }; im.src = ART.image; } if (!SOC.data.source && ART) SOC.data.source = ART.srcType === "own" ? "خاص — كايرو جلوب" : ART.srcName || ""; drawSoc(); }
+function socAfter() { socDrag(); cutPaint(); if (!SOC.imgs[0] && ART_IMG) SOC.imgs[0] = ART_IMG; else if (!SOC.imgs[0] && ART?.image) { const im = new Image(); im.onload = () => { SOC.imgs[0] = im; drawSoc(); }; im.src = ART.image; } if (!SOC.data.source && ART) SOC.data.source = ART.srcType === "own" ? "خاص — كايرو جلوب" : ART.srcName || ""; drawSoc(); }
 window.socEdit = el => { const k = el.dataset.f; SOC.data[k] = F[k][1] === "list" ? el.value.split("\n").map(x => x.trim()).filter(Boolean) : el.value; clearTimeout(window._soT); window._soT = setTimeout(drawSoc, 150); };
+window.socPh = (i, k, v) => { const p = SOC.data._ph = SOC.data._ph || {}; p[i] = { ...(p[i] || {}), [k]: v }; clearTimeout(window._soT); window._soT = setTimeout(drawSoc, 30); };
+window.socMulti = async el => { const fs = [...el.files].slice(0, 4); if (fs.length === 1) { const i = [0, 1, 2, 3].find(k => !SOC.imgs[k]) ?? 0; SOC.imgs[i] = await cgLoadImage(fs[0]); } else for (let i = 0; i < fs.length; i++) SOC.imgs[i] = await cgLoadImage(fs[i]); drawSoc(); };
 window.socImg = async (el, i) => { const f = el.files[0]; if (!f) return; SOC.imgs[i] = await cgLoadImage(f); drawSoc(); };
 window.drawSoc = async () => {
   const c = $("#soc"); if (!c || !SOC.tpl) return; await cgFonts(); if (SOC.data._fam) await cgFamLoad(); const t = TPL[SOC.tpl]; c.width = t.size[0]; c.height = t.size[1];
   const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); t.draw(x, { ...SOC.data, _pos: SOC.pos }, SOC.imgs, CG_ACC[SOC.acc]);
-  const light = ["statement", "paper", "explain", "timeline", "vscols", "reelssplit"].includes(t.id);
-  cgVerify(x, 64, t.size[1] === 1920 ? 330 : 140, SOC.verify, light ? "light" : "dark"); cgLive(x, t.size[0], t.size[1] === 1920 ? 390 : 196, SOC.live);
+  const light = ["quad", "halfquote", "statement", "paper", "explain", "timeline", "vscols", "reelssplit"].includes(t.id);
+  cgVerify(x, 64, t.size[1] === 1920 ? 330 : 140, SOC.verify, light ? "light" : "dark"); cgLive(x, t.size[0], t.size[1] === 1920 ? 390 : 196, SOC.live); cutDraw(x, SOC.cuts); c._stage?.();
 };
 window.genFields = async () => {
   const t = TPL[SOC.tpl], b = $("#sogen"); b.disabled = true; b.textContent = "جارٍ الكتابة…";
