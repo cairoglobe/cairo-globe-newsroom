@@ -1,5 +1,5 @@
 /* CAIRO GLOBE — لوحة غرفة الأخبار
-   تقرأ ملفات data/*.json التي يكتبها محرك الجمع كل 30 دقيقة. لا توجد أي بيانات مدمجة أو وهمية. */
+   تقرأ ملفات data/*.json التي يكتبها محرك الجمع كل 10 دقائق تقريبًا. لا توجد أي بيانات مدمجة أو وهمية. */
 "use strict";
 const D = { videos: null, studio: null, stories: [], byId: {}, trends: null, events: [], countries: [], cby: {}, cidx: {}, health: null, brief: null, archive: { days: [], briefings: [] } };
 const $ = (s, r = document) => r.querySelector(s);
@@ -22,17 +22,46 @@ const fmtDate = (iso, time = true) => { if (!iso) return ""; const d = new Date(
 const cName = code => D.cby[code]?.ar || code || "";
 function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, 2600); }
 
-async function load(path) { const r = await fetch(path + "?v=" + Math.floor(Date.now() / 6e4)); if (!r.ok) throw new Error(path + " " + r.status); return r.json(); }
+async function load(path, fresh) { const r = await fetch(path + "?v=" + (fresh ? Date.now() : Math.floor(Date.now() / 6e4))); if (!r.ok) throw new Error(path + " " + r.status); return r.json(); }
+// التحديث: زر يدوي + فحص تلقائي كل دقيقتين طول ما اللوحة مفتوحة
+const busyView = () => { const v = location.hash.slice(2).split("/")[0] || defaultView(), f = document.activeElement; return !["top", "dashboard", "world", "breaking", "trends", "studio", "briefing", "missed", "health", ...Object.keys(VIEWS_FILTER)].includes(v) || !$("#drawer").hidden || (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)); };
+function statusLine() {
+  const el = $("#status"); if (!el) return; const old = D.generated && Date.now() - new Date(D.generated) > 45 * 6e4;
+  $("#stText").innerHTML = D.generated ? `<span class="${old ? "bad" : ""}">آخر تحديث: ${fmtAgo(D.generated)}</span><span class="cnt"> · ${D.stories.length} قصة</span>` : `<span class="bad">لا توجد بيانات بعد</span>`;
+}
+async function refreshNews(manual) {
+  if (refreshNews.busy) return; refreshNews.busy = true; const b = $("#refreshBtn"); if (manual) { b.disabled = true; b.textContent = "بيحدّث…"; }
+  try {
+    const r = await fetch("data/stories.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    if (j.generated_at && j.generated_at !== D.generated) {
+      const had = new Set(Object.keys(D.byId)), fresh = j.stories.filter(s => !had.has(s.id)).length, y = window.scrollY, quietOnly = busyView();
+      await loadData(true); renderNav(); statusLine(); checkAlerts();
+      if (manual ? !quietOnly || !D.generated : !quietOnly) { route(); if (!manual) window.scrollTo(0, y); }
+      toast(fresh ? `نزل ${fresh} خبر جديد` : "الأخبار اتحدّثت"); refreshNews.wait = 0;
+    } else if (manual) {
+      const m = Math.round((Date.now() - new Date(D.generated)) / 6e4);
+      toast(`معاك آخر نسخة (من ${m < 1 ? "أقل من دقيقة" : m + " دقيقة"}). أول ما الجمع الجاي يخلص هتنزل لوحدها`); refreshNews.wait = Date.now() + 15 * 6e4;
+    }
+  } catch (e) { if (manual) toast("ما قدرتش أحدّث: اتأكد من الإنترنت وجرّب تاني"); }
+  refreshNews.busy = false; if (manual) { b.disabled = false; b.textContent = "تحديث"; } statusLine();
+}
+window.refreshNews = refreshNews;
+setInterval(() => { if (!document.hidden && (D.generated || refreshNews.wait)) { statusLine(); const every = refreshNews.wait > Date.now() ? 3e4 : 12e4; if (Date.now() - (refreshNews.last || 0) >= every) { refreshNews.last = Date.now(); refreshNews(false); } } }, 15e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && D.generated) { refreshNews.last = Date.now(); refreshNews(false); } });
 async function boot() {
-  const res = await Promise.allSettled(["data/stories.json", "data/trends.json", "data/events.json", "data/countries.json", "data/countries_index.json", "data/health.json", "data/briefing.json", "data/archive_index.json", "data/studio.json", "data/videos.json"].map(load));
+  await loadData(); statusLine(); refreshNews.last = Date.now();
+  renderNav(); route(); checkAlerts();
+}
+async function loadData(fresh) {
+  const res = await Promise.allSettled(["data/stories.json", "data/trends.json", "data/events.json", "data/countries.json", "data/countries_index.json", "data/health.json", "data/briefing.json", "data/archive_index.json", "data/studio.json", "data/videos.json"].map(p => load(p, fresh)));
   const v = i => res[i].status === "fulfilled" ? res[i].value : null;
-  D.stories = v(0)?.stories || []; D.generated = v(0)?.generated_at;
+  if (fresh && !v(0)) throw new Error("stories");
+  D.stories = v(0)?.stories || []; D.generated = v(0)?.generated_at; D.byId = {};
   D.stories.forEach(s => D.byId[s.id] = s);
   D.trends = v(1); D.events = v(2)?.events || []; D.countries = v(3) || [];
   D.countries.forEach(c => D.cby[c.code] = c); D.cidx = v(4)?.countries || {}; D.health = v(5); D.brief = v(6);
   D.archive = v(7) || D.archive; D.archive.studio = D.archive.studio || []; D.studio = v(8); D.videos = v(9);
-  $("#status").innerHTML = D.generated ? `آخر تحديث: ${fmtAgo(D.generated)} · ${D.stories.length} قصة` : `<span class="bad">لا توجد بيانات بعد</span>`;
-  renderNav(); route(); checkAlerts();
 }
 
 /* ------------------------------------------------------------ التنقل */
@@ -112,21 +141,22 @@ VIEWS.briefing = (date) => {
   const b = date ? null : D.brief;
   if (date) { load(`data/archive/briefings/${date}.json`).then(x => { $("#main").innerHTML = briefHTML(x); }).catch(() => $("#main").innerHTML = `<div class="empty">لا يوجد إيجاز لهذا اليوم.</div>`); return `<div class="loading">جارٍ التحميل…</div>`; }
   if (!b) return `<h1>EDITOR'S MORNING <em>BRIEFING</em></h1><div class="empty">يُكتب الإيجاز تلقائيًا كل يوم الساعة 6:45 صباحًا بتوقيت القاهرة (أول تشغيل بعدها)، بشرط وجود 5 قصص على الأقل لها مصدران مستقلان. لم يُكتب إيجاز بعد.</div>`;
-  return briefHTML(b);
+  return briefHTML(b, true);
 };
-function briefHTML(b) {
+function briefHTML(b, live) {
+  const lv = live && b.live?.stories?.length ? b.live : null, top = lv ? lv.stories : b.stories, n24 = lv ? lv.next_24h : b.next_24h;
   const pastList = D.archive.briefings.slice(-14).reverse().map(d => `<a href="#/briefing/${d}">${d}</a>`).join(" · ");
-  return `<h1>EDITOR'S MORNING <em>BRIEFING</em></h1><p class="sub">إيجاز ${esc(b.date)} — كُتب ${fmtDate(b.generated_at)}</p>
+  return `<h1>EDITOR'S MORNING <em>BRIEFING</em></h1><p class="sub">${lv ? `أهم 10 قصص بتتحدّث مع كل جمع أخبار · آخر تحديث ${fmtAgo(lv.generated_at)}` : `إيجاز ${esc(b.date)} — كُتب ${fmtDate(b.generated_at)}`}</p>
   <div class="brief-q">«${esc(b.question)}»</div>
-  ${b.ai_text ? `<h2>الإيجاز التحريري</h2><div class="panel md">${window.marked ? safeMd(marked.parse(esc(b.ai_text))) : esc(b.ai_text)}</div><div class="note">${esc(b.ai_note)}</div>` : `<div class="note">${esc(b.ai_note || "")} — القائمة أدناه مبنية على بيانات الرصد مباشرة.</div>`}
-  <h2>أهم 10 قصص اليوم ولماذا</h2><div class="list">${b.stories.map(s => `<article class="card"><div class="rank">${s.rank}</div><div class="body">
+  <h2>${lv ? "أهم 10 قصص الآن ولماذا" : "أهم 10 قصص اليوم ولماذا"}</h2><div class="list">${top.map(s => `<article class="card"><div class="rank">${s.rank}</div><div class="body">
    <h3 onclick="openStory('${s.id}')">${esc(s.title_ar || s.title)}${s.title_ar ? `<span class="orig">${esc(s.title)}</span>` : ""}</h3>
-   <div class="meta"><span class="tag o">${esc(s.tab ? tabName(s.tab) : CAT[s.category] || "")}</span><span class="trust-${s.trust}">● ${TRUST[s.trust]}</span><span>${s.countries.slice(0, 3).map(cName).join("، ")}</span></div>
+   <div class="meta"><span class="tag o">${esc(s.tab ? tabName(s.tab) : CAT[s.category] || "")}</span><span class="trust-${s.trust}">● ${TRUST[s.trust]}</span><span>${s.countries.slice(0, 3).map(cName).join("، ")}</span>${s.last_seen ? `<span>· ${fmtAgo(s.last_seen)}</span>` : ""}</div>
    <ul class="why">${s.why.map(w => `<li>${esc(w)}</li>`).join("")}${s.why_arab ? `<li>${esc(s.why_arab)}</li>` : ""}</ul>
    <p><b style="color:var(--teal)">ماذا نجهّز:</b> ${esc(s.prepare)}</p>
    <div class="meta">${s.sources.map(a => `<a href="${safeUrl(a.url)}" target="_blank" rel="noopener">${esc(a.source)}</a>`).join(" · ")}</div>
    <div style="margin-top:8px"><button class="btn ghost" onclick="toDesk('${s.id}')">إلى غرفة التحرير</button></div></div></article>`).join("")}</div>
-  <h2>ما الذي نجهّز له خلال الـ24 ساعة المقبلة</h2><div class="panel">${b.next_24h.length ? b.next_24h.map(eventRow).join("") : `<div class="empty">لا توجد أحداث مسجلة في المصادر خلال 24 ساعة. أضف الأحداث المؤكدة يدويًا (راجع الدليل).</div>`}</div>
+  ${b.ai_text ? `<h2>الإيجاز التحريري الصباحي (كُتب ${fmtDate(b.generated_at)})</h2><div class="panel md">${window.marked ? safeMd(marked.parse(esc(b.ai_text))) : esc(b.ai_text)}</div><div class="note">${esc(b.ai_note)}</div>` : `<div class="note">${esc(b.ai_note || "")} — القائمة أدناه مبنية على بيانات الرصد مباشرة.</div>`}
+  <h2>ما الذي نجهّز له خلال الـ24 ساعة المقبلة</h2><div class="panel">${n24.length ? n24.map(eventRow).join("") : `<div class="empty">لا توجد أحداث مسجلة في المصادر خلال 24 ساعة. أضف الأحداث المؤكدة يدويًا (راجع الدليل).</div>`}</div>
   ${b.rising_trends?.length ? `<h2>موضوعات تصعد الآن</h2><div class="meta">${b.rising_trends.map(t => `<span class="tag o">${esc(t.term)}</span>`).join(" ")}</div>` : ""}
   ${pastList ? `<h2>إيجازات سابقة</h2><div>${pastList}</div>` : ""}`;
 }
@@ -138,7 +168,7 @@ VIEWS.dashboard = () => {
   const ach = D.stories.filter(VIEWS_FILTER.achievements).slice(0, 5), pol = D.stories.filter(s => ["politics", "conflicts"].includes(s.categories[0])).slice(0, 6);
   const h = D.health;
   return `<h1>CAIRO <em>GLOBE</em> — غرفة الأخبار العالمية</h1><p class="sub">نرصد الحدث، نتحقق من المعلومة، نفهم السياق، ثم نقدم القصة.</p>
-  <div class="kpis"><div class="kpi"><b>${D.stories.length}</b><span>قصة مرصودة (آخر 36 ساعة)</span></div>
+  <div class="kpis"><div class="kpi"><b>${D.stories.length}</b><span>قصة مرصودة (آخر 24 ساعة)</span></div>
    <div class="kpi"><b>${h?.window_articles ?? "—"}</b><span>مادة من ${h?.pub_countries ?? "—"} دولة نشر</span></div>
    <div class="kpi"><b>${h?.languages?.length ?? "—"}</b><span>لغة</span></div>
    <div class="kpi"><b>${h ? `${h.ok}/${h.total}` : "—"}</b><span>مصادر تعمل الآن</span></div>
@@ -266,7 +296,7 @@ function countryView(code) {
   <a class="btn teal" href="${gnLocal}" target="_blank" rel="noopener">ابحث الآن عن أحدث أخبارها من مصادرها المحلية</a>
   <button class="btn ghost" id="entBtn" onclick="countryEntities('${code}')">استخرج أبرز الشخصيات والمؤسسات</button></div><div id="ents"></div>
   ${(D.videos?.by_region?.[code] || []).length ? `<h2>الأكثر رواجًا على يوتيوب في ${esc(c.ar)}</h2><div class="list">${D.videos.by_region[code].slice(0, 5).map(id => D.videos.videos.find(x => x.id === id)).filter(Boolean).map(videoCard).join("")}</div>` : ""}
-  ${sec || `<div class="empty" style="margin-top:14px">لا توجد قصص مرصودة عن هذه الدولة في آخر 36 ساعة. تغطية GDELT تدور على كل الدول كل بضع ساعات.</div>`}
+  ${sec || `<div class="empty" style="margin-top:14px">لا توجد قصص مرصودة عن هذه الدولة في آخر 24 ساعة. تغطية GDELT تدور على كل الدول كل بضع ساعات.</div>`}
   <h2>الأحداث القادمة داخل الدولة</h2><div class="panel">${evs.length ? evs.map(eventRow).join("") : `<div class="empty">لا أحداث مسجلة.</div>`}</div>
 `;
 }
@@ -303,7 +333,7 @@ async function drawMap() {
 
 /* ------------------------------------------------------------ نافذة القصة */
 window.openStory = id => {
-  const s = D.byId[id]; if (!s) { toast("القصة لم تعد ضمن نافذة آخر 36 ساعة"); return; }
+  const s = D.byId[id]; if (!s) { toast("القصة لم تعد ضمن أخبار آخر 24 ساعة"); return; }
   const saved = store.get("saved", []).includes(id);
   const dr = $("#drawer"); dr.hidden = false;
   dr.innerHTML = `<div><button class="btn ghost" onclick="$('#drawer').hidden=true">✕ إغلاق</button>
@@ -522,6 +552,7 @@ const isAr = t => /[\u0600-\u06FF]/.test(t || "");
 const gtText = t => "https://translate.google.com/?sl=auto&tl=ar&op=translate&text=" + encodeURIComponent((t || "").slice(0, 4000));
 const gtPage = u => /^https?:\/\//i.test(u || "") ? "https://translate.google.com/translate?sl=auto&tl=ar&u=" + encodeURIComponent(u) : "#";
 VIEW_STATE.top = { tab: "", region: "", sub: "" };
+const topSort = () => store.get("top_sort", "score"), topAge = () => +store.get("top_age", 24);
 function tabStories(tab, region, sub) {
   return D.stories.filter(s => {
     const ts = storyTabs(s);
@@ -531,7 +562,9 @@ function tabStories(tab, region, sub) {
     return true;
   }).sort((a, b) => b.score - a.score);
 }
-const topList = () => { const v = VIEW_STATE.top; return tabStories(v.tab, v.region, v.sub).slice(0, TOP_N); };
+const topList = () => { const v = VIEW_STATE.top, min = Date.now() - topAge() * 36e5, L = tabStories(v.tab, v.region, v.sub).filter(s => +new Date(s.last_seen) >= min); if (topSort() === "recent") L.sort((a, b) => b.last_seen.localeCompare(a.last_seen)); return L.slice(0, TOP_N); };
+const topBar = () => `<div class="filters" id="topbar2"><label>الترتيب <select onchange="store.set('top_sort',this.value);route()"><option value="score" ${topSort() === "score" ? "selected" : ""}>الأهم أولًا</option><option value="recent" ${topSort() === "recent" ? "selected" : ""}>الأحدث أولًا</option></select></label>
+  <label>الأخبار من <select onchange="store.set('top_age',+this.value);route()">${[[1, "آخر ساعة"], [3, "آخر 3 ساعات"], [6, "آخر 6 ساعات"], [12, "آخر 12 ساعة"], [24, "آخر 24 ساعة"]].map(([h, n]) => `<option value="${h}" ${topAge() === h ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>`;
 function topCard(s, i) {
   const tr = TR.get()[s.id], a = s.articles[0] || {};
   const arTitle = s.title_ar || (isAr(s.title) ? s.title : tr?.t);
@@ -542,7 +575,7 @@ function topCard(s, i) {
   ${arSum ? `<p>${esc(arSum.slice(0, 300))}</p>` : s.summary ? `<p dir="auto" style="color:var(--muted);text-align:right">${esc(s.summary.slice(0, 220))}</p>` : ""}
   <div class="meta"><span class="tag o">${esc(tabName(ts[0]))}</span>${ts.slice(1).map(t => `<span class="tag">${esc(tabName(t))}</span>`).join("")}
    ${s.region ? `<span class="tag t">${REGIONS[s.region]}</span>` : ""}${(s.sci_sub || []).map(x => `<span class="tag l">${SCI_SUB[x]}</span>`).join("")}
-   <span class="trust-${s.trust}">● ${TRUST[s.trust]}</span><span>${s.countries.slice(0, 3).map(cName).join("، ")}</span><span>· ${fmtAgo(s.last_seen)}</span><span>· ${s.n_independent} مصدر مستقل</span><span>· أهمية ${Math.round(s.score)}</span></div>
+   <span class="trust-${s.trust}">● ${TRUST[s.trust]}</span><span>${s.countries.slice(0, 3).map(cName).join("، ")}</span><span>· ${fmtAgo(s.last_seen)}</span>${new Date(s.last_seen) - new Date(s.first_seen) > 8 * 36e5 ? `<span>· أول نشر ${fmtAgo(s.first_seen)}</span>` : ""}<span>· ${s.n_independent} مصدر مستقل</span><span>· أهمية ${Math.round(s.score)}</span></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">
    ${!arTitle ? `<button class="btn" onclick="translateOne('${s.id}', this)">ترجم للعربية</button>` : ""}
    <a class="btn ghost" href="${gtPage(a.url)}" target="_blank" rel="noopener">اقرأ الخبر كاملًا بالعربي</a>
@@ -577,26 +610,27 @@ VIEWS.top = () => {
   const v = VIEW_STATE.top;
   const head = `<h1>غرفة <em>الأخبار</em></h1><p class="sub">التقسيمة على تبويبات Cairo Globe · الرقم = كل القصص الحالية · «جديد» = آخر ${NEW_HOURS} ساعات · آخر تحديث ${fmtAgo(D.generated)}</p>${taqseema()}`;
   if (v.tab === "opinion") return head + opinionView();
+  const bar = topBar();
   const L = topList(), key = store.get("gemini_key", ""), pending = L.filter(s => !s.title_ar && !isAr(s.title) && !TR.get()[s.id]).length;
-  return head + (pending ? (key ? `<div class="note">${pending} خبر بلغة غير العربية. <button class="btn teal" id="trAll" onclick="translateAll()">ترجم كل العناوين للعربية</button></div>`
+  return head + bar + (pending ? (key ? `<div class="note">${pending} خبر بلغة غير العربية. <button class="btn teal" id="trAll" onclick="translateAll()">ترجم كل العناوين للعربية</button></div>`
     : `<div class="note">لترجمة العناوين داخل اللوحة: ضع مفتاح Gemini المجاني في <a href="#/settings">Settings</a>. وبدونه يعمل زر «اقرأ الخبر كاملًا بالعربي» عن طريق ترجمة جوجل.</div>`) : "")
-    + `<div class="list">${L.map(topCard).join("") || `<div class="empty">لا توجد قصص في هذا التبويب حاليًا.</div>`}</div>`;
+    + `<div class="list">${L.map(topCard).join("") || `<div class="empty">لا توجد قصص في هذا التبويب خلال المدة المختارة. وسّع المدة من فوق.</div>`}</div>`;
 };
 AFTER.top = () => { if (store.get("gemini_key", "") && store.get("auto_tr", true)) translateAll(true); };
 async function translateBatch(list) {
   const items = list.map(s => ({ id: s.id, t: s.title, s: (s.summary || "").slice(0, 400) }));
   const out = await gemini(`ترجم عناوين الأخبار وملخصاتها التالية إلى العربية الصحفية السليمة. ترجمة أمينة فقط: لا تضف ولا تحذف أي معلومة، وحافظ على الأسماء والأرقام والتواريخ. أعد JSON فقط بالشكل {"ID": {"t": "العنوان بالعربية", "s": "الملخص بالعربية أو نص فارغ"}} بنفس المعرّفات.\n\n` + JSON.stringify(items));
-  const j = JSON.parse(out.replace(/^```(json)?|```$/gm, "").trim());
+  const j = parseJSON(out);
   const tr = TR.get(); Object.entries(j).forEach(([id, v]) => { if (v && v.t) tr[id] = { t: String(v.t), s: String(v.s || "") }; });
   const ids = Object.keys(tr); if (ids.length > 800) ids.slice(0, ids.length - 800).forEach(k => delete tr[k]);
   TR.set(tr);
 }
 window.translateAll = async quiet => {
   translateAll.tried = translateAll.tried || new Set();
-  if (translateAll.busy) return; const todo = topList().filter(s => !s.title_ar && !isAr(s.title) && !TR.get()[s.id] && (!quiet || !translateAll.tried.has(s.id))); if (!todo.length) return;
+  if (translateAll.busy) return; const todo = topList().filter(s => !s.title_ar && !isAr(s.title) && !TR.get()[s.id] && (!quiet || !translateAll.tried.has(s.id))).slice(0, quiet ? 25 : TOP_N); if (!todo.length) return;
   todo.forEach(s => translateAll.tried.add(s.id));
   translateAll.busy = true; const b = $("#trAll"); if (b) { b.disabled = true; b.textContent = "جارٍ الترجمة…"; }
-  try { for (let i = 0; i < todo.length; i += 20) await translateBatch(todo.slice(i, i + 20)); if ((location.hash.slice(2).split("/")[0] || defaultView()) === "top") route(); }
+  try { for (let i = 0; i < todo.length; i += 25) await translateBatch(todo.slice(i, i + 25)); if ((location.hash.slice(2).split("/")[0] || defaultView()) === "top") route(); }
   catch (e) { if (!quiet) toast("خطأ في الترجمة: " + e.message); const bb = $("#trAll"); if (bb) { bb.disabled = false; bb.textContent = "ترجم كل العناوين للعربية"; } }
   translateAll.busy = false;
 };
@@ -636,7 +670,7 @@ VIEWS.studio = () => {
   return `<h1>استوديو <em>المحتوى</em></h1><p class="sub">مواد جاهزة للتطوير من أخبار اليوم — كل عنصر بمصدره، ويتحول بضغطة إلى مسودة. ${d.date ? `مواد ${esc(d.date)}` : ""}</p>
   ${d.ai_note ? `<div class="note">${esc(d.ai_note)}</div>` : ""}
   <h2>في مثل هذا اليوم</h2><div class="panel">${otd || E("تُجمع كل صباح بعد 6:45 من Wikipedia.")}</div>
-  <h2>مصر في عيون العالم (آخر 72 ساعة)</h2><div class="note">ما نشرته وسائل إعلام غير مصرية وغير عربية عن مصر، بكل اللغات، منسوبًا لكل وسيلة.</div><div class="panel">${eyes || E("لا مواد حاليًا.")}</div>
+  <h2>مصر في عيون العالم (آخر 24 ساعة، وبحد أقصى 48)</h2><div class="note">ما نشرته وسائل إعلام غير مصرية وغير عربية عن مصر، بكل اللغات، منسوبًا لكل وسيلة.</div><div class="panel">${eyes || E("لا مواد حاليًا.")}</div>
   <h2>عرب ومصريون يصنعون الفرق</h2><div class="note">مرشحات آلية (قصص إنجاز يرد فيها ذكر مصريين أو عرب) — تحتاج تأكيدًا قبل الكتابة.</div><div class="panel">${abroad || E("لا مرشحات الآن.")}</div>
   <h2>رقم اليوم</h2><div class="panel">${nums || E("لا أرقام الآن.")}</div>
   <h2>اشرحها في دقيقة</h2><div class="grid g2">${ex || E("تُكتب كل صباح (تحتاج مفتاح GEMINI_API_KEY في GitHub).")}</div>

@@ -15,6 +15,7 @@ on:
 
 permissions: 
   contents: write
+  actions: write
   pages: write
   id-token: write
 
@@ -29,6 +30,8 @@ jobs:
     environment:
       name: github-pages
     steps:
+      - name: Start clock
+        run: echo "T0=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
@@ -90,3 +93,15 @@ jobs:
         run: sleep 30
       - if: steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v4
+
+      # جدولة GitHub بتتأخر (كانت بتشغّل كل 40-60 دقيقة بدل 10)، فكل تشغيل ناجح بيطلب اللي بعده: دورة كل 10 دقايق تقريبًا.
+      # لو تشغيل فشل، الجدولة العادية فوق بترجّع السلسلة لوحدها.
+      - name: Schedule next run
+        if: success() && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LEFT=$(( 600 - ( $(date +%s) - T0 ) ))
+          if [ "$LEFT" -gt 0 ]; then sleep "$LEFT"; fi
+          gh workflow run newsroom.yml -R "$GITHUB_REPOSITORY" --ref main

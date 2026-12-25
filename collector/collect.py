@@ -29,7 +29,7 @@ HTTP = requests.Session()
 HTTP.headers.update({"User-Agent": UA})
 
 WINDOW_HOURS = 72          # نحتفظ بآخر 72 ساعة من المقالات (لازمة لـ«مصر في عيون العالم»)
-CLUSTER_HOURS = 36         # نجمّع قصص آخر 36 ساعة
+CLUSTER_HOURS = 24         # اللوحة تعرض قصص آخر 24 ساعة فقط
 GDELT_COUNTRIES_PER_RUN = 15
 GDELT_PAUSE = 5.5          # GDELT يطلب ثانية 5 بين الطلبات
 
@@ -74,6 +74,42 @@ def parse_dt(v):
         return parsedate_to_datetime(v).astimezone(timezone.utc)
     except Exception:
         return None
+
+
+# ---- تاريخ الخبر: خبر من غير تاريخ معروف ما ينفعش يتسجل «الآن» كل مرة، وإلا الخبر القديم يرجع يظهر كأنه جديد
+URL_DATE_RE = re.compile(r"(?<!\d)(20\d{2})[/-](0?[1-9]|1[0-2])[/-](0?[1-9]|[12]\d|3[01])(?!\d)")
+UNDATED = {}               # بصمة الرابط ← أول مرة شفناه (محفوظة بين التشغيلات)
+SEEN_SRC = set()
+KNOWN_SRC = set()          # مصادر شفنا قائمتها قبل كده
+
+
+def entry_dt(e, url, src_key):
+    """تاريخ النشر الحقيقي، أو None لو الخبر قديم/مجهول التاريخ ولازم يتساب."""
+    d = parse_dt(e.get("published")) or parse_dt(e.get("updated"))
+    if not d:
+        for k in ("published_parsed", "updated_parsed"):
+            if e.get(k):
+                try:
+                    d = datetime(*e[k][:6], tzinfo=timezone.utc)
+                    break
+                except Exception:
+                    pass
+    if d:
+        # مواقع بتكتب توقيتها المحلي على إنه جرينتش: الخبر بيبان «من المستقبل». نعتبره وصل دلوقتي بدل ما يتأخر ساعات
+        return None if d > NOW + timedelta(hours=14) else min(d, NOW)
+    key = uid(url)
+    if key in UNDATED:
+        return parse_dt(UNDATED[key])
+    m = URL_DATE_RE.search(url)
+    day = None
+    if m:
+        try:
+            day = datetime(int(m[1]), int(m[2]), int(m[3]), tzinfo=timezone.utc)
+        except ValueError:
+            pass
+    fresh = NOW - day < timedelta(hours=30) if day else src_key in KNOWN_SRC   # مصدر جديد علينا: قائمته الأولى أخبار مجهولة العمر
+    UNDATED[key] = (NOW if fresh else (day or NOW - timedelta(days=10))).isoformat()
+    return parse_dt(UNDATED[key])
 
 
 def get(url, **kw):
@@ -236,11 +272,15 @@ def fetch_rss(src):
             if gn and " - " in title:
                 title = title.rsplit(" - ", 1)[0].strip()
             dom = domain_of((e.get("source") or {}).get("href") or "") if gn else domain_of(url)
-            pub = parse_dt(e.get("published") or e.get("updated")) or NOW
+            pub = entry_dt(e, url, src["id"])
+            if not pub:
+                continue
             items.append({"title": title, "summary": "" if gn else clean(e.get("summary") or e.get("description"), 400),
                           "url": url, "source": src["name"], "domain": dom or domain_of(url), "lang": src["lang"],
                           "pub_country": src["country"], "tier": src["tier"], "published": pub.isoformat(),
                           "via": "rss", "image": (e.get("media_content") or [{}])[0].get("url") if e.get("media_content") else None})
+        if feed.entries:
+            SEEN_SRC.add(src["id"])
         record(src["id"], src["name"], "rss", bool(items), len(items), None if items else "الملف لا يحتوي عناصر", src["url"])
     except Exception as ex:
         record(src["id"], src["name"], "rss", False, 0, ex, src["url"])
@@ -277,12 +317,15 @@ def fetch_gnews(grp):
                 continue
             name, tier, country = info
             title = re.sub(r"\s+[-–|]\s+" + re.escape(clean(src.get("title") or "")) + r"$", "", title) if src.get("title") else title
-            pub = parse_dt(e.get("published") or e.get("updated")) or NOW
+            pub = entry_dt(e, url, "gnews")
+            if not pub:
+                continue
             items.append({"title": title, "summary": "", "url": url, "source": name, "domain": dom, "lang": grp["lang"],
                           "pub_country": country, "tier": tier, "published": pub.isoformat(), "via": "gnews", "image": None})
         record(grp["id"], grp["name"], "google-news", bool(items), len(items), None if items else "لا نتائج في آخر 24 ساعة", r.url)
     except Exception as ex:
         record(grp["id"], grp["name"], "google-news", False, 0, ex, GNEWS)
+        _gn["err"] = True
     return items
 
 
@@ -296,7 +339,7 @@ def fetch_gn_edition(ed):
     try:
         r = get_feed("https://news.google.com/rss", params={"hl": hl, "gl": gl, "ceid": ceid})
         feed = feedparser.parse(r.content)
-        for e in feed.entries[:40]:
+        for rank, e in enumerate(feed.entries[:40], 1):
             url, title = e.get("link"), clean(e.get("title"))
             src = e.get("source") or {}
             name, dom = clean(src.get("title") or ""), domain_of(src.get("href") or "")
@@ -304,13 +347,17 @@ def fetch_gn_edition(ed):
                 continue
             if name:
                 title = re.sub(r"\s+[-–|]\s+" + re.escape(name) + r"$", "", title)
-            pub = parse_dt(e.get("published") or e.get("updated")) or NOW
+            pub = entry_dt(e, url, "gnews")
+            if not pub:
+                continue
             items.append({"title": title, "summary": "", "url": url, "source": name or dom, "domain": dom, "lang": lang,
-                          "pub_country": gl, "tier": "major", "published": pub.isoformat(), "via": "gnews-edition", "image": None})
+                          "pub_country": gl, "tier": "major", "published": pub.isoformat(), "via": "gnews-edition", "image": None,
+                          "front": {gl: [rank, NOW.isoformat()]}})
         record("gn-ed-" + gl, f"أهم أخبار {CBY.get(gl, {}).get('ar', gl)} (Google News)", "google-news", bool(items), len(items),
                None if items else "لا عناصر", r.url)
     except Exception as ex:
         record("gn-ed-" + gl, f"أهم أخبار {CBY.get(gl, {}).get('ar', gl)} (Google News)", "google-news", False, 0, ex, None)
+        _gn["err"] = True
     return items
 
 
@@ -329,13 +376,16 @@ def fetch_gn_topic(tp):
                 continue
             if name:
                 title = re.sub(r"\s+[-–|]\s+" + re.escape(name) + r"$", "", title)
-            pub = parse_dt(e.get("published") or e.get("updated")) or NOW
+            pub = entry_dt(e, url, "gnews")
+            if not pub:
+                continue
             items.append({"title": title, "summary": "", "url": url, "source": name or dom, "domain": dom, "lang": tp["lang"],
                           "pub_country": tp.get("country") or "", "tier": "major", "published": pub.isoformat(), "via": "gnews-topic",
                           "image": None, "tab_hint": tp.get("tab")})
         record(tp["id"], tp["name"], "google-news", bool(items), len(items), None if items else "لا نتائج", r.url)
     except Exception as ex:
         record(tp["id"], tp["name"], "google-news", False, 0, ex, None)
+        _gn["err"] = True
     return items
 
 
@@ -353,21 +403,22 @@ def collect_google_news(cfg, state):
         if not gn_open():
             return []
         got = fn(x)
-        last = health[-1] if health else {}
-        _gn["fails"] = 0 if last.get("ok") else _gn["fails"] + 1
+        _gn["fails"] = _gn["fails"] + 1 if _gn.pop("err", False) else 0      # نتيجة فاضية مش معناها حجب؛ الحجب بس هو الخطأ
         time.sleep(1.2)
         return got
-    for tp in cfg.get("google_news_topics", []):
-        items += run(fetch_gn_topic, tp)
-    for grp in cfg.get("google_news", []):          # مجموعات المواقع: كل تشغيل
-        items += run(fetch_gnews, grp)
     eds = cfg.get("google_news_editions", [])
     prio = [e for e in eds if e[1] in cfg.get("google_news_every_run", [])]   # مصر والدول العربية: كل تشغيل
     rest = [e for e in eds if e not in prio]
     i = state.get("gn_edition_idx", 0) % max(len(rest), 1)
     batch = rest[i:i + GN_EDITIONS_PER_RUN] + rest[:max(0, i + GN_EDITIONS_PER_RUN - len(rest))]
     state["gn_edition_idx"] = (i + GN_EDITIONS_PER_RUN) % max(len(rest), 1)
-    for ed in prio + batch:
+    for ed in prio:                                 # صدارة مصر والدول الأساسية الأول، علشان ما تضيعش لو جوجل وقف الطلبات
+        items += run(fetch_gn_edition, ed)
+    for tp in cfg.get("google_news_topics", []):
+        items += run(fetch_gn_topic, tp)
+    for grp in cfg.get("google_news", []):          # مجموعات المواقع: كل تشغيل
+        items += run(fetch_gnews, grp)
+    for ed in batch:
         items += run(fetch_gn_edition, ed)
     if not gn_open():
         log("Google News يرفض الطلبات من خوادم GitHub الآن — تم الاعتماد على GDELT والخلاصات المباشرة")
@@ -381,7 +432,7 @@ GDELT_LANG = {"arabic": "ar", "english": "en", "french": "fr", "spanish": "es", 
               "persian": "fa", "hindi": "hi", "german": "de", "italian": "it", "japanese": "ja", "korean": "ko", "indonesian": "id", "swahili": "sw",
               "urdu": "ur", "hebrew": "he", "dutch": "nl", "polish": "pl", "ukrainian": "uk", "bengali": "bn", "thai": "th", "vietnamese": "vi", "greek": "el"}
 GDELT_MAX_PER_RUN = 32        # حد أقصى للطلبات في التشغيل الواحد (GDELT يحدّ عدد الطلبات من خوادم GitHub المشتركة)
-GDELT_BUDGET_SEC = 420        # لا نتجاوز 7 دقائق في GDELT حتى يكتمل التشغيل قبل الدورة التالية
+GDELT_BUDGET_SEC = 170        # أقل من 3 دقائق: GDELT بيرفض خوادم GitHub كتير، ومش لازم يعطّل باقي الأخبار
 _gd = {"n": 0, "fails": 0, "t0": None}
 
 
@@ -403,7 +454,7 @@ def gdelt(query, label, timespan="3h", maxrecords=75):
             r = get(GDELT_API, params=params, timeout=20)
         except requests.HTTPError as he:
             if he.response is not None and he.response.status_code == 429:   # تجاوز الحد: انتظر ثم أعد مرة واحدة
-                time.sleep(12)
+                time.sleep(8)
                 r = get(GDELT_API, params=params, timeout=20)
             else:
                 raise
@@ -663,6 +714,16 @@ AR_CAT = {"conflicts": "صراعات وأزمات", "politics": "سياسة ود
 CONT_AR = {"africa": "أفريقيا", "middle_east": "الشرق الأوسط", "europe": "أوروبا", "asia": "آسيا", "americas": "الأمريكتان", "oceania": "أوقيانوسيا", "other": "أخرى"}
 
 
+def front_pages(arts, hours=4):
+    """الدول اللي القصة في صدارة أخبارها دلوقتي (ترتيب إصدار Google News لكل دولة) ← أحسن ترتيب."""
+    lim, out = (NOW - timedelta(hours=hours)).isoformat(), {}
+    for a in arts:
+        for ed, (rank, at) in (a.get("front") or {}).items():
+            if at >= lim:
+                out[ed] = min(rank, out.get(ed, 99))
+    return out
+
+
 def score_cluster(c):
     arts = sorted(c["arts"], key=lambda a: a["published"])
     domains = {a["domain"] for a in arts}
@@ -685,11 +746,13 @@ def score_cluster(c):
     s_sources = min(35, 12 * math.log2(1 + indep))
     s_spread = min(15, 4 * len(pub_countries) + 2 * len(langs))
     s_tier = 10 * top_tier
-    s_recent = max(0, 15 - age_h * 1.2)
+    s_recent = max(0, 25 - age_h * 1.7)
     s_velocity = min(10, 2.5 * last2h)
     s_cat = {"conflicts": 8, "politics": 7, "economy": 6, "humanitarian": 7, "science": 5, "environment": 5}.get(cat[0], 3)
     s_arab = 7 if arab else 0
-    score = round(s_sources + s_spread + s_tier + s_recent + s_velocity + s_cat + s_arab, 1)
+    front = front_pages(arts)
+    s_front = min(24, sum((7 if r <= 5 else 4 if r <= 15 else 2) * (1.5 if ed == "EG" else 1) for ed, r in front.items()))   # في الصدارة عند الناس دلوقتي
+    score = round(s_sources + s_spread + s_tier + s_recent + s_velocity + s_cat + s_arab + s_front, 1)
 
     # مؤشر الثقة — مع أسبابه
     reasons_t = []
@@ -716,6 +779,9 @@ def score_cluster(c):
         why.append(f"اهتمام دولي — دول النشر: {len(pub_countries)} | اللغات: {len(langs)}")
     if cat[0] in ("conflicts", "politics", "economy", "humanitarian"):
         why.append(f"تصنيف ذو وزن استراتيجي: {AR_CAT[cat[0]]}")
+    if front:
+        lead = [ed for ed, r in sorted(front.items(), key=lambda x: x[1])]
+        why.insert(0, "في صدارة الأخبار الآن في: " + "، ".join(CBY.get(ed, {}).get("ar", ed) for ed in lead[:5]))
     arab_why = None
     if arab_countries:
         arab_why = "يتعلق مباشرة بـ: " + "، ".join(CBY[k]["ar"] for k in arab_countries[:5])
@@ -744,7 +810,8 @@ def score_cluster(c):
         "id": uid(arts[0]["url"]), "title": rep["title"], "title_ar": rep_ar["title"] if rep_ar else None,
         "summary": next((a["summary"] for a in arts if a.get("summary")), ""), "image": next((a.get("image") for a in arts if a.get("image")), None),
         "score": score, "score_parts": {"sources": round(s_sources, 1), "spread": round(s_spread, 1), "tier": round(s_tier, 1),
-                                        "recency": round(s_recent, 1), "velocity": round(s_velocity, 1), "category": s_cat, "arab": s_arab},
+                                        "recency": round(s_recent, 1), "velocity": round(s_velocity, 1), "category": s_cat, "arab": s_arab, "front": round(s_front, 1)},
+        "front": front,
         "categories": cat, "labels": labels, "trust": trust, "trust_reasons": reasons_t,
         "why": why, "why_arab": arab_why, "countries": [k for k, _ in mentioned.most_common(6)],
         "continents": sorted({CBY[k]["continent"] for k in mentioned if k in CBY}),
@@ -872,6 +939,22 @@ BRIEF_PROMPT = """أنت رئيس تحرير منصة CAIRO GLOBE («صوت لم
 - استخدم Markdown بسيطًا (عناوين ## وفقرات). لا تذكر روابط غير موجودة في البيانات.
 البيانات:
 """
+
+
+def top_ten(clusters):
+    """أهم 10 قصص دلوقتي: بتتحسب من جديد كل تشغيل، من آخر 12 ساعة، وبحد أقصى 3 من نفس التبويب."""
+    picked, per_cat = [], Counter()
+    lim = (NOW - timedelta(hours=12)).isoformat()
+    for c in sorted(clusters, key=lambda c: -c["score"]):
+        if per_cat[c["tab"]] >= 3 or c["last_seen"] < lim or (c["n_independent"] < 2 and not c.get("front")):
+            continue
+        picked.append(c)
+        per_cat[c["tab"]] += 1
+        if len(picked) == 10:
+            break
+    return [{"rank": i + 1, "id": c["id"], "title": c["title"], "title_ar": c["title_ar"], "category": c["categories"][0], "last_seen": c["last_seen"],
+             "tab": c["tab"], "trust": c["trust"], "why": c["why"], "why_arab": c["why_arab"], "prepare": PREP.get(c["categories"][0], PREP["general"]),
+             "countries": c["countries"], "score": c["score"], "sources": c["articles"][:4]} for i, c in enumerate(picked)]
 
 
 def morning_briefing(clusters, upcoming, trends_rising, out, archive):
@@ -1062,9 +1145,12 @@ def content_studio(clusters, window, out, archive, state):
     day = f"{CAIRO_NOW:%Y-%m-%d}"
     path = archive / "studio" / f"{day}.json"
     daily = json.load(open(path, encoding="utf-8")) if path.exists() else None
-    # يُحدَّث كل تشغيل: مصر في عيون العالم (آخر 72 ساعة)، عرب ومصريون في الخارج، رقم اليوم
+    # يُحدَّث كل تشغيل: مصر في عيون العالم (آخر 24 ساعة، ولو أقل من 15 مادة نكمّل لحد 48)، عرب ومصريون في الخارج، رقم اليوم
     eyes = [a for a in window if "EG" in (a.get("_countries") or []) and a.get("lang") != "ar" and a.get("pub_country") not in ("EG", "")
             and not CBY.get(a.get("pub_country"), {}).get("arab")]
+    lim = lambda h: (NOW - timedelta(hours=h)).isoformat()
+    day_eyes = [a for a in eyes if a["published"] >= lim(24)]
+    eyes = day_eyes if len(day_eyes) >= 15 else [a for a in eyes if a["published"] >= lim(48)]
     seen, eyes_out = set(), []
     for a in sorted(eyes, key=lambda a: a["published"], reverse=True):
         k = re.sub(r"\W+", "", a["title"].lower())[:80]
@@ -1285,6 +1371,9 @@ def main():
 
     t0 = time.time()
     new = []
+    first = "undated" not in state
+    UNDATED.update(state.get("undated", {}))
+    KNOWN_SRC.update(state.get("known_src", []))
     from concurrent.futures import ThreadPoolExecutor
     # المصادر اللي فشلت 4 مرات ورا بعض بتستريح، وبتتجرب تاني كل 12 تشغيل (عشان التشغيل يفضل سريع)
     fails = state.setdefault("rss_fail", {}); run_n = state.get("run_n", 0) + 1; state["run_n"] = run_n
@@ -1312,15 +1401,31 @@ def main():
                 gn_last[s["id"]] = len(items)
             if not s.get("_fallback"):
                 fails[s["id"]] = 0 if items else fails.get(s["id"], 0) + 1
-    new += collect_google_news(cfg, state)
-    new += collect_gdelt(cfg, state)
+    log(f"الخلاصات المباشرة: {len(new)} مادة في {time.time() - t0:.0f} ثانية")
+    with ThreadPoolExecutor(max_workers=2) as pool:      # جهتين مختلفتين، فبيشتغلوا مع بعض من غير ما نزوّد الضغط على أي واحدة
+        jobs = [pool.submit(collect_google_news, cfg, state), pool.submit(collect_gdelt, cfg, state)]
+        for j in jobs:
+            new += j.result()
     log(f"جُمعت {len(new)} مادة في {time.time() - t0:.0f} ثانية")
 
     seen = {a["url"] for a in window}
+    fronts = defaultdict(dict)
     for a in new:
+        if a.get("front"):
+            fronts[a["url"]].update(a["front"])
+    for a in window:                       # خبر محفوظ عندنا ولسه في الصدارة: نحدّث ترتيبه
+        if a["url"] in fronts:
+            a["front"] = {**(a.get("front") or {}), **fronts[a["url"]]}
+    new = [a for a in new if not re.match(r"^[-–|•]\s", a.get("title") or "-")]     # عناوين فاضية فيها اسم المصدر بس
+    for a in new:
+        if a["url"] in fronts:
+            a["front"] = dict(fronts[a["url"]])
         if a.get("url") and a.get("title") and a["url"] not in seen:
             seen.add(a["url"])
             window.append(a)
+    if first:   # أول تشغيل بالنظام الجديد: مواد الذاكرة القديمة ممكن يكون تاريخها غلط، فنبدأ بالمواد المؤرّخة من جديد
+        window = [a for a in new if a.get("url") and a.get("title")]
+        window = list({a["url"]: a for a in window}.values())
     cutoff = (NOW - timedelta(hours=WINDOW_HOURS)).isoformat()
     window = [a for a in window if a["published"] >= cutoff and a["published"] <= (NOW + timedelta(hours=1)).isoformat()]
     window = sorted(window, key=lambda a: a["published"], reverse=True)[:9000]
@@ -1378,7 +1483,13 @@ def main():
                        | {"articles": c["articles"][:5]} for c in day], open(ap_, "w", encoding="utf-8"), ensure_ascii=False)
 
     top = clusters[:400]
-    ids = {c["id"] for c in top} | {c["id"] for c in under_radar}
+    live = top_ten(clusters)
+    if brief:
+        brief = {**brief, "live": {"generated_at": NOW.isoformat(), "stories": live,
+                                   "next_24h": [e for e in upcoming if e["kind"] != "holiday" and parse_dt(e["start"]) and parse_dt(e["start"]) <= NOW + timedelta(hours=24)][:15]}}
+    ids = {c["id"] for c in top} | {c["id"] for c in under_radar} | {s["id"] for s in live}
+    ids |= {c["id"] for c in clusters if min(c["front"].values(), default=99) <= 15}      # أي خبر في أول 15 في صدارة أي دولة لازم يظهر
+    ids |= {c["id"] for c in sorted(clusters, key=lambda c: c["last_seen"], reverse=True) if c["n_independent"] >= 2 and c["age_hours"] <= 3}
     for tb in TAB_AR:  # ضمان وجود أهم 40 قصة لكل تبويب في ملف اللوحة
         ids |= {c["id"] for c in [c for c in clusters if tb in c["tabs"]][:40]}
     for rg in REGION_ORDER:
@@ -1422,6 +1533,9 @@ def main():
     for a in window:
         for k in ("_tok", "_countries", "_cats"):
             a.pop(k, None)
+    keep = (NOW - timedelta(days=30)).isoformat()
+    state["undated"] = dict(sorted(((k, v) for k, v in UNDATED.items() if v >= keep), key=lambda x: x[1])[-60000:])
+    state["known_src"] = sorted(KNOWN_SRC | SEEN_SRC)
     json.dump(window, open(st / "window.json", "w", encoding="utf-8"), ensure_ascii=False)
     json.dump(state, open(st / "state.json", "w", encoding="utf-8"), ensure_ascii=False)
     log(f"تم: {len(clusters)} قصة، {len(rising)} ترند صاعد، {len(upcoming)} حدث قادم، مصادر سليمة {ok}/{len(health)}")

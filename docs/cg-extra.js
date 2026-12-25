@@ -8,7 +8,7 @@ const X = { missed: null, viral: null, perf: null, loading: {} };
 async function xLoad(k) {
   if (X[k] || X.loading[k]) return X[k];
   X.loading[k] = true;
-  try { X[k] = await load(`data/${k}.json`); } catch (e) { X[k] = { error: true }; }
+  try { X[k] = await load(`data/${k === "perf" ? "performance" : k}.json`); } catch (e) { X[k] = { error: true }; }
   X.loading[k] = false; route(); return X[k];
 }
 const xWait = k => X[k] ? null : (xLoad(k), `<div class="loading">جارٍ التحميل…</div>`);
