@@ -36,7 +36,8 @@ function svDefaults(tpl) {
 }
 
 /* ---------- المدد والمقاطع ---------- */
-const svMediaDur = m => m.kind === "video" ? (m.el.duration || 0) : (m.dur || SV.imgDur);
+const svCin = m => m.kind === "video" ? (m.cin || 0) : 0, svCout = m => m.cout == null ? (m.el.duration || 0) : Math.min(m.cout, m.el.duration || 0); // بداية ونهاية القص بتوقيت الملف الأصلي
+const svMediaDur = m => m.kind === "video" ? Math.max(0, svCout(m) - svCin(m)) : (m.dur || SV.imgDur);
 function svMain() {
   let D = SV.media.reduce((s, m) => s + svMediaDur(m), 0);
   if (SV.narr && SV.narr.el.duration) { const imgs = SV.media.filter(m => m.kind === "image"); if (SV.media.length && imgs.length === SV.media.length && SV.tpl === "story" && D < SV.narr.el.duration) { const d = SV.narr.el.duration / imgs.length; imgs.forEach(m => m.dur = +d.toFixed(2)); D = SV.narr.el.duration; } else D = Math.max(D, SV.narr.el.duration); }
@@ -57,19 +58,20 @@ function svSegs() {
 const svAt = t => { const { L } = svSegs(); return L.find(s => t >= s.a && t < s.a + s.d) || L[L.length - 1]; };
 
 /* ---------- الواجهة ---------- */
-function studioUI() {
-  const chip = k => `<button class="chip ${SV.tpl === k ? "on" : ""}" onclick="svTpl('${k}')"><b>${SV_TPL[k].name}</b><br><small>${SV_TPL[k].desc}</small></button>`;
-  const mrow = (m, i) => `<div class="svm"><span>${m.kind === "video" ? "🎬" : "🖼"} ${esc(m.name)}${m.ai ? " · توضيحي AI" : ""}</span>
-    ${m.kind === "image" ? `<input type="number" min="1" step="0.5" value="${m.dur || SV.imgDur}" title="ثواني" oninput="SV.media[${i}].dur=+this.value;svRefresh()">ث` : `<small>${fmtT(m.el.duration)}</small>`}
+const svMrow = (m, i) => `<div class="svm"><span>${m.kind === "video" ? "🎬" : "🖼"} ${esc(m.name)}${m.ai ? " · توضيحي AI" : ""}</span>
+    ${m.kind === "image" ? `<input type="number" min="1" step="0.5" value="${m.dur || SV.imgDur}" title="ثواني" oninput="SV.media[${i}].dur=+this.value;svRefresh()">ث` : `<small>${fmtT(svMediaDur(m))}${svTrimmed(m) ? ` من ${fmtT(m.el.duration)}` : ""}</small><button class="btn ghost" title="قص الفيديو" onclick="svTrimOpen(${i})">✂ قص</button>`}
     <label title="صورة مولدة بالذكاء الاصطناعي"><input type="checkbox" ${m.ai ? "checked" : ""} onchange="SV.media[${i}].ai=this.checked;svRefresh()">AI</label>
     <button class="btn ghost" onclick="svMove(${i},-1)">↑</button><button class="btn ghost" onclick="svMove(${i},1)">↓</button><button class="btn ghost" onclick="svDel(${i})">✕</button></div>`;
+
+function studioUI() {
+  const chip = k => `<button class="chip ${SV.tpl === k ? "on" : ""}" onclick="svTpl('${k}')"><b>${SV_TPL[k].name}</b><br><small>${SV_TPL[k].desc}</small></button>`;
   const one = (k, label) => `<div class="veslot ${SV[k] ? "on" : ""}"><b>${label}</b><span>${SV[k] ? esc(SV[k].name) : "اختياري"}</span><label class="btn ghost">${SV[k] ? "تغيير" : "ارفع"}<input type="file" accept="${k === "narr" ? "audio/*,video/*" : "video/*"}" hidden onchange="svOne('${k}',this)"></label>${SV[k] ? `<button class="btn ghost" onclick="SV['${k}']=null;route()">✕</button>` : ""}</div>`;
   return `<div class="chips svtpl">${Object.keys(SV_TPL).map(chip).join("")}</div>
   <div class="grid g2"><div>
    <div class="panel"><h3>1) الملفات</h3>
     ${one("intro", "المقدمة")}
     <div class="veslot on" style="display:block"><b>${SV.tpl === "talk" ? "مقطع الحوار" : "اللقطات والصور (بالترتيب)"}</b>
-     <div id="svmedia">${SV.media.map(mrow).join("") || `<div class="meta">لسه ما رفعتش حاجة</div>`}</div>
+     <div id="svmedia">${SV.media.map(svMrow).join("") || `<div class="meta">لسه ما رفعتش حاجة</div>`}</div>
      <label class="btn">+ ارفع ${SV.tpl === "story" ? "صور أو لقطات" : "لقطات"}<input type="file" accept="video/*,image/*" multiple hidden onchange="svAdd(this)"></label></div>
     ${SV.tpl !== "talk" ? one("narr", "صوت الراوي / التعليق") : ""}
     ${one("outro", "النهاية")}
@@ -101,14 +103,14 @@ function studioUI() {
   </div>
   <div style="position:sticky;top:10px;align-self:start;text-align:center">
    <canvas id="svc" width="${SV_W}" height="${SV_H}" style="width:100%;max-width:380px;border-radius:14px;background:#14151A"></canvas>
-   <div class="filters" style="justify-content:center"><button class="btn" onclick="svPlay()">▶ تشغيل</button><button class="btn ghost" onclick="svStop()">■</button><button class="btn teal" id="svrec" onclick="svExport()">صدّر الفيديو</button></div><div class="meta" id="svtime"></div></div></div>
+   <div class="filters" style="justify-content:center"><button class="btn" onclick="svPlay()">▶ تشغيل</button><button class="btn ghost" onclick="svStop()">■</button><button class="btn teal" id="svrec" onclick="svExport()">صدّر الفيديو</button></div><div class="meta" id="svtime"></div><div id="svtrim"></div></div></div>
   <div class="panel"><div class="filters" style="justify-content:space-between"><h3 style="margin:0">4) الشريط الزمني — دوس على أي عنصر تعدّله، اسحبه تحرّكه، واسحب طرفه تغيّر مدته</h3>
    <span><select id="svaddt">${Object.entries(SV_TYPES).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select> <button class="btn" onclick="svAddItem()">+ عنصر عند المؤشر</button></span></div>
    <div id="svtl" class="svtl"></div><div id="sved"></div></div>`;
 }
 function studioAfter() {
   if (!SV.items.length) SV.items = svDefaults(SV.tpl);
-  cgFonts().then(() => { svTimeline(); svEditor(); svFrame(); });
+  svTrimUI(); cgFonts().then(() => { svTimeline(); svEditor(); svFrame(); });
 }
 window.svTpl = k => { if (SV.tpl === k) return; const fresh = SV.items.every(x => /^(اكتب|السطر|هنا|الجملة المهمة|اسم الضيف|اسم المتحدث|والجملة|الكلام هنا|ترجمة|لو فيه)/.test(x.text || x.name || "") || x.type === "sticker"); SV.tpl = k; if (fresh) SV.items = svDefaults(k); SV.sel = null; route(); };
 function svRefresh() { svTimeline(); svFrame(); }
@@ -118,9 +120,94 @@ function svMakeEl(f) { return new Promise(res => { const isV = /^video|^audio/.t
   if (isV) { el.playsInline = true; el.preload = "auto"; el.onloadedmetadata = () => res(el); el.onerror = () => res(null); } else { el.onload = () => res(el); el.onerror = () => res(null); } el.src = url; }); }
 window.svAdd = async inp => { for (const f of inp.files) { const el = await svMakeEl(f); if (!el) { toast("ملف مش مقروء: " + f.name); continue; } SV.media.push({ kind: el.tagName === "IMG" ? "image" : "video", el, name: f.name, file: f, dur: SV.imgDur, ai: false }); } route(); };
 window.svOne = async (k, inp) => { const f = inp.files[0]; if (!f) return; const el = await svMakeEl(f); if (!el || el.tagName === "IMG") return toast("الملف ده لازم يكون فيديو أو صوت"); SV[k] = { el, name: f.name, file: f }; route(); };
-window.svMove = (i, d) => { const j = i + d; if (j < 0 || j >= SV.media.length) return; [SV.media[i], SV.media[j]] = [SV.media[j], SV.media[i]]; route(); };
-window.svDel = i => { SV.media.splice(i, 1); route(); };
+window.svMove = (i, d) => { const j = i + d; if (j < 0 || j >= SV.media.length) return; if (SV.playing) svStop(); const go = () => { [SV.media[i], SV.media[j]] = [SV.media[j], SV.media[i]]; }; svShared(SV.media[i]) || svShared(SV.media[j]) ? svRemap(go) : go(); route(); };
+window.svDel = i => { const m = SV.media[i]; if (SV.playing) svStop(); m.el.pause?.(); const go = () => SV.media.splice(i, 1); svShared(m) ? svRemap(go) : go(); if (SV.trim === m) SV.trim = null; route(); };
 window.svIntroImg = async inp => { const f = inp.files[0]; if (!f) return; SV.introImg = await svMakeEl(f); route(); };
+
+/* ---------- قص الفيديو: بداية ونهاية لكل مقطع + تقسيم ----------
+   القص مش بيغيّر الملف الأصلي: بنحفظ cin / cout بس، فتقدر ترجّع أي حاجة قصّيتها. */
+const svTrimmed = m => m.kind === "video" && (svCin(m) > .01 || svCout(m) < (m.el.duration || 0) - .01);
+const svShared = m => SV.media.some(o => o !== m && o.file === m.file);   // مقطع متقسم من نفس الملف
+const svFmt1 = s => { const d = Math.round(Math.max(0, s) * 10); return `${Math.floor(d / 600)}:${String(Math.floor(d % 600 / 10)).padStart(2, "0")}.${d % 10}`; };
+const svOff = m => { let o = 0; for (const x of SV.media) { if (x === m) break; o += svMediaDur(x); } return o; };
+const svTrimClip = () => { const vs = SV.media.filter(m => m.kind === "video"); if (!vs.includes(SV.trim)) SV.trim = vs[0] || null; return SV.trim; };
+// الترجمة والكلام بيفضلوا ماسكين في لحظتهم من الفيديو بعد القص. لو فيه صوت راوي فالكلام تابع للراوي ومش بيتحرك.
+const svPinned = it => it.type === "sub" || it.type === "words";
+function svPin() {
+  if (SV.narr) return;
+  SV.items.filter(svPinned).forEach(it => { if (it.anc && it.anc.a === it.a && it.anc.b === it.b) return; delete it.anc;
+    for (const m of SV.media) { const o = svOff(m), d = svMediaDur(m); if (it.a >= o - .001 && it.a < o + d) { it.anc = { m, s: svCin(m) + it.a - o, len: it.b - it.a }; break; } } });
+}
+function svPlace() {
+  if (SV.narr) return;
+  const ov = (n, m) => Math.min(n.s + n.len, svCout(m)) - Math.max(n.s, svCin(m));
+  SV.items.forEach(it => { const n = it.anc; if (!n || (SV.media.includes(n.m) && ov(n, n.m) >= .1)) return; const o = SV.media.filter(m => m.file === n.m.file).sort((p, q) => ov(n, q) - ov(n, p))[0]; if (o) n.m = o; }); // الجملة تنتقل للجزء اللي فيه كلامها
+  SV.items = SV.items.filter(it => !it.anc || SV.media.includes(it.anc.m));
+  SV.items.forEach(it => { const n = it.anc; if (!n) return; const i0 = svCin(n.m), i1 = svCout(n.m), x = Math.max(n.s, i0), y = Math.min(n.s + n.len, i1), o = svOff(n.m);
+    it.hid = y - x < .1; it.a = it.hid ? -1 : +(o + x - i0).toFixed(2); it.b = it.hid ? -1 : +(o + y - i0).toFixed(2); n.a = it.a; n.b = it.b; });
+  if (SV.items.find(i => i.id === SV.sel)?.hid) SV.sel = null;
+}
+function svRemap(change) { svPin(); change(); svPlace(); }
+function svTrimSet(m, a, b, side) {
+  const D = m.el.duration || 0, min = Math.min(.5, D); if (!isFinite(a) || !isFinite(b)) return;
+  if (side === "in") a = Math.max(0, Math.min(a, b - min)); else b = Math.min(D, Math.max(b, a + min));
+  if (SV.playing) svStop();
+  svRemap(() => { m.cin = +a.toFixed(2); m.cout = b >= D - .01 ? null : +b.toFixed(2); });
+  const { m0 } = svSegs(), at = m0 + svOff(m); svSeek(side === "in" ? at + .001 : at + svMediaDur(m) - .06); svTrimPaint();
+}
+window.svTrimOpen = i => { SV.trim = SV.media[i]; if (SV.playing) svStop(); svTrimUI(); svSeek(svSegs().m0 + svOff(SV.trim) + .001); $("#svtrim")?.scrollIntoView({ block: "center", behavior: "smooth" }); };
+window.svTrimPick = i => { SV.trim = SV.media[i]; svTrimUI(); svSeek(svSegs().m0 + svOff(SV.trim) + .001); };
+window.svTrimType = (side, v) => { const m = svTrimClip(); if (!m) return; if (!/^\s*\d+([:.,]\d+)*\s*$/.test(v)) { toast("اكتب الوقت كده: 1:05.5"); return svTrimPaint(); } side === "in" ? svTrimSet(m, tsec(v), svCout(m), side) : svTrimSet(m, svCin(m), tsec(v), side); svTrimDone(); };
+window.svTrimStep = (side, d) => { const m = svTrimClip(); if (!m) return; side === "in" ? svTrimSet(m, svCin(m) + d, svCout(m), side) : svTrimSet(m, svCin(m), svCout(m) + d, side); svTrimDone(); };
+// مكان المؤشر بتوقيت الملف الأصلي، أو null لو المؤشر برّه المقطع
+const svTrimCur = m => { const l = SV.t - svSegs().m0 - svOff(m); return l >= -.01 && l <= svMediaDur(m) + .01 ? svCin(m) + Math.max(0, l) : null; };
+window.svTrimHere = side => { const m = svTrimClip(); if (!m) return; const c = svTrimCur(m); if (c == null) return toast("المؤشر مش على المقطع ده — شغّل المقطع ووقّف عند اللحظة اللي عاوزها"); side === "in" ? svTrimSet(m, c, svCout(m), side) : svTrimSet(m, svCin(m), c, side); svTrimDone(); };
+window.svTrimReset = () => { const m = svTrimClip(); if (!m) return; svStop(); svRemap(() => { SV.media = SV.media.filter(o => o === m || o.file !== m.file); m.cin = 0; m.cout = null; }); route(); svSeek(svSegs().m0 + svOff(m) + .001); };
+window.svTrimPlay = () => { const m = svTrimClip(); if (!m) return; svSeek(svSegs().m0 + svOff(m) + .001); svPlay(); };
+window.svSplit = async () => { const m = svTrimClip(); if (!m) return; if (SV.playing) svStop(); const c = svTrimCur(m);
+  if (c == null || c - svCin(m) < .5 || svCout(m) - c < .5) return toast("وقّف المؤشر جوه المقطع، بعيد نص ثانية على الأقل عن أوله وآخره");
+  const el = await svMakeEl(m.file); if (!el) return toast("ما قدرتش أقسّم الملف ده"); const n = { ...m, el, cin: +c.toFixed(2), cout: m.cout };
+  svRemap(() => { m.cout = n.cin; SV.media.splice(SV.media.indexOf(m) + 1, 0, n); SV.items.forEach(it => { if (it.anc && it.anc.m === m && it.anc.s >= n.cin - .01) it.anc.m = n; }); });
+  SV.trim = n; route(); svSeek(svSegs().m0 + svOff(n) + .001); toast("اتقسم جزئين — لو عاوز تشيل جزء اختاره ودوس «احذف المقطع»"); };
+function svTrimDone() { const el = $("#svmedia"); if (el) el.innerHTML = SV.media.map(svMrow).join(""); svTimeline(); svEditor(); svTrimPaint(); }
+function svTrimUI() {
+  const el = $("#svtrim"); if (!el) return; const m = svTrimClip(); if (!m) { el.innerHTML = ""; return; }
+  const vs = SV.media.filter(x => x.kind === "video"), side = (k, n) => `<div class="svtside"><b>${n}</b><div><button class="btn ghost" aria-label="${n}: رجّع عُشر ثانية" onclick="svTrimStep('${k}',-.1)">−</button><input id="svt${k}" dir="ltr" inputmode="text" aria-label="${n}" onchange="svTrimType('${k}',this.value)"><button class="btn ghost" aria-label="${n}: قدّم عُشر ثانية" onclick="svTrimStep('${k}',.1)">+</button></div><button class="btn ghost" onclick="svTrimHere('${k}')">${n} عند المؤشر</button></div>`;
+  el.innerHTML = `<style>
+   #svtrim{text-align:right;margin-top:10px}#svtrim .svtbox{border:1px solid #3A3D47;border-radius:12px;padding:12px}
+   #svtrim h3{margin:0 0 8px}#svtrim select{width:100%;margin-bottom:8px}
+   .svtbar{position:relative;height:52px;margin:6px 22px 2px;background:#3A3D47;border-radius:8px;touch-action:none;cursor:pointer;direction:rtl}
+   .svtsel{position:absolute;top:0;bottom:0;background:rgba(255,77,46,.35);border-block:3px solid #FF4D2E;box-sizing:border-box;pointer-events:none}
+   .svth{position:absolute;top:0;bottom:0;width:22px;background:#FF4D2E;cursor:ew-resize;touch-action:none}.svth::before{content:"";position:absolute;inset:0 -11px}.svth::after{content:"";position:absolute;left:9px;top:16px;width:4px;height:20px;border-radius:2px;background:#F4F1EA}
+   #svthin{border-radius:0 8px 8px 0;transform:translateX(22px)}#svthout{border-radius:8px 0 0 8px}
+   .svtph{position:absolute;top:-4px;bottom:-4px;width:2px;background:#F4F1EA;pointer-events:none}
+   .svtsides{display:flex;gap:10px;margin-top:10px}.svtside{flex:1;min-width:0;text-align:center}.svtside>div{display:flex;gap:4px;margin:4px 0;direction:ltr}.svtside input{width:100%;min-width:0;text-align:center}.svtside>div .btn{padding:6px 12px}.svtside>.btn{width:100%}
+   .svtact{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.svtact .btn{flex:1 1 45%}</style>
+  <div class="svtbox"><h3>✂ قص الفيديو</h3>
+   ${vs.length > 1 ? `<select aria-label="المقطع" onchange="svTrimPick(+this.value)">${vs.map((v, k) => `<option value="${SV.media.indexOf(v)}" ${v === m ? "selected" : ""}>مقطع ${k + 1}: ${esc(v.name.slice(0, 28))}</option>`).join("")}</select>` : ""}
+   <div class="svtbar" id="svtbar"><div class="svtsel" id="svtsel"></div><div class="svtph" id="svtph"></div><div class="svth" id="svthin" title="البداية"></div><div class="svth" id="svthout" title="النهاية"></div></div>
+   <div class="svtsides">${side("in", "البداية")}${side("out", "النهاية")}</div>
+   <div class="svtact"><button class="btn" onclick="svTrimPlay()">▶ شغّل المقطع</button><button class="btn ghost" onclick="svSplit()">قسّم عند المؤشر</button><button class="btn ghost" onclick="svDel(SV.media.indexOf(svTrimClip()))">احذف المقطع</button><button class="btn ghost" onclick="svTrimReset()">رجّع الفيديو كامل</button></div>
+   <div class="meta" id="svtinfo" style="margin-top:8px"></div></div>`;
+  const bar = $("#svtbar"), at = e => { const r = bar.getBoundingClientRect(); return clamp((r.right - e.clientX) / r.width) * (m.el.duration || 0); };
+  ["in", "out"].forEach(k => { const h = $("#svth" + k); h.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); const g = at(e) - (k === "in" ? svCin(m) : svCout(m)); let moved = false;
+    h.onpointermove = ev => { moved = true; const v = at(ev) - g; k === "in" ? svTrimSet(m, v, svCout(m), k) : svTrimSet(m, svCin(m), v, k); };
+    h.onpointerup = h.onpointercancel = () => { h.onpointermove = h.onpointerup = h.onpointercancel = null; if (moved) svTrimDone(); }; }); });
+  bar.addEventListener("pointerdown", e => { const go = ev => { const v = Math.min(svCout(m) - .05, Math.max(svCin(m), at(ev))); svSeek(svSegs().m0 + svOff(m) + v - svCin(m) + .001); }; bar.setPointerCapture(e.pointerId); go(e); bar.onpointermove = go; bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = bar.onpointerup = bar.onpointercancel = null; }; });
+  svTrimPaint();
+}
+function svTrimPaint() {
+  const m = SV.trim, bar = $("#svtbar"); if (!m || !bar) return; const D = m.el.duration || 1, a = svCin(m), b = svCout(m), pc = v => (v / D * 100).toFixed(3) + "%", T = svSegs().T;
+  $("#svtsel").style.right = pc(a); $("#svtsel").style.width = pc(b - a); $("#svthin").style.right = pc(a); $("#svthout").style.right = pc(b);
+  [["in", a], ["out", b]].forEach(([k, v]) => { const i = $("#svt" + k); if (i) i.value = svFmt1(v); });
+  $("#svtinfo").textContent = `المقطع ${svFmt1(b - a)} من ${svFmt1(D)}. الفيديو كله بعد القص ${svFmt1(T)}` + (T > 90 ? " (أطول من 90 ثانية بتاعة ريلز إنستجرام)" : ""); svTrimHead();
+}
+function svTrimHead() { const p = $("#svtph"), m = SV.trim; if (!p || !m) return; const c = svTrimCur(m); p.hidden = c == null; if (c != null) p.style.right = (c / (m.el.duration || 1) * 100).toFixed(3) + "%"; }
+// قبل التشغيل والتصدير: نجهّز كل مقطع واقف على بدايته علشان ما يظهرش كادر من الجزء المقصوص
+function svCue() {
+  const s = svAt(SV.t);
+  return Promise.all(SV.media.filter(m => m.kind === "video").map(m => new Promise(res => { const to = s?.m === m ? svCin(m) + SV.t - s.a : svCin(m); if (!m.el.seeking && Math.abs(m.el.currentTime - to) < .04) return res(); const done = () => { clearTimeout(tm); m.el.removeEventListener("seeked", done); res(); }, tm = setTimeout(done, 2500); m.el.addEventListener("seeked", done); m.el.currentTime = to; })));
+}
 
 /* ---------- الصوت ---------- */
 function svAudio() {
@@ -307,7 +394,7 @@ function svFrame(tOv) {
   const c = $("#svc"); if (!c) return; const x = c.getContext("2d"), t = tOv ?? SV.t, { m0, T } = svSegs(), s = svAt(t);
   x.fillStyle = CG.ink; x.fillRect(0, 0, SV_W, SV_H);
   const tm = $("#svtime"); if (tm) tm.textContent = `${fmtT(t)} / ${fmtT(T)}`;
-  const ph = $("#svph"); if (ph && T) ph.style.right = `calc(70px + (100% - 70px) * ${(t / T).toFixed(4)})`;
+  const ph = $("#svph"); if (ph && T) ph.style.right = `calc(70px + (100% - 70px) * ${(t / T).toFixed(4)})`; svTrimHead();
   if (!s) { x.fillStyle = "#8A8C96"; x.font = "700 40px Cairo"; x.textAlign = "center"; x.direction = "rtl"; x.fillText("ارفع اللقطات من «الملفات»", SV_W / 2, SV_H / 2); svChrome(x); svDrawItems(x, t - m0); return; }
   if (s.k === "card") return veEndSV(x, t - s.a);
   if (s.k === "bintro") return svBIntro(x, t - s.a, s.d);
@@ -347,7 +434,7 @@ function svTimeline() {
   const lanes = ["العناوين", "الأسماء", "الكلام", "الملصق"];
   el.innerHTML = `<div class="svruler" onclick="svClickT(event)">${Array.from({ length: Math.floor(TT) + 1 }, (_, i) => i % 2 ? "" : `<span style="right:${pct(i)}">${fmtT(i)}</span>`).join("")}</div>
    <div class="svlane svmedia"><em>اللقطات</em>${L.map(s => `<div class="svb ${s.k}" style="right:${pct(s.a)};width:${pct(s.d)}">${s.k === "intro" ? "مقدمة" : s.k === "outro" ? "نهاية" : s.k === "card" ? "كارت" : esc((s.m?.name || "—").slice(0, 18))}</div>`).join("")}</div>
-   ${lanes.map((n, li) => `<div class="svlane" data-lane="${li}"><em>${n}</em>${SV.items.filter(it => SV_LANE[it.type] === li).map(it => `<div class="svb it ${SV.sel === it.id ? "sel" : ""}" data-id="${it.id}" style="right:${pct(m0 + Math.min(it.a, D))};width:${pct(Math.max(.2, Math.min(it.b, D) - Math.min(it.a, D)))};background:${SV_COLORS[it.type]}" title="${SV_TYPES[it.type]}">${esc((it.text || it.name || "").split("\n")[0].slice(0, 26))}<i class="svh"></i></div>`).join("")}</div>`).join("")}
+   ${lanes.map((n, li) => `<div class="svlane" data-lane="${li}"><em>${n}</em>${SV.items.filter(it => SV_LANE[it.type] === li && !it.hid).map(it => `<div class="svb it ${SV.sel === it.id ? "sel" : ""}" data-id="${it.id}" style="right:${pct(m0 + Math.min(it.a, D))};width:${pct(Math.max(.2, Math.min(it.b, D) - Math.min(it.a, D)))};background:${SV_COLORS[it.type]}" title="${SV_TYPES[it.type]}">${esc((it.text || it.name || "").split("\n")[0].slice(0, 26))}<i class="svh"></i></div>`).join("")}</div>`).join("")}
    <div id="svph" class="svph"></div>`;
   el.querySelectorAll(".svb.it").forEach(b => b.addEventListener("pointerdown", svDragStart));
   svFrame();
@@ -383,9 +470,9 @@ window.svRemove = () => { SV.items = SV.items.filter(i => i.id !== SV.sel); SV.s
 
 /* ---------- التشغيل والتصدير ---------- */
 function svSync(t, play) {
-  const s = svAt(t), want = s?.k === "intro" || s?.k === "outro" ? s.v : s?.m?.kind === "video" ? s.m.el : null, lt = s ? t - s.a : 0;
+  const s = svAt(t), want = s?.k === "intro" || s?.k === "outro" ? s.v : s?.m?.kind === "video" ? s.m.el : null, lt = s ? t - s.a + (s.m ? svCin(s.m) : 0) : 0, end = s?.m?.kind === "video" ? svCout(s.m) : want?.duration;
   [...SV.media.filter(m => m.kind === "video").map(m => m.el), SV.intro?.el, SV.outro?.el].filter(Boolean).forEach(v => { if (v !== want && !v.paused) v.pause(); });
-  if (want) { if (Math.abs(want.currentTime - lt) > (play ? .3 : .04)) want.currentTime = Math.min(lt, want.duration - .05); if (play && want.paused) want.play().catch(() => { }); if (!play && !want.paused) want.pause(); }
+  if (want) { if (Math.abs(want.currentTime - lt) > (play ? .3 : .04)) want.currentTime = Math.min(lt, end - .05); if (play && want.paused) want.play().catch(() => { }); if (!play && !want.paused) want.pause(); }
   const n = SV.narr?.el, { m0, D } = svSegs(), nt = t - m0;
   if (n) { if (play && nt >= 0 && nt < n.duration && nt < D) { if (Math.abs(n.currentTime - nt) > .3) n.currentTime = nt; if (n.paused) n.play().catch(() => { }); } else if (!n.paused) n.pause(); }
 }
@@ -394,7 +481,7 @@ window.svStop = () => { SV.playing = false; cancelAnimationFrame(SV.raf); [...SV
 function svRun() {
   return new Promise(async res => {
     if (!SV.media.length) { toast("ارفع لقطة أو صورة الأول"); return res(false); }
-    await svAudio(); const { T } = svSegs(); SV.playing = true; const t0 = SV.actx.currentTime - (SV.t >= T - .05 ? 0 : SV.t); if (SV.t >= T - .05) SV.t = 0;
+    await svAudio(); const { T } = svSegs(); if (SV.t >= T - .05) SV.t = 0; await svCue(); SV.playing = true; const t0 = SV.actx.currentTime - (SV.t >= T - .05 ? 0 : SV.t); if (SV.t >= T - .05) SV.t = 0;
     const loop = () => { if (!SV.playing) return res(false); SV.t = SV.actx.currentTime - t0; if (SV.t >= T) { SV.t = T - .01; svFrame(); svStop(); return res(true); } svSync(SV.t, true); svFrame(); SV.raf = requestAnimationFrame(loop); };
     SV.raf = requestAnimationFrame(loop);
   });
@@ -402,7 +489,7 @@ function svRun() {
 window.svPlay = () => { if (SV.playing) return; svRun(); };
 window.svExport = async () => {
   if (!SV.media.length) return toast("ارفع لقطة أو صورة الأول"); const c = $("#svc"), b = $("#svrec");
-  try { await svAudio(); SV.t = 0; svSync(0, false); const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...SV.dest.stream.getAudioTracks()]);
+  try { await svAudio(); SV.t = 0; svSync(0, false); await svCue(); svFrame(); const stream = new MediaStream([...c.captureStream(30).getVideoTracks(), ...SV.dest.stream.getAudioTracks()]);
     const { rec, chunks, mime } = recorderFor(stream, true); b.disabled = true; b.textContent = "بيصدّر… سيب الصفحة مفتوحة";
     rec.onstop = () => { const ext = mime.includes("mp4") ? "mp4" : "webm", a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(chunks, { type: mime.split(";")[0] })); a.download = `cairo-globe-${SV.tpl}-${Date.now()}.${ext}`; a.click(); b.disabled = false; b.textContent = "صدّر الفيديو"; toast(`نزل الفيديو (${ext.toUpperCase()})`); };
     rec.start(); const ok = await svRun(); setTimeout(() => rec.stop(), 300); if (!ok) toast("اتوقف قبل ما يخلص");
@@ -424,8 +511,11 @@ window.svTranscribe = async () => {
     const txt = await veGemini([{ inline_data: { mime_type: f.type || "video/mp4", data } }, { text: `فرّغ الكلام المنطوق كما قيل بالضبط وبنفس لغته، مقسّمًا إلى سطور ${words} مع توقيت كل سطر بالثواني من بداية الملف. لا تضف كلمة لم تُنطق ولا تصف الأصوات. أعد JSON فقط: [{"start":0.0,"end":2.4,"text":"..."}]` }]);
     const arr = parseJSON(txt); if (!Array.isArray(arr) || !arr.length) throw new Error("ما لقاش كلام");
     // التوقيت هنا من بداية الملف: لو الملف لقطة مش أول لقطة، نزوّد بدايتها
-    let off = 0; if (f !== SV.narr?.file) { for (const m of SV.media) { if (m.file === f) break; off += svMediaDur(m); } } arr.forEach(x => { x.start = +x.start + off; x.end = +x.end + off; });
-    svFromLines(arr); toast(`${arr.length} سطر — راجعهم على الشريط`);
+    if (f !== SV.narr?.file && !SV.narr) { svFromLines([]); const cl = SV.media.filter(m => m.file === f), type = SV.tpl === "story" ? "words" : "sub"; // كل سطر بيمسك في لحظته، واللي في الجزء المقصوص بيستخبى
+      arr.forEach(x => { const st = +x.start, m = cl.find(c => st >= svCin(c) && st < svCout(c)) || cl.find(c => +x.end > svCin(c) && st < svCout(c)) || cl[0]; SV.items.push({ id: svId(), type, a: -1, b: -1, text: x.text, ...(type === "words" ? { key: "" } : {}), anc: { m, s: st, len: Math.max(.3, +x.end - st) } }); });
+      svPlace(); svTimeline(); svEditor(); }
+    else { if (f !== SV.narr?.file) { const m = SV.media.find(c => c.file === f), o = svOff(m) - svCin(m); arr.forEach(x => { x.start = +x.start + o; x.end = +x.end + o; }); } svFromLines(arr); }
+    toast(`${arr.length} سطر — راجعهم على الشريط`);
   } catch (e) { toast("التفريغ: " + e.message); } b.disabled = false; b.textContent = "تفريغ الكلام تلقائيًا ← عناصر (Gemini)";
 };
 window.svSrt = inp => { const f = inp.files[0]; if (!f) return; f.text().then(txt => { const arr = [];
