@@ -8,11 +8,23 @@ function cutMask(rgba, onP) {
     CUT.w.onmessage = e => { const m = e.data; if (m.err) rej(new Error(m.err)); else if (m.mask) res(m.mask); else onP(m.p); }; CUT.w.postMessage({ rgba }, [rgba.buffer]); });
 }
 const cutCv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
-function cutApply(it) { // من القناع لصورة شفافة، حسب درجة حدة القص وتعديلات الفرشة
-  const { w, h } = it, c = cutCv(w, h), x = c.getContext("2d"), m = cutCv(1024, 1024), mx = m.getContext("2d"), d = mx.createImageData(1024, 1024), k = it.hard / 100, lo = 255 * (.04 + .42 * k), hi = 255 * (.96 - .42 * k);
-  for (let i = 0; i < it.mask.length; i++) { const v = (it.mask[i] - lo) / (hi - lo); d.data[i * 4 + 3] = v <= 0 ? 0 : v >= 1 ? 255 : v * 255; } mx.putImageData(d, 0, 0);
-  x.imageSmoothingQuality = "high"; x.drawImage(m, 0, 0, w, h); if (it.add) x.drawImage(it.add, 0, 0); if (it.del) { x.globalCompositeOperation = "destination-out"; x.drawImage(it.del, 0, 0); }
-  x.globalCompositeOperation = "source-in"; x.drawImage(it.orig, 0, 0); it.cv = c; it.box = cutBox(c); return it;
+function cutClean(M) { // تنضيف أوتوماتيك: يشيل البقع الغريبة، ويسد الشفافية اللي جوه الجسم، ويسيب الفراغات الحقيقية (زي ما بين الدراع والجسم)
+  const N = 1024, n = N * N, st = new Int32Array(n), lab = new Int32Array(n);
+  const flood = (ok, seeds, id) => { let sp = 0, cnt = 0, strong = 0; for (const s of seeds) if (!lab[s] && ok(s)) { lab[s] = id; st[sp++] = s; } while (sp) { const p = st[--sp], x = p % N; cnt++; if (M[p] > 128) strong++; if (x && !lab[p - 1] && ok(p - 1)) { lab[p - 1] = id; st[sp++] = p - 1; } if (x < N - 1 && !lab[p + 1] && ok(p + 1)) { lab[p + 1] = id; st[sp++] = p + 1; } if (p >= N && !lab[p - N] && ok(p - N)) { lab[p - N] = id; st[sp++] = p - N; } if (p < n - N && !lab[p + N] && ok(p + N)) { lab[p + N] = id; st[sp++] = p + N; } } return [cnt, strong]; };
+  let id = 0; const S = []; for (let i = 0; i < n; i++) if (!lab[i] && M[i] > 40) { id++; S[id] = flood(p => M[p] > 40, [i], id)[1]; } const big = Math.max(1, ...S.filter(Boolean)); for (let i = 0; i < n; i++) if (M[i] <= 40 ? false : S[lab[i]] < big * .08) M[i] = 0;
+  lab.fill(0); const out = new Uint8Array(n); id = 0; const small = []; for (let i = 0; i < n; i++) if (!lab[i] && M[i] < 70) { id++; const c = flood(p => M[p] < 70, [i], id)[0]; small[id] = c < n * .0015; } 
+  const touch = new Set(); for (let i = 0; i < N; i++) [i, n - N + i, i * N, i * N + N - 1].forEach(p => lab[p] && touch.add(lab[p])); for (let i = 0; i < n; i++) out[i] = lab[i] && (!small[lab[i]] || touch.has(lab[i])) ? 1 : 0;
+  const r = 7, D = new Uint8Array(n), F = new Float32Array(n); for (let y = 0; y < N; y++) { let last = -99; for (let x = 0; x < N; x++) { if (out[y * N + x]) last = x; if (x - last <= r) D[y * N + x] = 1; } last = 9999; for (let x = N - 1; x >= 0; x--) { if (out[y * N + x]) last = x; if (last - x <= r) D[y * N + x] = 1; } }
+  for (let x = 0; x < N; x++) { let last = -99; const near = new Uint8Array(N); for (let y = 0; y < N; y++) { if (D[y * N + x]) last = y; if (y - last <= r) near[y] = 1; } last = 9999; for (let y = N - 1; y >= 0; y--) { if (D[y * N + x]) last = y; if (last - y <= r) near[y] = 1; } for (let y = 0; y < N; y++) F[y * N + x] = near[y] ? 0 : 255; }
+  for (let pass = 0; pass < 2; pass++) [[1, N], [N, 1]].forEach(([dx, dy]) => { const T = F.slice(), q = 5; for (let j = 0; j < N; j++) { let sum = 0; for (let i = -q; i < N; i++) { if (i + q < N) sum += T[j * dy + (i + q) * dx]; if (i - q - 1 >= 0) sum -= T[j * dy + (i - q - 1) * dx]; if (i >= 0) F[j * dy + i * dx] = sum / (2 * q + 1); } } });   // حافة ناعمة بدل ما تبقى مسنّنة
+  for (let i = 0; i < n; i++) if (F[i] > M[i]) M[i] = F[i]; return M;
+}
+function cutApply(it) { // من القناع لصورة شفافة، ومعاها إزالة لون الخلفية القديمة من الحواف
+  const { w, h } = it, M = cutClean(it.mask), m = cutCv(1024, 1024), mx = m.getContext("2d"), d = mx.createImageData(1024, 1024); for (let i = 0; i < M.length; i++) { const v = (M[i] - 60) / 145; d.data[i * 4 + 3] = v <= 0 ? 0 : v >= 1 ? 255 : v * 255; } mx.putImageData(d, 0, 0);
+  const layer = f => { const c = cutCv(w, h), x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingQuality = "high"; f(x); return [c, x]; }, [, ax] = layer(x => x.drawImage(m, 0, 0, w, h)), A = ax.getImageData(0, 0, w, h).data;
+  const [cv, x] = layer(x => x.drawImage(it.orig, 0, 0)), O = x.getImageData(0, 0, w, h), P = O.data, [core, kx] = layer(() => { }), K = kx.createImageData(w, h); for (let i = 0; i < P.length; i += 4) if (A[i + 3] > 247) { K.data[i] = P[i]; K.data[i + 1] = P[i + 1]; K.data[i + 2] = P[i + 2]; K.data[i + 3] = 255; } kx.putImageData(K, 0, 0);
+  const s = Math.max(4, Math.round(Math.max(w, h) / 200)), sm = cutCv(Math.ceil(w / s), Math.ceil(h / s)), sx = sm.getContext("2d"); sx.imageSmoothingQuality = "high"; sx.drawImage(core, 0, 0, sm.width, sm.height); const [, ex] = layer(x => { for (let i = 0; i < 4; i++) x.drawImage(sm, 0, 0, w, h); }), E = ex.getImageData(0, 0, w, h).data;
+  for (let i = 0; i < P.length; i += 4) { const a = A[i + 3]; if (a && a < 248 && E[i + 3] > 20) { const t = (1 - a / 255) * .85; P[i] += (E[i] - P[i]) * t; P[i + 1] += (E[i + 1] - P[i + 1]) * t; P[i + 2] += (E[i + 2] - P[i + 2]) * t; } P[i + 3] = a; } x.putImageData(O, 0, 0); it.cv = cv; it.box = cutBox(cv); it.mask = null; return it;
 }
 function cutBox(c) { // حدود الشخص من غير الفراغ
   const s = 160 / Math.max(c.width, c.height), t = cutCv(Math.max(1, c.width * s | 0), Math.max(1, c.height * s | 0)), x = t.getContext("2d", { willReadFrequently: true }); x.drawImage(c, 0, 0, t.width, t.height); const d = x.getImageData(0, 0, t.width, t.height).data; let a = t.width, b = t.height, e = 0, f = 0;
@@ -22,7 +34,7 @@ function cutBox(c) { // حدود الشخص من غير الفراغ
 window.cutUpload = async (inp, where, raw) => {
   const f = inp.files[0]; inp.value = ""; if (!f || CUT.busy) return; CUT.busy = true; const st = t => document.querySelectorAll(".cutst").forEach(e => e.textContent = t);
   try { const im = await createImageBitmap(f), s = Math.min(1, 1600 / Math.max(im.width, im.height)), w = Math.round(im.width * s), h = Math.round(im.height * s), o = cutCv(w, h); o.getContext("2d").drawImage(im, 0, 0, w, h);
-    const it = { id: "c" + CUT.uid++, name: f.name, orig: o, w, h, hard: 45 };
+    const it = { id: "c" + CUT.uid++, name: f.name, orig: o, w, h };
     if (raw) { it.cv = o; it.box = cutBox(o); it.raw = true; }
     else { st("بيجهّز التفريغ…"); const sm = cutCv(1024, 1024), sx = sm.getContext("2d", { willReadFrequently: true }); sx.fillStyle = "#fff"; sx.fillRect(0, 0, 1024, 1024); sx.drawImage(o, 0, 0, 1024, 1024);
       it.mask = await cutMask(sx.getImageData(0, 0, 1024, 1024).data, p => st(p < 100 ? `أول مرة بس: بينزّل أداة التفريغ ${p}%` : "بيفرّغ الصورة… ممكن ياخد لحد نص دقيقة على الموبايل")); cutApply(it); }
@@ -42,9 +54,9 @@ function cutDraw(c, list, t) {
 }
 function cutPanel(where) {
   const h = cutHost(where), num = (l, k, n) => `<label>${n} <input type="number" step="0.5" min="0" style="width:74px" value="${l[k] ?? ""}" placeholder="${k === "b" ? "الآخر" : "0"}" onchange="cutSet('${where}','${l.id}','${k}',this.value===''?${k === "b" ? "null" : 0}:+this.value)"></label>`;
-  return `<div class="panel cutp" style="text-align:right;margin-top:12px"><b>صورة مفرّغة</b><div class="note" style="margin:6px 0">ارفع صورة شخص أو شيء، واللوحة تشيل الخلفية وتحطه على ${where === "soc" ? "البنر" : "الفيديو"}. اسحبه بالماوس، وكبّره بالعجلة أو من الركن.</div>
+  return `<div class="panel cutp" style="text-align:right;margin-top:12px"><b>صورة مفرّغة</b><div class="note" style="margin:6px 0">اختار الصورة، واللوحة تفرّغها لوحدها وتحطها على ${where === "soc" ? "البنر" : "الفيديو"}. وانت حرّكها مكان ما تحب بالماوس، وكبّرها بالعجلة أو من الركن.</div>
    <div class="filters"><label class="btn">فرّغ صورة<input type="file" accept="image/*" hidden onchange="cutUpload(this,'${where}')"></label><label class="btn ghost">صورة PNG جاهزة<input type="file" accept="image/*" hidden onchange="cutUpload(this,'${where}',true)"></label></div><div class="meta cutst"></div>
-   ${CUT.lib.length ? `<div style="display:flex;gap:8px;overflow-x:auto;padding:8px 0">${CUT.lib.map(i => `<div style="flex:none;width:96px;text-align:center"><canvas data-cut="${i.id}" width="96" height="96" style="border-radius:8px;background:repeating-conic-gradient(#3A3D47 0 25%,#2A2C33 0 50%) 0 0/16px 16px"></canvas><button class="btn ghost" style="width:100%;padding:4px" onclick="cutAdd('${i.id}','${where}')">أضف</button>${i.raw ? "" : `<button class="btn ghost" style="width:100%;padding:4px" onclick="cutEdit('${i.id}')">ظبّط القص</button>`}<button class="btn ghost" style="width:100%;padding:4px" onclick="cutSave('${i.id}')">حمّل PNG</button></div>`).join("")}</div>` : ""}
+   ${CUT.lib.length ? `<div style="display:flex;gap:8px;overflow-x:auto;padding:8px 0">${CUT.lib.map(i => `<div style="flex:none;width:96px;text-align:center"><canvas data-cut="${i.id}" width="96" height="96" style="border-radius:8px;background:repeating-conic-gradient(#3A3D47 0 25%,#2A2C33 0 50%) 0 0/16px 16px"></canvas><button class="btn ghost" style="width:100%;padding:4px" onclick="cutAdd('${i.id}','${where}')">أضف</button><button class="btn ghost" style="width:100%;padding:4px" onclick="cutSave('${i.id}')">حمّل PNG</button></div>`).join("")}</div>` : ""}
    ${h.list.filter(cutSize).map((l, n) => `<div style="border-top:1px solid #3A3D47;padding:8px 0"><b>طبقة ${n + 1}</b> <button class="btn ghost" onclick="cutSet('${where}','${l.id}','flip',${!l.flip})">اقلب</button> <button class="btn ghost" onclick="cutSet('${where}','${l.id}','top')">فوق الكل</button> <button class="btn ghost" onclick="cutSet('${where}','${l.id}','del')">احذف</button>
      <label class="fl">ميل <input type="range" min="-45" max="45" value="${l.rot}" oninput="cutSet('${where}','${l.id}','rot',+this.value)"></label>${where === "sv" ? `<div class="filters">${num(l, "a", "تظهر من (ثانية)")}${num(l, "b", "لحد (ثانية)")}</div>` : ""}</div>`).join("")}</div>`;
 }
@@ -52,18 +64,6 @@ function cutPaint() {
   [["soc", "#soccut"], ["sv", "#svcut"]].forEach(([w, s]) => { const e = $(s); if (e) e.innerHTML = cutPanel(w); });
   document.querySelectorAll("canvas[data-cut]").forEach(c => { const i = CUT.lib.find(q => q.id === c.dataset.cut), x = c.getContext("2d"), s = Math.min(92 / i.box[2], 92 / i.box[3]); x.clearRect(0, 0, 96, 96); x.drawImage(i.cv, ...i.box, 48 - i.box[2] * s / 2, 48 - i.box[3] * s / 2, i.box[2] * s, i.box[3] * s); });
 }
-/* فرشة: امسح جزء زيادة أو رجّع جزء اتمسح */
-window.cutEdit = id => { const it = CUT.lib.find(q => q.id === id), d = document.createElement("div"); d.id = "cuted"; d.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(10,10,14,.94);display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;overflow:auto";
-  d.innerHTML = `<div class="filters" style="justify-content:center;margin:0"><button class="btn" data-m="del">امسح</button><button class="btn ghost" data-m="add">رجّع</button><label>حجم الفرشة <input type="range" id="cutbr" min="8" max="160" value="50"></label><label>حدة القص <input type="range" id="cuthd" min="0" max="100" value="${it.hard}"></label><button class="btn ghost" id="cutrs">من الأول</button><button class="btn teal" id="cutok">تم</button></div><canvas width="${it.w}" height="${it.h}" style="max-width:100%;max-height:calc(100vh - 130px);touch-action:none;cursor:crosshair;background:repeating-conic-gradient(#4A4D57 0 25%,#2A2C33 0 50%) 0 0/24px 24px"></canvas>`;
-  document.body.appendChild(d); const c = d.querySelector("canvas"), x = c.getContext("2d"); let mode = "del", on = null;
-  const show = () => { x.clearRect(0, 0, it.w, it.h); if (mode === "add") { x.globalAlpha = .28; x.drawImage(it.orig, 0, 0); x.globalAlpha = 1; } x.drawImage(it.cv, 0, 0); };
-  const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * it.w / r.width, (e.clientY - r.top) * it.h / r.height, it.w / r.width]; };
-  const dab = (p, q) => { it.add = it.add || cutCv(it.w, it.h); it.del = it.del || cutCv(it.w, it.h); [[mode, "source-over"], [mode === "del" ? "add" : "del", "destination-out"]].forEach(([k, op]) => { const y = it[k].getContext("2d"); y.globalCompositeOperation = op; y.lineCap = "round"; y.lineWidth = +d.querySelector("#cutbr").value * q[2]; y.beginPath(); y.moveTo(p[0], p[1]); y.lineTo(q[0] + .01, q[1]); y.stroke(); }); clearTimeout(it._t); it._t = setTimeout(() => { cutApply(it); show(); }, 25); };
-  c.onpointerdown = e => { c.setPointerCapture(e.pointerId); on = at(e); dab(on, on); }; c.onpointermove = e => { if (!on) return; const q = at(e); dab(on, q); on = q; }; c.onpointerup = c.onpointercancel = () => on = null;
-  d.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; d.querySelectorAll("[data-m]").forEach(q => q.classList.toggle("ghost", q !== b)); show(); });
-  d.querySelector("#cuthd").oninput = e => { it.hard = +e.target.value; cutApply(it); show(); }; d.querySelector("#cutrs").onclick = () => { it.add = it.del = null; it.hard = 45; d.querySelector("#cuthd").value = 45; cutApply(it); show(); };
-  d.querySelector("#cutok").onclick = () => { clearTimeout(it._t); cutApply(it); d.remove(); cutPaint(); if ($("#soc")) drawSoc(); if ($("#svc")) svFrame(); }; show(); };
-
 /* ---------- المسرح: اسحب وكبّر أي عنصر على الصورة نفسها ----------
    targets() بترجّع العناصر من فوق لتحت: {id, box:[x,y,w,h], move(dx,dy), zoom(f)} */
 let CG_SEL = null;
