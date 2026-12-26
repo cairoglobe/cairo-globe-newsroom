@@ -233,7 +233,7 @@ AFTER.social = () => { if (SOC.tpl) socAfter(); };
 window.pickTpl = id => { colClose(); SOC.tpl = id; SOC.data = {}; SOC.verify = verifyFromArticle(ART); document.querySelectorAll(".chip").forEach(b => b.classList.toggle("on", b.getAttribute("onclick") === `pickTpl('${id}')`)); $("#sowork").innerHTML = socWork(); socAfter(); $("#sowork").scrollIntoView({ behavior: "smooth" }); };
 function socWork() {
   const t = TPL[SOC.tpl], d = SOC.data;
-  const field = k => { const [lbl, ty] = F[k]; const v = d[k]; return ty === "list" ? `<label class="fl">${lbl}<textarea data-f="${k}" style="min-height:120px" oninput="socEdit(this)">${esc((v || []).join("\n"))}</textarea></label>` : `<label class="fl">${lbl}<input data-f="${k}" value="${esc(v || "")}" oninput="socEdit(this)"></label>`; };
+  const field = k => { const [lb0, ty] = F[k], lbl = t.labels?.[k] || lb0, v = d[k] ?? (k === "obit" ? "وفاة" : undefined); return ty === "list" ? `<label class="fl">${lbl}<textarea data-f="${k}" style="min-height:120px" oninput="socEdit(this)">${esc((v || []).join("\n"))}</textarea></label>` : `<label class="fl">${lbl}<input data-f="${k}" value="${esc(v || "")}" oninput="socEdit(this)"></label>`; };
   return `<h2>${esc(t.name)} — ${t.size[0]}×${t.size[1]}</h2><div class="grid g2"><div class="panel">
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="sogen" onclick="genFields()">1) اكتب المادة التحريرية للقالب</button><button class="btn teal" onclick="drawSoc(true)">2) نفّذ البنر</button></div>
    <div class="note">الخطوة 1 بتكتب العنوان والعبارة الملوّنة والنقاط… من الخبر نفسه وبنفس القواعد. راجعها وعدّل براحتك قبل التنفيذ.</div>
@@ -247,14 +247,15 @@ function socWork() {
    <button class="btn teal" onclick="drawSoc(true).then(()=>cgDownload($('#soc'),'cairo-globe-${SOC.tpl}-'+Date.now()+'.png'))">تحميل PNG</button>
   </div><div><canvas id="soc" style="width:100%;max-width:${t.size[0] > t.size[1] ? 640 : 460}px;border-radius:12px;background:#14151A"></canvas><div id="soccut">${cutPanel("soc")}</div></div></div>`;
 }
-const SOC_KEYS = { title: "العنوان / الاقتباس", name: "الاسم", role: "المنصب", date: "التاريخ", tag: "التصنيف", deck: "السطر الشارح", source: "المصدر", kicker: "السطر الصغير", quote: "الكلام" };
+const SOC_KEYS = { title: "العنوان / الاقتباس", name: "الاسم", role: "المنصب", date: "التاريخ", tag: "التصنيف", deck: "السطر الشارح", source: "المصدر", kicker: "السطر الصغير", quote: "الكلام", obit: "الكلمة" };
+F.obit = ["الكلمة (وفاة / رحيل)", "text"];
 const SOC_OPTS = {
   breaking: [["_curve", "لون المساحة", [["", "تيل (أخضر مائي)"], ["#14151A", "كحلي غامق"], ["#A99BFF", "لافندر"], ["#243456", "كحلي"]]]],
   paper: [["_bg", "لون الخلفية", [["", "كحلي غامق"], ["#F4F1EA", "ورقي فاتح"], ["#FF4D2E", "برتقالي"], ["#243456", "كحلي"]]]],
   vssplit: [["_nameColor", "لون مربع الاسم (للطرفين)", [["", "برتقالي"], ["#11A89B", "تيل"], ["#A99BFF", "لافندر"], ["#F4F1EA", "ورقي"]]]],
 };
 function socCtl(t) {
-  const d = SOC.data, fs = d._fs || {}, keys = Object.keys(SOC_KEYS).filter(k => k === "title" || k === "source" || t.fields.includes(k) || (k === "name" && t.fields.some(f => /^name/.test(f))));
+  const d = SOC.data, fs = d._fs || {}, keys = Object.keys(SOC_KEYS).filter(k => (k === "title" && t.id !== "obit") || k === "source" || t.fields.includes(k) || (k === "name" && t.fields.some(f => /^name/.test(f))));
   const sel = ([k, lbl, ops]) => `<label>${lbl} <select onchange="SOC.data['${k}']=this.value||undefined;drawSoc()">${ops.map(([v, n]) => `<option value="${v}" ${(d[k] || "") === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
   return `<div class="panel" style="margin:10px 0;border:1px solid #11A89B66"><b>تعديل التصميم</b>
    <div class="note" style="margin:6px 0">دوس على أي كلام أو صورة على البنر نفسه: اسحبه تحرّكه، والعجلة أو الدايرة اللي في الركن تكبّره (وعلى الموبايل بصباعين). ولتغيير لون أي شريط أو كلمة: دوس عليه ضغطة واحدة، والألوان هتفتح فوقه.</div>
@@ -282,7 +283,7 @@ window.drawSoc = async () => {
   const c = $("#soc"); if (!c || !SOC.tpl) return; await cgFonts(); if (SOC.data._fam) await cgFamLoad(); const t = TPL[SOC.tpl]; c.width = t.size[0]; c.height = t.size[1];
   const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); colDraw(x, t);
   const light = ["quad", "halfquote", "statement", "paper", "explain", "timeline", "vscols", "reelssplit"].includes(t.id);
-  cgVerify(x, 64, t.size[1] === 1920 ? 330 : 140, SOC.verify, light ? "light" : "dark"); cgLive(x, t.size[0], t.size[1] === 1920 ? 390 : 196, SOC.live); cutDraw(x, SOC.cuts); c._stage?.();
+  cgVerify(x, 64, t.size[1] === 1920 ? 330 : 140, SOC.verify, light ? "light" : "dark"); cgLive(x, t.size[0], t.size[1] === 1920 ? 390 : 196, SOC.live); cutDraw(x, SOC.cuts, null, t.mono); c._stage?.();
 };
 window.genFields = async () => {
   const t = TPL[SOC.tpl], b = $("#sogen"); b.disabled = true; b.textContent = "جارٍ الكتابة…";

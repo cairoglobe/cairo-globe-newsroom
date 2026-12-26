@@ -48,10 +48,11 @@ window.cutAdd = (id, where) => { const h = cutHost(where); h.list.push({ id: "l"
 window.cutSet = (where, id, k, v) => { const h = cutHost(where), l = h.list.find(q => q.id === id); if (!l) return; if (k === "del") h.list.splice(h.list.indexOf(l), 1); else if (k === "top") { h.list.splice(h.list.indexOf(l), 1); h.list.push(l); } else l[k] = v; h.draw(); if (["del", "top", "flip"].includes(k)) cutPaint(); };
 window.cutSave = id => { const it = CUT.lib.find(q => q.id === id); it.cv.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "cairo-globe-cutout.png"; a.click(); }); };
 function cutSize(l) { const it = CUT.lib.find(q => q.id === l.src); return it ? { it, w: l.h * it.box[2] / it.box[3], h: l.h } : null; }
-function cutDraw(c, list, t) {
+function cutDraw(c, list, t, mono) {
   (list || []).forEach(l => { const z = cutSize(l); if (!z) return; let al = 1; if (t != null) { if (t < l.a || (l.b != null && t >= l.b)) return; al = Math.min(1, (t - l.a) / .3 + (l.a === 0 ? 1 : 0)); }
-    c.save(); c.globalAlpha = al; c.translate(l.x, l.y); c.rotate(l.rot * Math.PI / 180); if (l.flip) c.scale(-1, 1); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 26; c.shadowOffsetY = 8; c.drawImage(z.it.cv, ...z.it.box, -z.w / 2, -z.h / 2, z.w, z.h); c.restore(); });
+    c.save(); c.globalAlpha = al; c.translate(l.x, l.y); c.rotate(l.rot * Math.PI / 180); if (l.flip) c.scale(-1, 1); c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 26; c.shadowOffsetY = 8; c.drawImage(mono ? z.it.cvg = z.it.cvg || cutGray(z.it.cv) : z.it.cv, ...z.it.box, -z.w / 2, -z.h / 2, z.w, z.h); c.restore(); });
 }
+function cutGray(cv) { const v = cutCv(cv.width, cv.height), x = v.getContext("2d"); x.drawImage(cv, 0, 0); const d = x.getImageData(0, 0, v.width, v.height), p = d.data; for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = p[i] * .299 + p[i + 1] * .587 + p[i + 2] * .114; x.putImageData(d, 0, 0); return v; }
 function cutPanel(where) {
   const h = cutHost(where), num = (l, k, n) => `<label>${n} <input type="number" step="0.5" min="0" style="width:74px" value="${l[k] ?? ""}" placeholder="${k === "b" ? "الآخر" : "0"}" onchange="cutSet('${where}','${l.id}','${k}',this.value===''?${k === "b" ? "null" : 0}:+this.value)"></label>`;
   return `<div class="panel cutp" style="text-align:right;margin-top:12px"><b>صورة مفرّغة</b><div class="note" style="margin:6px 0">اختار الصورة، واللوحة تفرّغها لوحدها وتحطها على ${where === "soc" ? "البنر" : "الفيديو"}. وانت حرّكها مكان ما تحب بالماوس، وكبّرها بالعجلة أو من الركن.</div>
