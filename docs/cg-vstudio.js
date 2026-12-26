@@ -26,7 +26,7 @@ const svF = (w, px) => `${w} ${Math.round(px * SV.size / 100)}px "${SV.font}", C
 function svDefaults(tpl) {
   const it = (type, a, b, o) => ({ id: svId(), type, a, b, ...o });
   if (tpl === "report") return [it("pills", 0.3, 4.5, { text: "السطر الأول من العنوان\nالسطر التاني\nالسطر التالت", pos: "bottom" }), it("name", 5, 10, { name: "اسم الضيف", role: "صفته" }),
-    it("sub", 5, 8, { text: "هنا الترجمة أو الكلام اللي بيتقال" }), it("sticker", 10, 14, { text: "الخبر كامل على", handle: "cairoglobe.com" })];
+    it("sub", 5, 8, { text: "هنا الترجمة أو الكلام اللي بيتقال" }), it("sticker", 10, 14, { text: "الخبر كامل على", handle: "www.cairoglobe.com" })];
   if (tpl === "story") return [it("words", 0.3, 3.2, { text: "اكتب هنا أول جملة في الحكاية", key: "أول جملة" }), it("words", 3.4, 6.5, { text: "والجملة التانية بتظهر كلمة كلمة", key: "كلمة كلمة" })];
   if (tpl === "glow") return [it("words", 0.3, 3.4, { text: "الكلام هنا بيترسم بالنور على المشهد", key: "بالنور" }), it("words", 3.6, 7, { text: "والجملة التانية بنفس الطريقة", key: "" })];
   if (tpl === "quote") return [it("name", 0, 30, { name: "اسم المتحدث", role: "صفته ومنصبه", card: true }), it("sub", 0.4, 4, { text: "ترجمة كلام المتحدث بتظهر هنا تحت الكارت" }), it("pills", 4.2, 8, { text: "السطر الأول أبيض\nوالتاني ملوّن\nبحركة المسح", pos: "middle" })];
@@ -448,7 +448,7 @@ function svFrame0(tOv) {
 }
 function svDrawItems(x, lt, layout = { bottom: 1480, name: 1240, sub: 1640, words: 1420 }) { SV.items.slice().sort((a, b) => SV_LANE[a.type] - SV_LANE[b.type]).forEach(it => { if (lt >= it.a && lt < it.b) svItem(x, it, lt, layout); }); }
 function veEndSV(x, t) { x.fillStyle = CG.ink; x.fillRect(0, 0, SV_W, SV_H); const k = ease(seg(t, 0, .5)); x.globalAlpha = k; cgMark(x, SV_W / 2 - 100, 640, 200); x.textAlign = "center"; x.direction = "ltr"; x.fillStyle = CG.paper; x.font = `700 84px ${CG_SERIF}`; x.fillText("Cairo Globe", SV_W / 2, 960);
-  x.direction = "rtl"; x.font = "700 42px Cairo"; x.fillStyle = CG.muted; x.fillText("صوت لمصر، وعين على العالم", SV_W / 2, 1040); x.fillStyle = svAccent(); x.font = "900 48px Cairo"; x.direction = "ltr"; x.fillText("cairoglobe.com", SV_W / 2, 1130); x.globalAlpha = 1; x.fillStyle = svAccent(); x.fillRect(0, SV_H - 10, SV_W, 10); }
+  x.direction = "rtl"; x.font = "700 42px Cairo"; x.fillStyle = CG.muted; x.fillText("صوت لمصر، وعين على العالم", SV_W / 2, 1040); x.fillStyle = svAccent(); x.font = "900 48px Cairo"; x.direction = "ltr"; x.fillText("www.cairoglobe.com", SV_W / 2, 1130); x.globalAlpha = 1; x.fillStyle = svAccent(); x.fillRect(0, SV_H - 10, SV_W, 10); }
 
 /* ---------- الشريط الزمني ---------- */
 function svTimeline() {
@@ -485,7 +485,7 @@ function svEditor() {
   el.querySelectorAll("[data-k]").forEach(inp => inp.addEventListener("input", () => { const k = inp.dataset.k; it[k] = (k === "a" || k === "b") ? Math.max(0, +inp.value) : inp.value; if (it.b <= it.a) it.b = it.a + .5; svTimeline(); }));
 }
 window.svAddItem = () => { const type = $("#svaddt").value, { m0 } = svSegs(), a = +Math.max(0, SV.t - m0).toFixed(1);
-  const base = { pills: { text: "سطر أول\nسطر تاني", pos: "bottom" }, name: { name: "اسم الضيف", role: "صفته" }, sub: { text: "اكتب الجملة" }, words: { text: "اكتب الجملة", key: "" }, text: { text: "اكتب النص", key: "", pos: "middle" }, sticker: { text: "الخبر كامل على", handle: "cairoglobe.com" } }[type];
+  const base = { pills: { text: "سطر أول\nسطر تاني", pos: "bottom" }, name: { name: "اسم الضيف", role: "صفته" }, sub: { text: "اكتب الجملة" }, words: { text: "اكتب الجملة", key: "" }, text: { text: "اكتب النص", key: "", pos: "middle" }, sticker: { text: "الخبر كامل على", handle: "www.cairoglobe.com" } }[type];
   const it = { id: svId(), type, a, b: a + 3, ...base }; SV.items.push(it); SV.sel = it.id; svTimeline(); svEditor(); };
 window.svDup = () => { const it = SV.items.find(i => i.id === SV.sel); if (!it) return; const c = { ...it, id: svId(), a: it.b, b: it.b + (it.b - it.a) }; SV.items.push(c); SV.sel = c.id; svTimeline(); svEditor(); };
 window.svRemove = () => { SV.items = SV.items.filter(i => i.id !== SV.sel); SV.sel = null; svTimeline(); svEditor(); };

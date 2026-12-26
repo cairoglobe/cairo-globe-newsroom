@@ -19,7 +19,7 @@ function footer(W, H, { tone = "dark", source = "المصدر: اكتب المص
   const muted = tone === "dark" ? C.muted : tone === "orange" ? C.ink : C.mutedP, site = tone === "dark" ? C.paper : C.ink;
   const L = [];
   if (source) L.push(txt(source, W - 64 - 700, H - 118, 700, { name: "المصدر", size: 24, weight: 600, color: muted }));
-  L.push(txt("cairoglobe.com", W - 64 - 400, H - 84, 400, { name: "الموقع", size: 22, weight: 800, color: site, dir: "ltr", align: "right" }));
+  L.push(txt("www.cairoglobe.com", W - 64 - 400, H - 84, 400, { name: "الموقع", size: 22, weight: 800, color: site, dir: "ltr", align: "right" }));
   L.push(logo(64, H - 87, 33, tone));
   if (strip) L.push(rect(0, H - 14, W, 14, strip, { name: "الشريط السفلي" }));
   return L;
@@ -37,18 +37,18 @@ tp("news", "البنر الإخباري — بطاقة منحنية", "بنرا�
 
 tp("quad", "4 صور وشريطين في النص", "بنرات", 1080, 1080, { type: "color", color: "#ffffff" }, () => [
   img(545, 0, 535, 417, "ed-f2.jpg", { name: "صورة فوق يمين" }), img(0, 0, 535, 417, "ed-f24.jpg", { name: "صورة فوق شمال" }), img(545, 676, 535, 404, "ed-f33.jpg", { name: "صورة تحت يمين" }), img(0, 676, 535, 404, "ed-f9.jpg", { name: "صورة تحت شمال" }),
-  rect(0, 417, 1080, 110, C.ink, { name: "الشريط الصغير" }), rect(0, 527, 1080, 149, C.or, { name: "شريط العنوان" }), grad(0, 0, 1080, 170, "rgba(20,21,26,.6)", "rgba(20,21,26,0)"), logo(48, 50, 35),
+  rect(0, 417, 1080, 110, C.ink, { name: "الشريط الصغير" }), rect(0, 527, 1080, 149, C.or, { name: "شريط العنوان" }), grad(0, 0, 1080, 170, "rgba(20,21,26,.6)", "rgba(20,21,26,0)"), logo(64, 59, 38),
   txt("السطر الصغير هنا", 54, 440, 972, { name: "السطر الصغير", size: 42, weight: 900, align: "center" }), txt("عنوان الخبر على سطرين يتكتب هنا في الشريط الكبير زي ما هو", 54, 533, 972, { name: "العنوان", size: 52, weight: 900, color: "#ffffff", align: "center", lh: 1.26 }),
-  grad(0, 990, 1080, 90, "rgba(20,21,26,0)", "rgba(20,21,26,.8)"), txt("cairoglobe.com", 270, 1032, 540, { name: "الموقع", size: 24, weight: 800, dir: "ltr", align: "center" })]);
+  grad(0, 990, 1080, 90, "rgba(20,21,26,0)", "rgba(20,21,26,.8)"), txt("www.cairoglobe.com", 64, 1002, 420, { name: "الموقع", size: 26, weight: 800, dir: "ltr", align: "left" }), txt("المصدر: اكتب المصدر", 516, 1002, 500, { name: "المصدر", size: 26 })]);
 tp("ribbon", "صورة كبيرة بقوس كايرو جلوب", "بنرات", 1080, 1350, { type: "color", color: C.ink }, () => [
-  ell(-426, -1326, 2132, C.or, { name: "القوس البرتقالي" }), img(-410, -1310, 2100, 2100, "ed-f41.jpg", { name: "الصورة", rad: "50%", py: .5 }), logo(64, 60, 36),
+  ell(-426, -1326, 2132, C.or, { name: "القوس البرتقالي" }), img(-410, -1310, 2100, 2100, "ed-f41.jpg", { name: "الصورة", rad: "50%", py: .5 }), logo(64, 59, 38),
   rect(420, 766, 596, 76, C.paper, { name: "خلفية السطر الصغير", rad: 8 }), txt("السطر الصغير هنا", 420, 772, 596, { name: "السطر الصغير", size: 42, color: C.ink, align: "center" }),
   txt(K("العبارة المهمة بلون مختلف وبعدها باقي الخبر على سطرين", "العبارة المهمة بلون مختلف"), 64, 872, 952, { name: "العنوان", size: 74, weight: 900, lh: 1.4 }), ...footer(1080, 1350)]);
 tp("halfquote", "تصريح — صورة والكلام جنبها", "بنرات", 1080, 1350, { type: "color", color: C.paper }, () => [
-  rect(0, 0, 576, 1336, C.or, { name: "حافة ملوّنة", rad: "0 0 180px 0" }), img(0, 0, 560, 1336, "ed-f50.jpg", { rad: "0 0 170px 0" }), logo(708, 66, 33, "light"),
+  rect(0, 0, 576, 1336, C.or, { name: "حافة ملوّنة", rad: "0 0 180px 0" }), img(0, 0, 560, 1336, "ed-f50.jpg", { rad: "0 0 170px 0" }), logo(64, 59, 38),
   txt("”", 824, 130, 200, { name: "علامة الاقتباس", size: 220, weight: 900, color: C.or, lh: 1 }), txt("كلام المتحدث زي ما قاله بالظبط، من غير تغيير", 612, 300, 412, { name: "الكلام", size: 58, weight: 900, color: C.ink, lh: 1.42 }),
-  txt("اسم المتحدث", 612, 980, 412, { name: "الاسم", size: 42, weight: 900, color: C.ink }), txt("صفته", 612, 1046, 412, { name: "الصفة", size: 27, color: C.mutedP }), txt("المصدر: اكتب المصدر", 40, 1262, 400, { name: "المصدر", size: 27 }),
-  txt("cairoglobe.com", 624, 1276, 400, { name: "الموقع", size: 26, weight: 800, color: C.ink, dir: "ltr", align: "right" }), rect(0, 1336, 1080, 14, C.or, { name: "الشريط السفلي" })]);
+  txt("اسم المتحدث", 612, 980, 412, { name: "الاسم", size: 42, weight: 900, color: C.ink }), txt("صفته", 612, 1046, 412, { name: "الصفة", size: 27, color: C.mutedP }), txt("المصدر: اكتب المصدر", 612, 1272, 404, { name: "المصدر", size: 26, color: C.mutedP }),
+  txt("www.cairoglobe.com", 64, 1272, 400, { name: "الموقع", size: 26, weight: 800, dir: "ltr", align: "left" }), rect(0, 1336, 1080, 14, C.or, { name: "الشريط السفلي" })]);
 
 const brk = (id, name, bg, fg, kcol, tagc, dot, tone, strip) => tp(id, name, "بنرات", 1080, 1350, { type: "color", color: bg }, () => [
   img(0, 0, 1080, 640, "ed-f24.jpg"), rect(0, 560, 1080, 790, bg, { name: "المساحة المنحنية", rad: "0 96px 0 0" }),
@@ -119,7 +119,7 @@ const gst = (id, name, soon) => tp(id, name, "بنرات", 1080, 1080, { type: "
   txt("ضيفنا", 616, 315, 400, { name: "ضيفنا", size: 28, weight: 800, color: C.muted }), txt("اسم الضيف", 560, 365, 456, { name: "الاسم", size: 96, weight: 900, lh: 1.1 }),
   txt("صفة الضيف ومنصبه", 560, 590, 456, { name: "الصفة", size: 30, weight: 600, color: C.muted, lh: 1.5 }),
   ...(soon ? [txt("انتظرونا قريبًا", 416, 800, 600, { name: "انتظرونا قريبًا", size: 34, weight: 900, color: C.ink, ibg: C.or, pad: 16, trad: 32, lh: 1.7 })]
-    : [txt("شاهد الحوار كاملًا", 516, 862, 500, { name: "دعوة", size: 30, weight: 900 }), txt("cairoglobe.com ←", 516, 908, 500, { name: "الرابط", size: 30, weight: 900, color: C.or, dir: "ltr", align: "right" })]),
+    : [txt("شاهد الحوار كاملًا", 516, 862, 500, { name: "دعوة", size: 30, weight: 900 }), txt("www.cairoglobe.com ←", 516, 908, 500, { name: "الرابط", size: 30, weight: 900, color: C.or, dir: "ltr", align: "right" })]),
   logo(600, 993, 30), rect(0, 1066, 1080, 14, C.or, { name: "الشريط السفلي" })]);
 gst("guest_soon", "إعلان ضيف — انتظرونا قريبًا (جديد)", true);
 gst("guest", "إعلان ضيف أو حوار", false);
@@ -131,7 +131,7 @@ const rdr = (id, name, photo) => tp(id, name, "بنرات", 1080, 1080, { type: 
   txt("اسم القارئ", 140, photo ? 720 : 690, 800, { name: "الاسم", size: 38, weight: 800, color: C.ink, align: "center" }),
   txt("المدينة، الدولة", 140, photo ? 772 : 742, 800, { name: "المدينة", size: 28, weight: 600, color: C.ink, align: "center" }),
   rect(944, 920, 64, 64, C.ink, { name: "مربع اللوجو", rad: "14px 14px 0 14px" }), logo(952, 928, 48, "dark", "mark"),
-  txt("كن جزءًا من القصة.", 224, 912, 700, { name: "سطر 1", size: 30, weight: 600, color: C.ink }), txt("شاركنا رأيك على cairoglobe.com", 224, 952, 700, { name: "سطر 2", size: 30, weight: 800, color: C.ink })]);
+  txt("كن جزءًا من القصة.", 224, 912, 700, { name: "سطر 1", size: 30, weight: 600, color: C.ink }), txt("شاركنا رأيك على www.cairoglobe.com", 224, 952, 700, { name: "سطر 2", size: 30, weight: 800, color: C.ink })]);
 rdr("reader_photo", "رأي قارئ — بصورة (جديد)", true);
 rdr("reader", "رأي قارئ Texas Tribune", false);
 

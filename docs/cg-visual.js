@@ -38,7 +38,7 @@ const MOT = {
     c.fillStyle = CG.ink; c.globalAlpha = seg(t, 5.4, 6); c.fillRect(0, 0, W, H); c.globalAlpha = 1; } },
   closing: { name: "الختام", dur: 5, size: [1920, 1080], fields: [], draw(c, W, H, t) {
     c.fillStyle = CG.ink; c.fillRect(0, 0, W, H); const k = ease(seg(t, .2, 1)); c.globalAlpha = k; cgLogo(c, W / 2 - 330, 430, 62, "dark");
-    c.textAlign = "center"; c.direction = "ltr"; c.font = "900 64px Cairo"; c.fillStyle = CG.orange; c.globalAlpha = ease(seg(t, 1, 1.8)); c.fillText("cairoglobe.com", W / 2, 600);
+    c.textAlign = "center"; c.direction = "ltr"; c.font = "900 64px Cairo"; c.fillStyle = CG.orange; c.globalAlpha = ease(seg(t, 1, 1.8)); c.fillText("www.cairoglobe.com", W / 2, 600);
     c.globalAlpha = ease(seg(t, 1.6, 2.4)); c.direction = "rtl"; c.font = "700 40px Cairo"; c.fillStyle = CG.muted; c.fillText("تابعونا لأخبار مصر والعالم من منظور عربي", W / 2, 690); c.globalAlpha = 1;
     c.fillStyle = CG.orange; c.fillRect(0, H - 18, W, 18); c.fillStyle = CG.ink; c.globalAlpha = seg(t, 4.3, 5); c.fillRect(0, 0, W, H); c.globalAlpha = 1; } },
   anchor: { name: "اسم المذيع", dur: 7, size: [1920, 1080], fields: ["name", "role"], bg: "photo", draw(c, W, H, t, d) { moBG(c, W, H); liveBug(c, W, t); lowerThird(c, W, H, t, 7, { name: d.name || "اسم المذيع", role: d.role || "كايرو جلوب — اسم البرنامج", acc: CG.orange }); } },
@@ -60,7 +60,7 @@ const MOT = {
     c.direction = "rtl"; c.textAlign = "right"; c.font = "900 64px Cairo"; c.fillStyle = CG.ink; c.save(); c.beginPath(); c.rect(W - 300, y, 300, 110); c.clip(); c.fillText("عاجل", W - 60, y + 78);
     c.beginPath(); c.arc(W - 30, y + 55, 11 * (.7 + .3 * Math.sin(t * 8)), 0, 7); c.fill(); c.restore();
     c.save(); c.beginPath(); c.rect(W - 300 - (W - 300) * k, y, (W - 300) * k, 110); c.clip(); c.fillStyle = CG.ink; c.fillRect(0, y, W - 300, 110); c.fillStyle = CG.paper; c.font = "900 56px Cairo"; c.fillText(d.title || "نص الخبر العاجل في سطر واحد", W - 340, y + 74); c.restore();
-    tickerBar(c, W, H, t, ["تابعوا التفاصيل على cairoglobe.com"]); } },
+    tickerBar(c, W, H, t, ["تابعوا التفاصيل على www.cairoglobe.com"]); } },
   ticker: { name: "شريط الأخبار والساعة", dur: 14, size: [1920, 1080], fields: ["points"], bg: "photo", draw(c, W, H, t, d) { moBG(c, W, H); liveBug(c, W, t); tickerBar(c, W, H, t, (d.points || []).filter(Boolean).length ? d.points : ["الخبر الأول في الشريط", "الخبر الثاني", "الخبر الثالث"]); } },
   quote: { name: "اقتباس كلمة بكلمة", dur: 9, size: [1920, 1080], fields: ["quote", "name", "role"], bg: "photo", draw(c, W, H, t, d) { moBG(c, W, H);
     const g = c.createLinearGradient(W, 0, W * .3, 0); g.addColorStop(0, "rgba(20,21,26,.95)"); g.addColorStop(1, "rgba(20,21,26,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -264,7 +264,7 @@ function veFrame(tOv) {
 }
 function lowerThirdSmall(x, W, H, t, safeB) { const s = H > W ? .8 : .7; x.save(); x.translate(W, H - safeB - 210 * s); x.scale(s, s); x.translate(-W, 0); lowerThird(x, W, 210, Math.min(t, 5.99), 6, { name: VE.name, role: VE.role, acc: CG.orange, bottom: 40 }); x.restore(); }
 function veEnd(x, W, H, t) { x.fillStyle = CG.ink; x.fillRect(0, 0, W, H); const k = ease(seg(t, 0, .5)); x.globalAlpha = k; cgMark(x, W / 2 - 90, H / 2 - 230, 180); x.textAlign = "center"; x.direction = "ltr"; x.fillStyle = CG.paper; x.font = `700 ${W > H ? 90 : 76}px ${CG_SERIF}`; x.fillText("Cairo Globe", W / 2, H / 2 + 50);
-  x.direction = "rtl"; x.font = "700 40px Cairo"; x.fillStyle = CG.muted; x.fillText("صوت لمصر، وعين على العالم", W / 2, H / 2 + 120); x.fillStyle = CG.orange; x.font = "900 44px Cairo"; x.direction = "ltr"; x.fillText("cairoglobe.com", W / 2, H / 2 + 200);
+  x.direction = "rtl"; x.font = "700 40px Cairo"; x.fillStyle = CG.muted; x.fillText("صوت لمصر، وعين على العالم", W / 2, H / 2 + 120); x.fillStyle = CG.orange; x.font = "900 44px Cairo"; x.direction = "ltr"; x.fillText("www.cairoglobe.com", W / 2, H / 2 + 200);
   if (VE.source) { x.direction = "rtl"; x.font = "600 30px Cairo"; x.fillStyle = CG.muted; x.fillText("المصدر: " + VE.source, W / 2, H / 2 + 260); } x.globalAlpha = 1; x.fillStyle = CG.orange; x.fillRect(0, H - 12, W, 12); }
 
 /* التشغيل المتتابع */

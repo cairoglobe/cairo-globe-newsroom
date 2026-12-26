@@ -113,13 +113,13 @@ function cgLogo(c, xLeft, yMid, size = 26, tone = "dark") {
   c.font = `700 ${Math.round(size * 0.8)}px Cairo`; c.fillText("كايرو جلوب", x, yMid + size * 0.3);
   return x + c.measureText("كايرو جلوب").width - xLeft;
 }
-// التذييل الثابت: المصدر + cairoglobe.com يمينًا، الشعار يسارًا، والشريط البرتقالي
+// التذييل الثابت: المصدر + www.cairoglobe.com يمينًا، الشعار يسارًا، والشريط البرتقالي
 function cgFooter(c, W, H, { source = "", tone = "dark", pad = 64, bottom = 40, strip = true, stripColor = CG.orange } = {}) {
   const muted = tone === "dark" ? CG.muted : tone === "orange" ? CG.ink : CG.mutedP, site = tone === "dark" ? CG.paper : CG.ink;
   const yb = H - bottom - 14;
   c.direction = "rtl"; c.textAlign = "right";
   c.font = `600 ${Math.round(24 * FS("source"))}px Cairo`; c.fillStyle = muted; if (source) cgAt(c, "source", () => { const t = source.startsWith("المصدر") || source.startsWith("المصادر") ? source : "المصدر: " + source; c.fillText(t, W - pad, yb - 30); const o = (CG_D._off && CG_D._off.source) || [0, 0]; const tw = c.measureText(t).width; CG_HIT.push({ k: "source", x: W - pad - tw + o[0], y: yb - 30 - 28 + o[1], w: tw, h: 36 }); });
-  c.direction = "ltr"; c.textAlign = "right"; c.font = "800 22px Cairo"; c.fillStyle = site; c.fillText("cairoglobe.com", W - pad, yb);
+  c.direction = "ltr"; c.textAlign = "right"; c.font = "800 22px Cairo"; c.fillStyle = site; c.fillText("www.cairoglobe.com", W - pad, yb);
   cgLogo(c, pad, yb - 16, 26, tone);
   if (strip) { c.fillStyle = stripColor; c.fillRect(0, H - 14, W, 14); }
 }
@@ -219,7 +219,7 @@ tpl("guest", { name: "إعلان ضيف أو حوار", group: "بنرات", siz
     y = cgPara(c, d.role, { x: 560, y: y + 10, w: 456, size: 30, weight: 600, lh: 1.5, maxLines: 3, color: CG.muted, k: "role" });
     const soon = /^(نعم|yes|1|✓)$/i.test(String(d.soon || "").trim()) || d._soon;
     if (soon) { c.font = "900 34px Cairo"; const tw = c.measureText("انتظرونا قريبًا").width + 56; c.fillStyle = a[0]; cgRound(c, R0(W) - tw, 800, tw, 64, 32); c.fill(); c.fillStyle = CG.ink; c.direction = "rtl"; c.textAlign = "right"; c.fillText("انتظرونا قريبًا", R0(W) - 28, 845); }
-    else { c.fillStyle = CG.paper; c.font = "900 30px Cairo"; c.fillText("شاهد الحوار كاملًا", R0(W), 900); c.fillStyle = a[0]; c.direction = "ltr"; c.fillText("cairoglobe.com ←", R0(W), 945); }
+    else { c.fillStyle = CG.paper; c.font = "900 30px Cairo"; c.fillText("شاهد الحوار كاملًا", R0(W), 900); c.fillStyle = a[0]; c.direction = "ltr"; c.fillText("www.cairoglobe.com ←", R0(W), 945); }
     cgLogo(c, 600, 1010, 24, "dark"); c.fillStyle = CG.orange; c.fillRect(0, H - 14, W, 14); } });
 tpl("reader", { name: "رأي قارئ (Texas Tribune)", group: "بنرات", size: [1080, 1080], fields: ["quote", "name", "city"], photos: 1,
   draw(c, d, I, a) { const W = 1080, H = 1080, ph = I[0]; c.fillStyle = a[0]; c.fillRect(0, 0, W, H); cgTag(c, "من قرّائنا", W - 72, 72, CG.ink, CG.paper, 26);
@@ -229,7 +229,7 @@ tpl("reader", { name: "رأي قارئ (Texas Tribune)", group: "بنرات", si
     let y = cgPara(c, `«${d.quote || ""}»`, { x: qx, y: top, w: qw, size: ph && d._big ? 50 : ph ? 56 : 62, weight: 900, lh: 1.4, maxLines: ph ? 4 : 5, color: CG.ink, accent: CG.ink, k: "title" });
     c.fillStyle = CG.ink; c.textAlign = "center"; c.direction = "rtl"; c.font = `800 ${Math.round(38 * FS("name"))}px Cairo`; c.fillText(d.name || "", W / 2, Math.min(y + 60, 830)); c.font = "600 28px Cairo"; c.fillText(d.city || "", W / 2, Math.min(y + 105, 875));
     c.fillStyle = CG.ink; cgRound(c, W - 72 - 64, 920, 64, 64, [14, 14, 0, 14]); c.fill(); cgMark(c, W - 72 - 56, 928, 48);
-    c.textAlign = "right"; c.font = "600 30px Cairo"; c.fillText("كن جزءًا من القصة.", W - 72 - 84, 945); c.font = "800 30px Cairo"; c.fillText("شاركنا رأيك على cairoglobe.com", W - 72 - 84, 985); } });
+    c.textAlign = "right"; c.font = "600 30px Cairo"; c.fillText("كن جزءًا من القصة.", W - 72 - 84, 945); c.font = "800 30px Cairo"; c.fillText("شاركنا رأيك على www.cairoglobe.com", W - 72 - 84, 985); } });
 
 /* خلية صورة ليها تكبير ومكان لوحدها (قوالب أكتر من صورة) */
 function cgCell(c, d, img, i, x, y, w, h) { const p = (d._ph && d._ph[i]) || {}, z = CG_D._zoom, px = CG_D._px; CG_D._zoom = p.z || 1; CG_D._px = p.x == null ? .5 : p.x; try { cgPhoto(c, img, x, y, w, h, p.y == null ? .3 : p.y, "صورة " + (i + 1)); } finally { CG_D._zoom = z; CG_D._px = px; } }
@@ -256,6 +256,13 @@ function cgNote(c, k, text, R, y, { size = 38, bg, fg, rot = -1.6, maxW = 900 })
   if (!text) return; cgAt(c, k, () => { let fs = Math.round(size * FS(k)); c.font = `800 ${fs}px Cairo`; while (fs > 20 && c.measureText(text).width > maxW - 60) { fs -= 2; c.font = `800 ${fs}px Cairo`; } const w = c.measureText(text).width + 60, h = fs * 1.85; c.save(); c.translate(R - w / 2, y + h / 2); c.rotate(rot * Math.PI / 180);
     c.fillStyle = bg; c.beginPath(); c.moveTo(-w / 2 + 3, -h / 2); c.lineTo(w / 2, -h / 2 + 3); c.lineTo(w / 2 - 5, h / 2); c.lineTo(-w / 2, h / 2 - 4); c.closePath(); c.fill(); c.fillStyle = fg; c.direction = "rtl"; c.textAlign = "center"; c.fillText(text, 0, fs * .36); c.restore(); });
 }
+/* مكان الهوية الثابت لبنرات الأخبار: اللوجو فوق شمال، والمصدر تحت يمين، والموقع تحت شمال. نفس المكان والحجم في كل بنر */
+const CG_POS = { x: 64, y: 78, logo: 30, foot: 50, text: 26 };
+function cgTopShade(c, w, rgb = "20,21,26") { const u = c.createLinearGradient(0, 0, 0, 180); u.addColorStop(0, `rgba(${rgb},.62)`); u.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = u; c.fillRect(0, 0, w, 180); }
+function cgBase(c, W, H, source, { site = CG.paper, src = CG.muted } = {}) {
+  c.direction = "ltr"; c.textAlign = "left"; c.font = `800 ${CG_POS.text}px Cairo`; c.fillStyle = site; c.fillText("www.cairoglobe.com", CG_POS.x, H - CG_POS.foot);
+  if (source) cgAt(c, "source", () => { const t = /^المص/.test(source) ? source : "المصدر: " + source, room = W - CG_POS.x * 2 - 300; let fs = Math.round(CG_POS.text * FS("source")); c.direction = "rtl"; c.textAlign = "right"; c.font = `600 ${fs}px Cairo`; while (fs > 16 && c.measureText(t).width > room) { fs--; c.font = `600 ${fs}px Cairo`; } c.fillStyle = src; c.fillText(t, W - CG_POS.x, H - CG_POS.foot); });
+}
 tpl("quad", { name: "4 صور وشريطين في النص", group: "بنرات", size: [1080, 1080], fields: ["kicker", "title", "source"], photos: 4, multi: true,
   draw(c, d, I, a) { const W = 1080, H = 1080, g = 10, cw = (W - g) / 2, y1 = 417, y2 = 527, y3 = 676; c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
     cgCell(c, d, I[0], 0, cw + g, 0, cw, y1); cgCell(c, d, I[1], 1, 0, 0, cw, y1); cgCell(c, d, I[2], 2, cw + g, y3, cw, H - y3); cgCell(c, d, I[3], 3, 0, y3, cw, H - y3);
@@ -263,17 +270,15 @@ tpl("quad", { name: "4 صور وشريطين في النص", group: "بنرات"
     const mid = (k, text, top, h, size, max, lh, col) => { let fs = Math.round(size * FS(k)), ls; for (; fs > 24; fs -= 1) { c.font = `900 ${fs}px Cairo`; ls = cgWrap(c, text || "", W - 110); if (ls.length <= max && ls.length * fs * lh <= h - 14 && ls.every(l => c.measureText(l).width <= W - 110)) break; }
       cgAt(c, k, () => { c.direction = "rtl"; c.textAlign = "center"; c.fillStyle = col; ls.forEach((l, i) => c.fillText(l, W / 2, top + h / 2 + (i - (ls.length - 1) / 2) * fs * lh + fs * .34)); }); };
     if (d.kicker) mid("kicker", d.kicker, y1 + 4, y2 - y1, 42, 1, 1.3, CG.paper); mid("title", d.title, y2, y3 - y2, 52, 2, 1.26, "#fff");
-    const u = c.createLinearGradient(0, 0, 0, 170); u.addColorStop(0, "rgba(20,21,26,.6)"); u.addColorStop(1, "rgba(20,21,26,0)"); c.fillStyle = u; c.fillRect(0, 0, W, 170); cgLogo(c, 48, 66, 28, "dark");
-    const f = c.createLinearGradient(0, H - 90, 0, H); f.addColorStop(0, "rgba(20,21,26,0)"); f.addColorStop(1, "rgba(20,21,26,.8)"); c.fillStyle = f; c.fillRect(0, H - 90, W, 90);
-    c.fillStyle = "#fff"; c.direction = "ltr"; c.textAlign = "center"; c.font = "800 24px Cairo"; if (!d.source) c.fillText("cairoglobe.com", W / 2, H - 22); else { c.fillText("cairoglobe.com", W / 4, H - 22); cgAt(c, "source", () => { c.direction = "rtl"; c.textAlign = "center"; c.font = `700 ${Math.round(24 * FS("source"))}px Cairo`; c.fillText(/^المص/.test(d.source) ? d.source : "المصدر: " + d.source, W * .75, H - 22); }); } } });
+    cgTopShade(c, W); cgLogo(c, CG_POS.x, CG_POS.y, CG_POS.logo, "dark");
+    const f = c.createLinearGradient(0, H - 130, 0, H); f.addColorStop(0, "rgba(20,21,26,0)"); f.addColorStop(1, "rgba(20,21,26,.88)"); c.fillStyle = f; c.fillRect(0, H - 130, W, 130); cgBase(c, W, H, d.source, { src: CG.paper }); } });
 tpl("ribbon", { name: "صورة كبيرة بقوس كايرو جلوب", group: "بنرات", size: [1080, 1350], fields: ["kicker", "title", "key", "source"], photos: 1,
   draw(c, d, I, a) { const W = 1080, H = 1350, cx = 640, cy = -260, r = 1050; c.fillStyle = CG.ink; c.fillRect(0, 0, W, H);
-    c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.clip(); cgPhoto(c, I[0], 0, 0, W, 796, d._pos); const v = c.createLinearGradient(0, 0, 0, 170); v.addColorStop(0, "rgba(20,21,26,.55)"); v.addColorStop(1, "rgba(20,21,26,0)"); c.fillStyle = v; c.fillRect(0, 0, W, 170); c.restore();
-    c.strokeStyle = a[0]; c.lineWidth = 16; c.beginPath(); c.arc(cx, cy, r + 8, Math.PI * .3, Math.PI * .8); c.stroke(); cgLogo(c, 64, 78, 30, "dark");
+    c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.clip(); cgPhoto(c, I[0], 0, 0, W, 796, d._pos); cgTopShade(c, W); c.restore();
+    c.strokeStyle = a[0]; c.lineWidth = 16; c.beginPath(); c.arc(cx, cy, r + 8, Math.PI * .3, Math.PI * .8); c.stroke(); cgLogo(c, CG_POS.x, CG_POS.y, CG_POS.logo, "dark");
     if (d.kicker) cgAt(c, "kicker", () => { let fs = Math.round(42 * FS("kicker")); c.font = `800 ${fs}px Cairo`; while (fs > 22 && c.measureText(d.kicker).width > W - 200) { fs -= 1; c.font = `800 ${fs}px Cairo`; } const w = c.measureText(d.kicker).width + 60, h = fs * 1.8, x = W - 64 - w, y = 766; c.fillStyle = CG.paper; cgRound(c, x, y, w, h, 8); c.fill(); c.fillStyle = CG.ink; c.direction = "rtl"; c.textAlign = "center"; c.fillText(d.kicker, x + w / 2, y + h / 2 + fs * .34); });
     cgPara(c, d.title || "", { x: 64, y: d.kicker ? 868 : 836, w: W - 128, size: 74, lh: 1.4, maxLines: d.kicker ? 3 : 4, key: d.key, accent: a[0] });
-    c.fillStyle = "rgba(244,241,234,.18)"; c.fillRect(64, H - 104, W - 128, 2); c.direction = "ltr"; c.textAlign = "left"; c.font = "800 26px Cairo"; c.fillStyle = CG.paper; c.fillText("cairoglobe.com", 64, H - 52);
-    if (d.source) cgAt(c, "source", () => { c.direction = "rtl"; c.textAlign = "right"; c.font = `600 ${Math.round(26 * FS("source"))}px Cairo`; c.fillStyle = CG.muted; c.fillText(/^المص/.test(d.source) ? d.source : "المصدر: " + d.source, W - 64, H - 52); }); c.fillStyle = a[0]; c.fillRect(0, H - 14, W, 14); } });
+    c.fillStyle = "rgba(244,241,234,.18)"; c.fillRect(64, H - 104, W - 128, 2); cgBase(c, W, H, d.source); c.fillStyle = a[0]; c.fillRect(0, H - 14, W, 14); } });
 /* نسخة أبيض وأسود من الصورة (بالبكسل علشان تشتغل على الآيفون كمان) */
 const CG_GRAY = new WeakMap();
 function cgGray(img) {
@@ -282,11 +287,11 @@ function cgGray(img) {
 }
 tpl("obit", { name: "بنر وفاة (أبيض وأسود)", group: "بنرات", size: [1080, 1350], fields: ["kicker", "obit", "name", "deck", "source"], photos: 1, mono: true, labels: { kicker: "البايلاين اللي فوق الاسم (اختياري، امسحه يختفي) — مثال: ملك الأغنية المصرية", obit: "الكلمة (وفاة / رحيل / وداعًا)", name: "الاسم", deck: "سطر تحت الاسم (اختياري) — مثال: عن عمر ناهز… عامًا" },
   draw(c, d, I) { const W = 1080, H = 1350, B = "#0E0E0F", P = "#F5F5F5", M = "#A9A9AB"; c.fillStyle = B; c.fillRect(0, 0, W, H);
-    const g = cgGray(I[0]); CG_IMGS = [g]; cgPhoto(c, g, 0, 0, W, 960, d._pos); const shade = (y0, y1, a, b) => { const v = c.createLinearGradient(0, y0, 0, y1); v.addColorStop(0, `rgba(14,14,15,${a})`); v.addColorStop(1, `rgba(14,14,15,${b})`); c.fillStyle = v; c.fillRect(0, y0, W, y1 - y0 + 1); }; shade(0, 190, .6, 0); shade(480, 961, 0, 1);
+    const g = cgGray(I[0]); CG_IMGS = [g]; cgPhoto(c, g, 0, 0, W, 960, d._pos); const shade = (y0, y1, a, b) => { const v = c.createLinearGradient(0, y0, 0, y1); v.addColorStop(0, `rgba(14,14,15,${a})`); v.addColorStop(1, `rgba(14,14,15,${b})`); c.fillStyle = v; c.fillRect(0, y0, W, y1 - y0 + 1); }; cgTopShade(c, W, "14,14,15"); shade(480, 961, 0, 1);
     // شريط الحداد في الركن
     c.save(); c.translate(W, 0); c.rotate(Math.PI / 4); c.fillStyle = "#000000"; c.fillRect(-240, 118, 480, 50); c.fillStyle = P; c.fillRect(-240, 112, 480, 2); c.fillRect(-240, 172, 480, 2); c.restore();
     // اللوجو أبيض بالكامل
-    cgMono(c, 60, 78, 30);
+    cgMono(c, CG_POS.x, CG_POS.y, CG_POS.logo);
     const fit = (k, t, w, size, max) => { let fs = Math.round(size * FS(k)), ls; for (; fs > 24; fs -= 2) { c.font = `900 ${fs}px Cairo`; ls = cgWrap(c, t, w); if (ls.length <= max && ls.every(l => c.measureText(l).width <= w)) break; } return [fs, ls]; };
     const word = d.obit == null ? "وفاة" : d.obit, [nf, nl] = fit("name", (d.name || "").replace(/(^|\s)(عبد|أبو|أبي|ابن|بن|آل) /g, "$1$2\u00A0"), W - 128, 104, 2), wf = Math.round(54 * FS("obit")), kf0 = fit("kicker", d.kicker || "", W - 240, 36, 1), df = fit("deck", d.deck || "", W - 170, 34, 2);
     const hK = d.kicker ? kf0[0] * 1.9 + 22 : 0, hW = word ? wf * 1.45 : 0, hN = nl.length * nf * 1.3, hD = d.deck ? df[1].length * df[0] * 1.55 + 16 : 0; let y = 1206 - (hK + hW + hN + hD); c.direction = "rtl"; c.textAlign = "center";
@@ -294,19 +299,19 @@ tpl("obit", { name: "بنر وفاة (أبيض وأسود)", group: "بنرات"
     if (word) { cgAt(c, "obit", () => { c.direction = "rtl"; c.textAlign = "center"; c.font = `700 ${wf}px Cairo`; c.fillStyle = "#D9D9DB"; c.fillText(word, W / 2, y + wf * 1.05); const t = c.measureText(word).width / 2 + 34; c.fillStyle = "#77777A"; c.fillRect(W / 2 - t - 130, y + wf * .74, 130, 2); c.fillRect(W / 2 + t, y + wf * .74, 130, 2); }); y += hW; }
     cgAt(c, "name", () => { c.direction = "rtl"; c.textAlign = "center"; c.font = `900 ${nf}px Cairo`; c.fillStyle = P; nl.forEach((l, i) => c.fillText(l, W / 2, y + nf * (1.02 + i * 1.3))); }); y += hN;
     if (d.deck) cgAt(c, "deck", () => { c.direction = "rtl"; c.textAlign = "center"; c.font = `600 ${df[0]}px Cairo`; c.fillStyle = M; df[1].forEach((l, i) => c.fillText(l, W / 2, y + 12 + df[0] * (1.1 + i * 1.55))); });
-    c.fillStyle = "#3A3A3D"; c.fillRect(64, H - 104, W - 128, 2); c.direction = "ltr"; c.textAlign = "left"; c.font = "800 26px Cairo"; c.fillStyle = P; c.fillText("cairoglobe.com", 64, H - 52);
-    if (d.source) cgAt(c, "source", () => { c.direction = "rtl"; c.textAlign = "right"; c.font = `600 ${Math.round(26 * FS("source"))}px Cairo`; c.fillStyle = M; c.fillText(/^المص/.test(d.source) ? d.source : "المصدر: " + d.source, W - 64, H - 52); }); c.fillStyle = P; c.fillRect(0, H - 14, W, 14); } });
+    c.fillStyle = "#3A3A3D"; c.fillRect(64, H - 104, W - 128, 2); cgBase(c, W, H, d.source, { site: P, src: M }); c.fillStyle = P; c.fillRect(0, H - 14, W, 14); } });
 function cgMono(c, x, y, s) { const m = Math.round(s * 1.25); c._nocol = (c._nocol || 0) + 1; const t = x + m + s * .4; cgMark(c, x, y - m / 2, m, "#F5F5F5", "#F5F5F5"); c.direction = "ltr"; c.textAlign = "left"; c.fillStyle = "#F5F5F5"; c.font = `700 ${s}px ${CG_SERIF}`; c.fillText("Cairo Globe", t, y + s * .36); let e = t + c.measureText("Cairo Globe").width + s * .4; c.globalAlpha = .55; c.fillRect(e, y - s * .52, 2, s * 1.05); c.globalAlpha = 1; e += s * .4; c.font = `700 ${Math.round(s * .8)}px Cairo`; c.fillText("كايرو جلوب", e, y + s * .3); c._nocol--; }
 tpl("halfquote", { name: "تصريح — صورة بقوس والكلام جنبها", group: "بنرات", size: [1080, 1350], fields: ["quote", "key", "name", "role", "source"], photos: 1,
-  draw(c, d, I, a) { const W = 1080, H = 1350, P = 56, r = 1240, ex = 560, cx = ex - r, cy = 640; c.fillStyle = CG.paper; c.fillRect(0, 0, W, H);
-    c.fillStyle = a[0]; c.beginPath(); c.arc(cx, cy, r + 16, 0, 7); c.fill(); c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.clip(); cgPhoto(c, I[0], 0, 0, ex, H - 14, d._pos); const v = c.createLinearGradient(0, H - 330, 0, H); v.addColorStop(0, "rgba(20,21,26,0)"); v.addColorStop(1, "rgba(20,21,26,.82)"); c.fillStyle = v; c.fillRect(0, H - 330, ex, 330); c.restore();
-    const X = ex + 52, w = W - P - X; cgLogo(c, W - P - 316, 84, 26, "light"); c.fillStyle = a[0]; c.font = `700 250px ${CG_SERIF}`; c.direction = "ltr"; c.textAlign = "right"; c.fillText("”", W - P + 8, 330);
+  draw(c, d, I, a) { const W = 1080, H = 1350, P = CG_POS.x, r = 2400, ex = 560, cx = ex - r, cy = 640; c.fillStyle = CG.paper; c.fillRect(0, 0, W, H);
+    c.fillStyle = a[0]; c.beginPath(); c.arc(cx, cy, r + 16, 0, 7); c.fill(); c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.clip(); cgPhoto(c, I[0], 0, 0, ex, H - 14, d._pos); const v = c.createLinearGradient(0, H - 330, 0, H); v.addColorStop(0, "rgba(20,21,26,0)"); v.addColorStop(1, "rgba(20,21,26,.82)"); c.fillStyle = v; c.fillRect(0, H - 330, ex, 330); cgTopShade(c, ex); c.restore(); cgLogo(c, CG_POS.x, CG_POS.y, CG_POS.logo, "dark");
+    const X = ex + 52, w = W - P - X; c.fillStyle = a[0]; c.font = `700 250px ${CG_SERIF}`; c.direction = "ltr"; c.textAlign = "right"; c.fillText("”", W - P + 8, 262);
     const nl = (() => { c.font = `900 ${Math.round(42 * FS("name"))}px Cairo`; return cgWrap(c, d.name || "", w).slice(0, 2); })(), rl = (() => { c.font = `700 ${Math.round(27 * FS("role"))}px Cairo`; return d.role ? cgWrap(c, d.role, w).slice(0, 2) : []; })();
-    const nh = nl.length * 58 + rl.length * 40 + 44, y = cgInk(c, "quote", d.quote || "", { x: X, y: 246, w, size: 58, max: 12, room: H - 130 - 246 - nh, lh: 1.42, color: CG.ink, key: d.key, mark: a[0], under: true });
+    const nh = nl.length * 58 + rl.length * 40 + 44, y = cgInk(c, "quote", d.quote || "", { x: X, y: 178, w, size: 58, max: 12, room: H - 150 - 178 - nh, lh: 1.42, color: CG.ink, key: d.key, mark: a[0], under: true });
     let ny = y + 34; cgAt(c, "name", () => { c.direction = "rtl"; c.textAlign = "right"; c.font = `900 ${Math.round(42 * FS("name"))}px Cairo`; c.fillStyle = CG.ink; nl.forEach((l, i) => c.fillText(l, W - P, ny + 38 + i * 58)); }); ny += nl.length * 58;
     if (rl.length) cgAt(c, "role", () => { c.direction = "rtl"; c.textAlign = "right"; c.font = `700 ${Math.round(27 * FS("role"))}px Cairo`; c.fillStyle = CG.mutedP; rl.forEach((l, i) => c.fillText(l, W - P, ny + 28 + i * 40)); });
-    if (d.source) cgAt(c, "source", () => { const sf = Math.round(27 * FS("source")); c.font = `700 ${sf}px Cairo`; c.direction = "rtl"; c.textAlign = "right"; c.fillStyle = CG.paper; const sl = cgWrap(c, /^المصدر/.test(d.source) ? d.source : "المصدر: " + d.source, 300).slice(0, 3); sl.forEach((l, i) => c.fillText(l, 344, H - 56 - (sl.length - 1 - i) * sf * 1.5)); });
-    c.direction = "ltr"; c.textAlign = "right"; c.font = "800 26px Cairo"; c.fillStyle = CG.ink; c.fillText("cairoglobe.com", W - P, H - 50); c.fillStyle = a[0]; c.fillRect(0, H - 14, W, 14); } });
+    c.direction = "ltr"; c.textAlign = "left"; c.font = `800 ${CG_POS.text}px Cairo`; c.fillStyle = CG.paper; c.fillText("www.cairoglobe.com", CG_POS.x, H - CG_POS.foot);
+    if (d.source) cgAt(c, "source", () => { const t = /^المص/.test(d.source) ? d.source : "المصدر: " + d.source; let sf = Math.round(CG_POS.text * FS("source")), sl; c.direction = "rtl"; c.textAlign = "right"; for (; sf > 16; sf--) { c.font = `600 ${sf}px Cairo`; sl = cgWrap(c, t, W - P - ex + 40); if (sl.length <= 2) break; } c.fillStyle = CG.mutedP; sl.forEach((l, i) => c.fillText(l, W - P, H - CG_POS.foot - (sl.length - 1 - i) * sf * 1.5)); });
+    c.fillStyle = a[0]; c.fillRect(0, H - 14, W, 14); } });
 tpl("points", { name: "إنفو النقاط — صورة فوق وعمود نقاط", group: "إنفوجراف", size: [1080, 1350], fields: ["tag", "title", "key", "points", "source"], photos: 1,
   draw(c, d, I, a) { const W = 1080, H = 1350; c.fillStyle = CG.ink; c.fillRect(0, 0, W, H); cgPhoto(c, I[0], 0, 0, W, 520, d._pos); cgFade(c, 340, 540); cgMark(c, 52, 44, 60);
     cgTag(c, d.tag, R0(W), 470, a[0]); let y = cgPara(c, d.title, { x: 64, y: 525, w: W - 128, size: 60, weight: 900, lh: 1.3, maxLines: 2, key: d.key, accent: a[0] }) + 10;

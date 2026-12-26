@@ -242,7 +242,7 @@ function lvOutro(c, t) {
   c.fillStyle = CG.ink; c.fillRect(0, 0, LV_W, LV_H); const k = lvEase(t / .7); c.globalAlpha = k;
   cgMark(c, LV_W / 2 - 110, 560, 220); c.font = `700 72px ${CG_SERIF}`; c.direction = "ltr"; c.textAlign = "center"; c.fillStyle = CG.paper; c.fillText("Cairo Globe", LV_W / 2, 900);
   c.font = "800 52px Cairo"; c.fillText("كايرو جلوب", LV_W / 2, 980); c.font = "600 36px Cairo"; c.fillStyle = CG.muted; c.direction = "rtl"; c.fillText("صوت لمصر، وعين على العالم", LV_W / 2, 1050);
-  c.font = "800 40px Cairo"; c.fillStyle = CG.orange; c.fillText("الخبر كامل على cairoglobe.com", LV_W / 2, 1220);
+  c.font = "800 40px Cairo"; c.fillStyle = CG.orange; c.fillText("الخبر كامل على www.cairoglobe.com", LV_W / 2, 1220);
   const used = [...new Set(LV.media.filter(Boolean).map(m => LV_SRC[m.src]))].join(" · "); c.font = "600 26px Cairo"; c.fillStyle = CG.muted; cgWrap(c, "المواد: " + used, LV_W - 200).forEach((l, i) => c.fillText(l, LV_W / 2, 1600 + i * 40));
   if (LV.media.some(m => m?.src === "ai")) { c.fillStyle = CG.lav; c.fillText("المشاهد التوضيحية مولدة بالذكاء الاصطناعي وليست صورًا من الحدث", LV_W / 2, 1720); }
   c.globalAlpha = 1; c.fillStyle = CG.orange; c.fillRect(0, LV_H - 12, LV_W, 12);
