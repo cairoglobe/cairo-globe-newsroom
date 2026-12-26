@@ -125,3 +125,4 @@ cd site && python -m http.server 8000   # ثم افتح http://localhost:8000
 - `docs/app.js`: `gemPost` مسار واحد لكل طلبات Gemini، و`refreshNews` لزر التحديث.
 - `collector/collect.py`: `entry_dt` لتاريخ المواد، `front_pages` لصدارة الدول، `top_ten` لأهم 10 كل تشغيل.
 - `.github/workflows/newsroom.yml`: كل تشغيل ناجح يطلب اللي بعده (دورة 10 دقائق تقريبًا)، والأرشيف ما يوقفش النشر.
+- `docs/cg-color.js`: تغيير ألوان البنرات بضغطة على العنصر في «نفّذ السوشيال» (بيشتغل مع كل القوالب).

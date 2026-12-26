@@ -22,11 +22,11 @@ function cgDragWrap(c, d) {
       const x0 = al === "center" ? x - w / 2 : (al === "right" || (al === "start" && dir === "rtl") || (al === "end" && dir !== "rtl")) ? x - w : x;
       const m = c.getTransform(), bx = x0 + o[0] + m.e, by = y + o[1] - px + m.f, b = st.box[f] || (st.box[f] = [1e9, 1e9, -1e9, -1e9]);
       b[0] = Math.min(b[0], bx); b[1] = Math.min(b[1], by); b[2] = Math.max(b[2], bx + w); b[3] = Math.max(b[3], by + px * 1.25); };
-    if (CG_ACT) { if (c._cgk) rec(c._cgk, [0, 0]); return orig(t, x, y, ...r); }
+    c._tk = null; if (CG_ACT) { c._tk = c._cgk || null; if (c._cgk) rec(c._cgk, [0, 0]); return orig(t, x, y, ...r); }
     const n = norm(t); let f = null;
     if (n) { const has = k => { const v = st.d[k]; return v && typeof v === "string" && norm(v).includes(n); }; f = st.last && has(st.last) ? st.last : CG_DRAG_F.find(has) || null; }
     if (!f) return orig(t, x, y, ...r);
-    st.last = f; const o = (st.d._off && st.d._off[f]) || [0, 0]; orig(t, x + o[0], y + o[1], ...r); rec(f, o);
+    st.last = c._tk = f; const o = (st.d._off && st.d._off[f]) || [0, 0]; orig(t, x + o[0], y + o[1], ...r); rec(f, o);
   };
 }
 const CG_SERIF = "'Libre Baskerville', Georgia, 'Times New Roman', serif";
@@ -259,11 +259,11 @@ function cgNote(c, k, text, R, y, { size = 38, bg, fg, rot = -1.6, maxW = 900 })
 tpl("quad", { name: "4 صور وشريطين في النص", group: "بنرات", size: [1080, 1080], fields: ["kicker", "title", "source"], photos: 4, multi: true,
   draw(c, d, I, a) { const W = 1080, H = 1080, g = 10, cw = (W - g) / 2, y1 = 417, y2 = 527, y3 = 676; c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
     cgCell(c, d, I[0], 0, cw + g, 0, cw, y1); cgCell(c, d, I[1], 1, 0, 0, cw, y1); cgCell(c, d, I[2], 2, cw + g, y3, cw, H - y3); cgCell(c, d, I[3], 3, 0, y3, cw, H - y3);
-    c.fillStyle = CG.ink; c.fillRect(0, y1, W, y2 - y1); const v = c.createLinearGradient(0, y2, 0, y3); v.addColorStop(0, a[0] === CG.orange ? "#D8361A" : a[0]); v.addColorStop(1, a[0]); c.fillStyle = v; c.fillRect(0, y2, W, y3 - y2);
+    c.fillStyle = CG.ink; c.fillRect(0, y1, W, y2 - y1); c.fillStyle = a[0]; c.fillRect(0, y2, W, y3 - y2); const v = c.createLinearGradient(0, y2, 0, y3); v.addColorStop(0, "rgba(0,0,0,.16)"); v.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = v; c.fillRect(0, y2, W, y3 - y2);
     const mid = (k, text, top, h, size, max, lh, col) => { let fs = Math.round(size * FS(k)), ls; for (; fs > 24; fs -= 1) { c.font = `900 ${fs}px Cairo`; ls = cgWrap(c, text || "", W - 110); if (ls.length <= max && ls.length * fs * lh <= h - 14 && ls.every(l => c.measureText(l).width <= W - 110)) break; }
       cgAt(c, k, () => { c.direction = "rtl"; c.textAlign = "center"; c.fillStyle = col; ls.forEach((l, i) => c.fillText(l, W / 2, top + h / 2 + (i - (ls.length - 1) / 2) * fs * lh + fs * .34)); }); };
     if (d.kicker) mid("kicker", d.kicker, y1 + 4, y2 - y1, 42, 1, 1.3, CG.paper); mid("title", d.title, y2, y3 - y2, 52, 2, 1.26, "#fff");
-    c.font = `700 26px ${CG_SERIF}`; let tw = 33 + 26 * 1.2 + c.measureText("Cairo Globe").width + 2; c.font = "700 21px Cairo"; tw += c.measureText("كايرو جلوب").width; const bw = tw + 48, bx = (W - bw) / 2; c.fillStyle = CG.paper; cgRound(c, bx, 344, bw, 80, 16); c.fill(); cgLogo(c, bx + 24, 384, 26, "light");
+    const u = c.createLinearGradient(0, 0, 0, 170); u.addColorStop(0, "rgba(20,21,26,.6)"); u.addColorStop(1, "rgba(20,21,26,0)"); c.fillStyle = u; c.fillRect(0, 0, W, 170); cgLogo(c, 48, 66, 28, "dark");
     const f = c.createLinearGradient(0, H - 90, 0, H); f.addColorStop(0, "rgba(20,21,26,0)"); f.addColorStop(1, "rgba(20,21,26,.8)"); c.fillStyle = f; c.fillRect(0, H - 90, W, 90);
     c.fillStyle = "#fff"; c.direction = "ltr"; c.textAlign = "center"; c.font = "800 24px Cairo"; if (!d.source) c.fillText("cairoglobe.com", W / 2, H - 22); else { c.fillText("cairoglobe.com", W / 4, H - 22); cgAt(c, "source", () => { c.direction = "rtl"; c.textAlign = "center"; c.font = `700 ${Math.round(24 * FS("source"))}px Cairo`; c.fillText(/^المص/.test(d.source) ? d.source : "المصدر: " + d.source, W * .75, H - 22); }); } } });
 tpl("ribbon", { name: "صورة كبيرة بقوس كايرو جلوب", group: "بنرات", size: [1080, 1350], fields: ["kicker", "title", "key", "source"], photos: 1,

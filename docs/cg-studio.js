@@ -230,7 +230,7 @@ VIEWS.social = (arg) => {
   <div id="sowork">${SOC.tpl ? socWork() : ""}</div><div id="sotext"></div>` : ""}`;
 };
 AFTER.social = () => { if (SOC.tpl) socAfter(); };
-window.pickTpl = id => { SOC.tpl = id; SOC.data = {}; SOC.verify = verifyFromArticle(ART); document.querySelectorAll(".chip").forEach(b => b.classList.toggle("on", b.getAttribute("onclick") === `pickTpl('${id}')`)); $("#sowork").innerHTML = socWork(); socAfter(); $("#sowork").scrollIntoView({ behavior: "smooth" }); };
+window.pickTpl = id => { colClose(); SOC.tpl = id; SOC.data = {}; SOC.verify = verifyFromArticle(ART); document.querySelectorAll(".chip").forEach(b => b.classList.toggle("on", b.getAttribute("onclick") === `pickTpl('${id}')`)); $("#sowork").innerHTML = socWork(); socAfter(); $("#sowork").scrollIntoView({ behavior: "smooth" }); };
 function socWork() {
   const t = TPL[SOC.tpl], d = SOC.data;
   const field = k => { const [lbl, ty] = F[k]; const v = d[k]; return ty === "list" ? `<label class="fl">${lbl}<textarea data-f="${k}" style="min-height:120px" oninput="socEdit(this)">${esc((v || []).join("\n"))}</textarea></label>` : `<label class="fl">${lbl}<input data-f="${k}" value="${esc(v || "")}" oninput="socEdit(this)"></label>`; };
@@ -257,7 +257,7 @@ function socCtl(t) {
   const d = SOC.data, fs = d._fs || {}, keys = Object.keys(SOC_KEYS).filter(k => k === "title" || k === "source" || t.fields.includes(k) || (k === "name" && t.fields.some(f => /^name/.test(f))));
   const sel = ([k, lbl, ops]) => `<label>${lbl} <select onchange="SOC.data['${k}']=this.value||undefined;drawSoc()">${ops.map(([v, n]) => `<option value="${v}" ${(d[k] || "") === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>`;
   return `<div class="panel" style="margin:10px 0;border:1px solid #11A89B66"><b>تعديل التصميم</b>
-   <div class="note" style="margin:6px 0">دوس على أي كلام أو صورة على البنر نفسه: اسحبه تحرّكه، والعجلة أو الدايرة اللي في الركن تكبّره (وعلى الموبايل بصباعين).</div>
+   <div class="note" style="margin:6px 0">دوس على أي كلام أو صورة على البنر نفسه: اسحبه تحرّكه، والعجلة أو الدايرة اللي في الركن تكبّره (وعلى الموبايل بصباعين). ولتغيير لون أي شريط أو كلمة: دوس عليه ضغطة واحدة، والألوان هتفتح فوقه.</div>
    <div class="grid g2" style="gap:6px 14px">${keys.map(k => `<label class="fl" style="margin:0">${SOC_KEYS[k]}: <b id="fsv-${k}">${fs[k] || 100}%</b><input type="range" min="50" max="180" value="${fs[k] || 100}" oninput="socFs('${k}',this.value)"></label>`).join("")}</div>
    ${t.photos && !t.multi ? `<div class="grid g2" style="gap:6px 14px;margin-top:6px"><label class="fl" style="margin:0">تكبير الصورة <input type="range" min="100" max="300" value="${Math.round((d._zoom || 1) * 100)}" oninput="SOC.data._ph=null;SOC.data._zoom=this.value/100;drawSoc()"></label>
      <label class="fl" style="margin:0">الصورة يمين/شمال <input type="range" min="0" max="100" value="${Math.round((d._px == null ? .5 : d._px) * 100)}" oninput="SOC.data._ph=null;SOC.data._px=this.value/100;drawSoc()"></label></div>` : ""}
@@ -271,7 +271,7 @@ function socDrag() {
   const c = $("#soc"); if (!c) return;
   cgStage(c, () => [...cutTargets(SOC.cuts),
     ...CG_HIT.slice().sort((p, q) => p.w * p.h - q.w * q.h).map(h => ({ id: "t-" + h.k, box: [h.x, h.y, h.w, h.h], move(dx, dy) { const o = SOC.data._off = SOC.data._off || {}, v = o[h.k] || [0, 0]; o[h.k] = [v[0] + dx, v[1] + dy]; }, zoom(f) { const fs = SOC.data._fs = SOC.data._fs || {}; fs[h.k] = Math.max(40, Math.min(220, (fs[h.k] || 100) * f)); const e = $("#fsv-" + h.k); if (e) { e.textContent = Math.round(fs[h.k]) + "%"; const r = e.parentElement.querySelector("input"); if (r) r.value = fs[h.k]; } } })),
-    ...CG_PHOTOS.slice().reverse().map(p => photoTarget("p-" + p.i, p.box, p.sl, () => ({ ...p.v, ...((SOC.data._ph || {})[p.i] || {}) }), v => { (SOC.data._ph = SOC.data._ph || {})[p.i] = v; }))], { draw: () => drawSoc() });
+    ...CG_PHOTOS.slice().reverse().map(p => photoTarget("p-" + p.i, p.box, p.sl, () => ({ ...p.v, ...((SOC.data._ph || {})[p.i] || {}) }), v => { (SOC.data._ph = SOC.data._ph || {})[p.i] = v; }))], { draw: () => drawSoc(), tap: colTap, drag: colClose });
 }
 function socAfter() { socDrag(); cutPaint(); if (!SOC.imgs[0] && ART_IMG) SOC.imgs[0] = ART_IMG; else if (!SOC.imgs[0] && ART?.image) { const im = new Image(); im.onload = () => { SOC.imgs[0] = im; drawSoc(); }; im.src = ART.image; } if (!SOC.data.source && ART) SOC.data.source = ART.srcType === "own" ? "خاص — كايرو جلوب" : ART.srcName || ""; drawSoc(); }
 window.socEdit = el => { const k = el.dataset.f; SOC.data[k] = F[k][1] === "list" ? el.value.split("\n").map(x => x.trim()).filter(Boolean) : el.value; clearTimeout(window._soT); window._soT = setTimeout(drawSoc, 150); };
@@ -280,7 +280,7 @@ window.socMulti = async el => { const fs = [...el.files].slice(0, 4); if (fs.len
 window.socImg = async (el, i) => { const f = el.files[0]; if (!f) return; SOC.imgs[i] = await cgLoadImage(f); drawSoc(); };
 window.drawSoc = async () => {
   const c = $("#soc"); if (!c || !SOC.tpl) return; await cgFonts(); if (SOC.data._fam) await cgFamLoad(); const t = TPL[SOC.tpl]; c.width = t.size[0]; c.height = t.size[1];
-  const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); t.draw(x, { ...SOC.data, _pos: SOC.pos }, SOC.imgs, CG_ACC[SOC.acc]);
+  const x = c.getContext("2d"); x.clearRect(0, 0, c.width, c.height); colDraw(x, t);
   const light = ["quad", "halfquote", "statement", "paper", "explain", "timeline", "vscols", "reelssplit"].includes(t.id);
   cgVerify(x, 64, t.size[1] === 1920 ? 330 : 140, SOC.verify, light ? "light" : "dark"); cgLive(x, t.size[0], t.size[1] === 1920 ? 390 : 196, SOC.live); cutDraw(x, SOC.cuts); c._stage?.();
 };
