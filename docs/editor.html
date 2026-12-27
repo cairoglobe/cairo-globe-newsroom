@@ -100,6 +100,7 @@ textarea.code{width:100%;min-height:70px;background:#0e0f13;border:1px solid var
   <button class="tb" onclick="addShape('grad')">＋ تدرّج</button>
   <button class="tb" onclick="addChart()">＋ رسم بياني</button>
   <button class="tb" onclick="addLogo()">＋ اللوجو</button>
+  <select class="tb" aria-label="إضافة ختم" onchange="addStamp(this)"><option value="">＋ ختم</option><option value="infrad-solid">انفراد</option><option value="khas-solid">خاص</option><option value="infrad-line">انفراد (مفرّغ)</option><option value="khas-line">خاص (مفرّغ)</option></select>
   <button class="tb" onclick="addFooter()">＋ التذييل</button>
   <span class="sep"></span>
   <button class="tb" onclick="undo()" title="Ctrl+Z">↶ رجوع</button>
