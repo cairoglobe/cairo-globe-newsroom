@@ -142,3 +142,8 @@ html.ph-locked body>*:not(#phgate){display:none!important}
 
 .filters label{max-width:100%;min-width:0}
 @media (max-width:900px){main .row{flex-wrap:wrap}}
+/* أضف خبرك */
+.an>div>.panel{margin-bottom:14px}.an summary{cursor:pointer}.an-h{display:flex;align-items:center;gap:10px}.an-h .meta{flex:1;margin:0}.an-paste{margin:10px 0;padding:10px 12px;border:1px dashed var(--line);border-radius:10px}.an-paste summary{font-weight:700;color:var(--teal)}.an-paste textarea{margin:8px 0}
+.an-file{position:relative;display:inline-block;overflow:hidden}.an-file input{position:absolute;inset:0;opacity:0;cursor:pointer}.an-img{display:block;max-width:100%;max-height:260px;border-radius:10px;margin:8px 0}#anImg{margin:8px 0}
+.an-send{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.an-send #anGo{flex:1;min-width:200px;padding:12px 18px;font-size:16px}.an-link{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.an-link input{flex:1;min-width:180px}
+@media(max-width:900px){.an input:not([type=file]),.an textarea,.an select,.an-link input{font-size:16px}}

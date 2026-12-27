@@ -99,7 +99,7 @@ function route() {
   const [v, arg] = location.hash.slice(2).split("/");
   const view = v || defaultView(); window.scrollTo(0, 0); resetTabCache();
   const m = $("#main");
-  if (!D.generated && !["settings", "health", "write", "write-all", "banner", "editor", "published", "social", "visual", "special", "live"].includes(view)) { m.innerHTML = noData(); return; }
+  if (!D.generated && !["settings", "health", "addnews", "write", "write-all", "banner", "editor", "published", "social", "visual", "special", "live"].includes(view)) { m.innerHTML = noData(); return; }
   const fn = VIEWS[view] || (VIEWS_FILTER[view] ? () => sectionView(view) : VIEWS.dashboard);
   m.innerHTML = fn(arg) || ""; (AFTER[view] || (() => { }))(arg);
 }

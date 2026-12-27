@@ -136,8 +136,8 @@ function articleHTML(a, plain) {
   paras.forEach((p, i) => { if (i === qi && a.quote) html += `<blockquote class="pull">${esc(a.quote)}</blockquote>`; html += p.startsWith("## ") ? `<h3>${esc(p.slice(3))}</h3>` : `<p>${esc(p)}</p>`; });
   if (paras.length <= qi && a.quote) html += `<blockquote class="pull">${esc(a.quote)}</blockquote>`;
   const body = `<article class="cg-article" lang="ar" dir="rtl">
-  <div class="sec">${esc(a.section || "")}</div><h1>${esc(a.title)}</h1><h2 class="subt">${esc(a.subtitle)}</h2>
-  <p class="lede">${esc(a.description)}</p>
+  <div class="sec">${esc(a.section || "")}</div><h1>${esc(a.title)}</h1>${a.subtitle ? `<h2 class="subt">${esc(a.subtitle)}</h2>` : ""}
+  ${a.description ? `<p class="lede">${esc(a.description)}</p>` : ""}
   ${a.points?.filter(Boolean).length ? `<ul class="pts">${a.points.filter(Boolean).map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
   ${a.image ? `<figure><img src="${plain ? "{{IMAGE_URL}}" : a.image}" alt="${esc(a.title)}">${a.imageCredit ? `<figcaption>الصورة: ${esc(a.imageCredit)}</figcaption>` : ""}</figure>` : (plain ? "" : `<div class="imgph">صورة الخبر — أضفها من الأعلى</div>`)}
   <div class="byline">كايرو جلوب · ${fmtDate(a.updated || new Date().toISOString())}</div>${html}
@@ -172,12 +172,17 @@ function articlePayload(a) {
     image: a.image ? { data_url: a.image, credit: a.imageCredit, alt: a.title, add_to_library: true } : null, html: articleHTML(a, true), created_at: a.created, updated_at: a.updated };
 }
 window.downloadArticle = () => { const b = new Blob([JSON.stringify(articlePayload(ART), null, 2)], { type: "application/json" }); const u = URL.createObjectURL(b), x = document.createElement("a"); x.href = u; x.download = `cairo-globe-${ART.seo.slug || ART.id}.json`; x.click(); };
-window.sendToSite = async () => {
+// إرسال مادة واحدة لرابط استقبال الموقع؛ مشتركة بين «اكتب المادة» و«أضف خبرك». ترمي خطأ مفهومًا لو الموقع رفض.
+async function postArticle(a) {
   const ep = store.get("site_endpoint", ""), key = store.get("site_key", "");
+  const r = await fetch(ep, { method: "POST", headers: { "Content-Type": "application/json", ...(key ? { Authorization: "Bearer " + key } : {}) }, body: JSON.stringify(articlePayload(a)) });
+    if (!r.ok) { const d = (await r.text().catch(() => "")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160), why = { 400: "الموقع رفض شكل البيانات", 401: "مفتاح الربط غلط أو ناقص", 403: "مفتاح الربط مش مسموح له", 404: "رابط الاستقبال غلط", 405: "الرابط ده مش بيستقبل أخبار", 413: "الصورة أكبر من المسموح في الموقع", 422: "الموقع رفض شكل البيانات" }[r.status] || (r.status >= 500 ? "عطل في الموقع نفسه" : "الموقع رفض الطلب"); throw new Error(`${why} (${r.status})${d ? " — " + d : ""}`); }
+}
+window.sendToSite = async () => {
+  const ep = store.get("site_endpoint", "");
   if (!ep) { toast("أضف رابط استقبال الأخبار من Settings أولًا — نزّلت لك الخبر ملفًا مؤقتًا"); downloadArticle(); return; }
   if (!confirm("هيترسل الخبر بالصورة للوحة كايرو جلوب كمادة «قيد المراجعة» — مش هيتنشر. تكمل؟")) return;
-  try { const r = await fetch(ep, { method: "POST", headers: { "Content-Type": "application/json", ...(key ? { Authorization: "Bearer " + key } : {}) }, body: JSON.stringify(articlePayload(ART)) });
-    if (!r.ok) { const d = (await r.text().catch(() => "")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160), why = { 400: "الموقع رفض شكل البيانات", 401: "مفتاح الربط غلط أو ناقص", 403: "مفتاح الربط مش مسموح له", 404: "رابط الاستقبال غلط", 405: "الرابط ده مش بيستقبل أخبار", 413: "الصورة أكبر من المسموح في الموقع", 422: "الموقع رفض شكل البيانات" }[r.status] || (r.status >= 500 ? "عطل في الموقع نفسه" : "الموقع رفض الطلب"); throw new Error(`${why} (${r.status})${d ? " — " + d : ""}`); } ART.status = "قيد المراجعة"; ART.sentAt = new Date().toISOString(); ARTS.save(ART); $("#sendwarn")?.remove(); toast("وصل للوحة الموقع للمراجعة"); }
+  try { await postArticle(ART); ART.status = "قيد المراجعة"; ART.sentAt = new Date().toISOString(); ARTS.save(ART); $("#sendwarn")?.remove(); toast("وصل للوحة الموقع للمراجعة"); }
   catch (e) { const m = e instanceof TypeError ? "المتصفح ما قدرش يوصل للموقع: يا الرابط غلط، يا الموقع مش سامح باستقبال الأخبار من لوحة عين على العالم (CORS)" : e.message;
     let w = $("#sendwarn"); if (!w) { w = document.createElement("div"); w.id = "sendwarn"; w.className = "warn"; w.style.marginTop = "10px"; $("#w2status")?.parentElement.after(w); }
     w.textContent = "الخبر ما اتبعتش: " + m + ". نزّلت لك نسخة ملف علشان ما يضيعش."; toast("الخبر ما اتبعتش"); downloadArticle(); }
